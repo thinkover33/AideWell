@@ -5,6 +5,9 @@ const ALL_FIXTURES = [DELIVERY_FIXTURE, SEND_NOW_FIXTURE, SSO_FIXTURE];
 
 const AUDITED_SPEC_FIXTURES = new Map([
   ["tests/task/task-create-composition.spec.ts", []],
+  // Uses the generic backend, mock ACP agent and HTTP Git fixture; no
+  // delivery-recovery, send-now fault injection or SSO fixture process.
+  ["tests/projects/agent-project-lifecycle.spec.ts", []],
   ["tests/chat/send-now-not-delivered.spec.ts", [SEND_NOW_FIXTURE]],
   ["tests/chat/mobile-send-now-not-delivered.spec.ts", [SEND_NOW_FIXTURE]],
   ["tests/session/durable-record-recovery.spec.ts", [DELIVERY_FIXTURE]],

@@ -340,6 +340,7 @@ describe("run-e2e.sh", () => {
       ["build-e2e-delivery-fixture", "build-e2e-send-now-fixture", "build-e2e-sso-fixture"],
     ],
     ["host", "chromium", "build-dev", false, ["tests/task/task-create-composition.spec.ts"], []],
+    ["host", "chromium", "build-dev", false, ["tests/projects/agent-project-lifecycle.spec.ts"], []],
     [
       "host",
       "chromium",

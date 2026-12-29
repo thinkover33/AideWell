@@ -487,7 +487,10 @@ describe("globalSetup", () => {
     );
   });
 
-  it("does not require specialized fixtures for an audited independent spec", () => {
+  it.each([
+    "tests/task/task-create-composition.spec.ts",
+    "tests/projects/agent-project-lifecycle.spec.ts",
+  ])("does not require specialized fixtures for audited independent spec %s", (specPath) => {
     vi.stubEnv("KANDEV_E2E_SKIP_FRESHNESS", "1");
     process.argv = [
       "node",
@@ -495,7 +498,7 @@ describe("globalSetup", () => {
       "test",
       "--config=e2e/playwright.config.ts",
       "--project=chromium",
-      "tests/task/task-create-composition.spec.ts",
+      specPath,
     ];
     const existsSync = vi.spyOn(fs, "existsSync").mockReturnValue(true);
 
