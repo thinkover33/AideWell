@@ -105,3 +105,6 @@ legacy Kandev config and disabled HTTP update endpoints). Launcher tests
 passed with the single host-blocked UNIX socket test excluded. Agent Project
 and MCP server unit tests passed again. This does not establish native Windows
 execution, browser UI behavior or live provider handoff.
+
+The update card component suite also passed (20/20), including the case that
+hides inherited update controls when the backend reports updates disabled.
