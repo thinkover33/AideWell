@@ -21,7 +21,7 @@ func TestServiceLogHistoryEntrypoint(t *testing.T) {
 		command, args = name, append([]string(nil), values...)
 		return nil
 	}
-	if code := Run([]string{"service", "logs", "--lines", "42"}, BuildInfo{}); code != 0 {
+	if code := runLegacyService([]string{"logs", "--lines", "42"}, BuildInfo{}); code != 0 {
 		t.Fatalf("Run() = %d, want success", code)
 	}
 	if command == "" || !slices.Contains(args, "42") {
@@ -57,7 +57,7 @@ func TestServiceLogHistoryEntrypointValues(t *testing.T) {
 				return nil
 			}
 			argv := append([]string{"service", "logs"}, tc.flags...)
-			if code := Run(argv, BuildInfo{}); code != 0 {
+			if code := runLegacyService(argv[1:], BuildInfo{}); code != 0 {
 				t.Fatalf("Run(%q) = %d, want success", argv, code)
 			}
 			index := slices.Index(captured, "-n")

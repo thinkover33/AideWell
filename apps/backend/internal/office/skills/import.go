@@ -444,5 +444,5 @@ func (s *SkillService) basePath() string {
 		return s.cfgLoader.BasePath()
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".kandev")
+	return filepath.Join(home, ".aidewell")
 }

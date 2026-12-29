@@ -77,7 +77,7 @@ func TestIsInsideKandevTaskSignals(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("KANDEV_TASK_ID", "")
 
-	repoInTasks := filepath.Join(home, ".kandev", "tasks", "ws", "repo")
+	repoInTasks := filepath.Join(home, ".aidewell", "tasks", "ws", "repo")
 	if !isInsideKandevTask(repoInTasks) {
 		t.Fatalf("isInsideKandevTask(%q) = false, want true for a repo under ~/.kandev/tasks", repoInTasks)
 	}
@@ -86,7 +86,7 @@ func TestIsInsideKandevTaskSignals(t *testing.T) {
 		t.Fatal("isInsideKandevTask = true for a repo outside the tasks dir")
 	}
 
-	tasksDir := filepath.Join(home, ".kandev", "tasks")
+	tasksDir := filepath.Join(home, ".aidewell", "tasks")
 	if isInsideKandevTask(tasksDir) {
 		t.Fatal("isInsideKandevTask = true for the tasks dir itself (no child segment)")
 	}
@@ -340,7 +340,7 @@ func TestResolveDevBackendEnvClearsLeakedPathInTaskWorkspace(t *testing.T) {
 	t.Setenv("KANDEV_TASK_ID", "")
 	t.Setenv("KANDEV_DATABASE_PATH", "/leaked/from/parent/kandev.db")
 
-	repo := filepath.Join(home, ".kandev", "tasks", "ws", "repo")
+	repo := filepath.Join(home, ".aidewell", "tasks", "ws", "repo")
 	dbPath, extra := resolveDevBackendEnv(repo)
 	env := devEnvToMap(extra)
 	wantHome := filepath.Join(repo, ".kandev-dev")

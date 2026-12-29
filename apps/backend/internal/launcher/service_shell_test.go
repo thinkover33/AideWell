@@ -81,8 +81,8 @@ func TestServiceShellRejectedBeforeMutationOnLinux(t *testing.T) {
 	}
 	servicePrintln = func(string) {}
 
-	if code := runService([]string{"install", "--shell", "zsh", "--no-boot-start"}, BuildInfo{}); code == 0 {
-		t.Fatal("runService() = 0, want non-Darwin shell selection to fail")
+	if code := runLegacyService([]string{"install", "--shell", "zsh", "--no-boot-start"}, BuildInfo{}); code == 0 {
+		t.Fatal("runLegacyService() = 0, want non-Darwin shell selection to fail")
 	}
 	unitPath := linuxUnitPath(false)
 	if _, err := os.Stat(unitPath); !errors.Is(err, os.ErrNotExist) {

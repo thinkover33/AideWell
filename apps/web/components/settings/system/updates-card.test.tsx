@@ -117,6 +117,23 @@ afterEach(() => {
 });
 
 describe("UpdatesCard self-update", () => {
+  it("does not expose inherited update actions for AideWell", () => {
+    const reason = "AideWell updates are disabled";
+    mocks.useUpdates.mockReturnValue({
+      updates: updates({disabled_reason: reason, channel_editable: false}),
+      check: vi.fn(),
+      reload: vi.fn(),
+      saveChannel: vi.fn(),
+      isChecking: false,
+      error: null,
+    });
+    renderUpdatesCard();
+    expect(screen.getByTestId("system-updates-disabled").textContent).toBe(reason);
+    expect(screen.queryByTestId(CHECK_TESTID)).toBeNull();
+    expect(screen.queryByTestId(APPLY_TESTID)).toBeNull();
+    expect(screen.queryByTestId(CHANNEL_TESTID)).toBeNull();
+  });
+
   it("uses hook-owned checking state to hide Apply update", () => {
     mocks.useUpdates.mockReturnValue({
       updates: updates(),

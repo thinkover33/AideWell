@@ -1798,7 +1798,8 @@ func isKandevTaskWorktreePath(path string, taskWorktreeRoots []string) bool {
 			return true
 		}
 	}
-	return strings.Contains(normalized, defaultKandevTaskWorktreePathSegment) ||
+	return strings.Contains(normalized, "/.aidewell/tasks/") || strings.HasSuffix(normalized, "/.aidewell/tasks") ||
+		strings.Contains(normalized, defaultKandevTaskWorktreePathSegment) ||
 		strings.HasSuffix(normalized, strings.TrimSuffix(defaultKandevTaskWorktreePathSegment, "/"))
 }
 

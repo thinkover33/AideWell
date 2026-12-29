@@ -18,7 +18,7 @@ const (
 	randomPortMax          = 60000
 
 	// devKandevDotdir roots all `make dev` state inside the repo so dev mode
-	// never mutates the user's production ~/.kandev and so `make clean-db`
+	// never mutates the user's production ~/.aidewell and so `make clean-db`
 	// (which removes .kandev-dev/) matches what `make dev` writes.
 	devKandevDotdir = ".kandev-dev"
 )
@@ -29,9 +29,9 @@ func resolveHomeDir() string {
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return ".kandev"
+		return ".aidewell"
 	}
-	return filepath.Join(home, ".kandev")
+	return filepath.Join(home, ".aidewell")
 }
 
 func resolveDataDir() string {
@@ -64,5 +64,5 @@ func userHomeDir() string {
 // var belongs to the parent backend, and the tasks directory always lives
 // under the user's own home regardless of any per-process home override.
 func kandevTasksDir() string {
-	return filepath.Join(userHomeDir(), ".kandev", "tasks")
+	return filepath.Join(userHomeDir(), ".aidewell", "tasks")
 }

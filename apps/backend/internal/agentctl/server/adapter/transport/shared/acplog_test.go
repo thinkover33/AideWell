@@ -64,7 +64,7 @@ func TestACPLogPruneWriterRegistrationIsAtomicWithRemoval(t *testing.T) {
 // TestResolveACPLogDir_Precedence pins the directory resolution order:
 // KANDEV_DEBUG_LOG_DIR > KANDEV_HOME_DIR > $HOME/.kandev. Critically,
 // KANDEV_HOME_DIR is already the Kandev root (e.g. <repo>/.kandev-dev), so the
-// logs land at <home>/logs/acp with NO extra ".kandev" segment — keeping dev
+// logs land at <home>/logs/acp with NO extra ".aidewell" segment — keeping dev
 // logs inside the isolated dev home that `make clean-db` wipes.
 func TestResolveACPLogDir_Precedence(t *testing.T) {
 	t.Run("explicit log dir wins over home dir", func(t *testing.T) {
@@ -119,7 +119,7 @@ func TestResolveACPLogDir_Precedence(t *testing.T) {
 		}
 		t.Setenv(envLogDir, "")
 		t.Setenv(envHomeDir, "")
-		want := filepath.Join(userHome, ".kandev", "logs", "acp")
+		want := filepath.Join(userHome, ".aidewell", "logs", "acp")
 		if got := resolveACPLogDir(); got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}

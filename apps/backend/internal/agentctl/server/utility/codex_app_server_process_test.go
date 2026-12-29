@@ -247,7 +247,7 @@ done
 func isPreparedNPMPrefix(prefix, workDir string) bool {
 	return filepath.IsAbs(prefix) && prefix != managedruntime.NPMProjectPrefix && prefix != workDir &&
 		filepath.Dir(filepath.Clean(prefix)) == filepath.Clean(os.TempDir()) &&
-		strings.HasPrefix(filepath.Base(prefix), "kandev-managed-npm-runtime-")
+		strings.HasPrefix(filepath.Base(prefix), "aidewell-managed-npm-runtime-")
 }
 
 func waitForCodexAppServerArgs(t *testing.T, path string) {

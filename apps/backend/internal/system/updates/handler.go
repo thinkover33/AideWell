@@ -54,7 +54,7 @@ func HandleSetChannel(svc *Service) gin.HandlerFunc {
 		switch {
 		case errors.Is(err, ErrInvalidChannel):
 			c.JSON(http.StatusBadRequest, gin.H{errorResponseKey: err.Error()})
-		case errors.Is(err, ErrChannelUnsupported):
+		case errors.Is(err, ErrChannelUnsupported), errors.Is(err, ErrUpdatesDisabled):
 			c.JSON(http.StatusConflict, gin.H{errorResponseKey: err.Error()})
 		case errors.Is(err, ErrRateLimited):
 			writeRateLimited(c, svc)
@@ -75,6 +75,10 @@ func HandleSetChannel(svc *Service) gin.HandlerFunc {
 func HandleCheck(svc *Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		resp, err := svc.Check(c.Request.Context())
+		if errors.Is(err, ErrUpdatesDisabled) {
+			c.JSON(http.StatusConflict, gin.H{errorResponseKey: err.Error()})
+			return
+		}
 		if errors.Is(err, ErrRateLimited) {
 			writeRateLimited(c, svc)
 			return
@@ -133,7 +137,7 @@ func HandleApply(svc *Service) gin.HandlerFunc {
 			return
 		}
 		if errors.Is(err, ErrNoUpdateAvailable) || errors.Is(err, ErrUpdateTargetChanged) ||
-			errors.Is(err, ErrApplyUnsupported) ||
+			errors.Is(err, ErrApplyUnsupported) || errors.Is(err, ErrUpdatesDisabled) ||
 			errors.Is(err, ErrApplyInProgress) {
 			c.JSON(http.StatusConflict, gin.H{errorResponseKey: err.Error()})
 			return

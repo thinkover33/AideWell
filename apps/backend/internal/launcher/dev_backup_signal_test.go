@@ -147,7 +147,7 @@ func assertSignalTerminatedHelper(t *testing.T, waitErr error) {
 
 func assertSuccessfulBackupHandoff(t *testing.T, home string) {
 	t.Helper()
-	dir := filepath.Join(home, ".kandev", "data", "backups")
+	dir := filepath.Join(home, ".aidewell", "data", "backups")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)

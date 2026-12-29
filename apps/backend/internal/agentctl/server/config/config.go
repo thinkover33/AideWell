@@ -758,7 +758,7 @@ func resolveHomeDir() string {
 		return home
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		return filepath.Join(home, ".kandev")
+		return filepath.Join(home, ".aidewell")
 	}
 	if cwd, err := os.Getwd(); err == nil {
 		return cwd

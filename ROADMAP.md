@@ -8,6 +8,7 @@ This is an initial direction, not a release commitment. Validate the baseline be
 - [x] Compile both Windows x64 executables and pass the direct Linux backend HTTP/restart smoke test.
 - [ ] Validate the supervisor launcher and Windows runtime; the cloud sandbox currently blocks UNIX IPC used by the Linux launcher and Wine.
 - Verify the existing local Agent Project coordinator → worker → report → review flow; run an actual compatible agent question/reply/revised-report round trip when credentials are available.
+- Isolate defaults, disable upstream self-updates and native service management for the portable trial; review inherited desktop and remote installer identities separately.
 - Audit product-specific integrations, disabled experimental features and upstream-specific publishing configuration before activating them.
 
 ## Milestone 1 — durable project workspace

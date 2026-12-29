@@ -87,7 +87,7 @@ func TestResolvedHomeDir_Default(t *testing.T) {
 	if err != nil {
 		t.Skip("cannot determine home directory")
 	}
-	want := filepath.Join(home, ".kandev")
+	want := filepath.Join(home, ".aidewell")
 	if got := cfg.ResolvedHomeDir(); got != want {
 		t.Errorf("ResolvedHomeDir() = %q, want %q", got, want)
 	}
@@ -118,7 +118,7 @@ func TestResolvedDataDir_Default(t *testing.T) {
 	if err != nil {
 		t.Skip("cannot determine home directory")
 	}
-	want := filepath.Join(home, ".kandev", "data")
+	want := filepath.Join(home, ".aidewell", "data")
 	if got := cfg.ResolvedDataDir(); got != want {
 		t.Errorf("ResolvedDataDir() = %q, want %q", got, want)
 	}

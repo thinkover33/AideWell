@@ -18,16 +18,16 @@ import (
 )
 
 // kandevHomeSubdir is the hidden directory name used for the Kandev root
-// under the user's home directory (e.g. ~/.kandev). This is the single
+// under the user's home directory (e.g. ~/.aidewell). This is the single
 // source of truth for the dotdir name; derived paths go through
 // ResolvedHomeDir / ResolvedDataDir rather than re-constructing it.
-const kandevHomeSubdir = ".kandev"
+const kandevHomeSubdir = ".aidewell"
 
 // Config holds all configuration sections for Kandev.
 type Config struct {
-	// HomeDir is the root Kandev directory (e.g. ~/.kandev in prod, or
+	// HomeDir is the root Kandev directory (e.g. ~/.aidewell in prod, or
 	// <repo>/.kandev-dev during local development). When empty, falls back
-	// to ~/.kandev. All workspace artifacts (data, tasks, worktrees, repos)
+	// to ~/.aidewell. All workspace artifacts (data, tasks, worktrees, repos)
 	// live under this root.
 	HomeDir                string                       `mapstructure:"homeDir"`
 	Server                 ServerConfig                 `mapstructure:"server"`
@@ -231,7 +231,7 @@ func (c *Config) LegacyDynamicProfileTiers() (bool, bool) {
 // Resolution order:
 //  1. KANDEV_HOME_DIR (explicit override — e.g. /data in Docker, /kandev in K8s,
 //     or <repo>/.kandev-dev during local development).
-//  2. ~/.kandev (default).
+//  2. ~/.aidewell (default).
 func (c *Config) ResolvedHomeDir() string {
 	if c.HomeDir != "" {
 		return expandTilde(c.HomeDir)

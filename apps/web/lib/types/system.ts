@@ -180,6 +180,7 @@ export interface FrontendLogUploadChunk {
 }
 
 export interface UpdatesResponse {
+  disabled_reason?: string;
   current: string;
   latest: string;
   latest_url: string;

@@ -36,11 +36,11 @@ func isProductionDb(dbPath string) bool {
 }
 
 // backupProductionDb snapshots the database at dbPath to
-// <homeDir>/.kandev/data/backups/ before dev mode runs against it, keeping
+// <homeDir>/.aidewell/data/backups/ before dev mode runs against it, keeping
 // only the maxBackups newest snapshots. It returns the created backup path,
 // or "" with no error when the source DB does not exist.
 //
-// Backups are always placed under <homeDir>/.kandev/data/backups/ even when
+// Backups are always placed under <homeDir>/.aidewell/data/backups/ even when
 // dbPath points elsewhere. This matches the dev-prod-db default flow; custom
 // KANDEV_DATABASE_PATH values are advanced usage where the user is responsible
 // for backup location.
@@ -64,7 +64,7 @@ func backupProductionDb(ctx context.Context, dbPath, homeDir string, now time.Ti
 		return "", fmt.Errorf("backup source is not a regular database file: %s", dbPath)
 	}
 
-	backupDir := filepath.Join(homeDir, ".kandev", "data", "backups")
+	backupDir := filepath.Join(homeDir, ".aidewell", "data", "backups")
 	if err := os.MkdirAll(backupDir, 0o700); err != nil {
 		return "", fmt.Errorf("create backup directory: %w", err)
 	}

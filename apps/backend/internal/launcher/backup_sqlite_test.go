@@ -179,7 +179,7 @@ func TestBackupProductionDbPreservesExistingDestination(t *testing.T) {
 	previous := seedBackupHistory(t, home)
 	name := backupPrefix + backupTimestamp(stamp) + backupSuffix
 	previous[name] = []byte("existing destination sentinel")
-	destination := filepath.Join(home, ".kandev", "data", "backups", name)
+	destination := filepath.Join(home, ".aidewell", "data", "backups", name)
 	if err := os.WriteFile(destination, previous[name], 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func TestBackupProductionDbPreservesExistingDestination(t *testing.T) {
 
 func seedBackupHistory(t *testing.T, home string) map[string][]byte {
 	t.Helper()
-	dir := filepath.Join(home, ".kandev", "data", "backups")
+	dir := filepath.Join(home, ".aidewell", "data", "backups")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func seedBackupHistory(t *testing.T, home string) map[string][]byte {
 
 func assertBackupHistoryUnchanged(t *testing.T, home string, previous map[string][]byte) {
 	t.Helper()
-	dir := filepath.Join(home, ".kandev", "data", "backups")
+	dir := filepath.Join(home, ".aidewell", "data", "backups")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)

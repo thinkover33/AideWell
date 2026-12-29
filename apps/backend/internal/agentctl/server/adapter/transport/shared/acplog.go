@@ -63,7 +63,7 @@ type acpLogConfig struct {
 
 // acpLogConfigFromEnv resolves the on-disk config from the environment,
 // applying defaults. The output directory resolves to KANDEV_DEBUG_LOG_DIR,
-// then <KANDEV_HOME_DIR>/logs/acp, then ~/.kandev/logs/acp, then the process
+// then <KANDEV_HOME_DIR>/logs/acp, then ~/.aidewell/logs/acp, then the process
 // CWD as a last resort.
 func acpLogConfigFromEnv() acpLogConfig {
 	return acpLogConfig{
@@ -95,14 +95,14 @@ func resolveACPLogDir() string {
 	// roots) keep ACP logs inside the configured Kandev home. The env value is
 	// already the Kandev root (e.g. <repo>/.kandev-dev), mirroring
 	// config.Config.ResolvedHomeDir — so we append logs/acp directly and must
-	// NOT add another ".kandev" segment. agentctl is a lean container binary
+	// NOT add another ".aidewell" segment. agentctl is a lean container binary
 	// that doesn't pull in the viper-based common/config, so we read the env
 	// directly rather than importing ResolvedHomeDir.
 	if home := os.Getenv(envHomeDir); home != "" {
 		return filepath.Join(expandTilde(home), "logs", "acp")
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		return filepath.Join(home, ".kandev", "logs", "acp")
+		return filepath.Join(home, ".aidewell", "logs", "acp")
 	}
 	if cwd, err := os.Getwd(); err == nil {
 		return cwd

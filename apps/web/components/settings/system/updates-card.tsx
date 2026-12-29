@@ -114,6 +114,26 @@ function ServiceUpdatesCard({ reloadDocument }: { reloadDocument: () => void }) 
   const view = serviceCardView(updates, selfUpdate);
   const channelPending = channel.isDirty || channel.isSaving;
 
+  if (updates?.disabled_reason) {
+    return (
+      <SettingsCard data-testid="system-updates-card">
+        <CardHeader>
+          <UpdatesHeader available={false} />
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <VersionValue
+            label={t("system:updatesCurrentVersion")}
+            value={view.current}
+            testId="system-updates-current"
+          />
+          <p className="text-sm text-muted-foreground" data-testid="system-updates-disabled">
+            {updates.disabled_reason}
+          </p>
+        </CardContent>
+      </SettingsCard>
+    );
+  }
+
   return (
     <SettingsCard isDirty={channelPending} data-testid="system-updates-card">
       <CardHeader>

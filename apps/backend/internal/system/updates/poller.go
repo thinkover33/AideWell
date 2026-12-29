@@ -19,6 +19,9 @@ import (
 // retry. The handler never blocks on this goroutine; it serves cached values
 // from kandev_meta.
 func (s *Service) StartPoller(ctx context.Context) {
+	if s.disabled {
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.pollerStarted {

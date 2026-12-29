@@ -241,6 +241,7 @@ func Provide(cfg *config.Config, log *logger.Logger, pool *db.Pool, eventBus bus
 		updatesOpts = append(updatesOpts, updates.WithSettingsStore(settingsStore))
 	}
 
+	updatesOpts = append(updatesOpts, updates.WithUpdatesDisabled())
 	updatesSvc := updates.NewService(pool, build.Version, nil, log, updatesOpts...)
 	if registryURL := e2eNPMRegistryURL(); registryURL != "" {
 		updatesSvc.SetNightlyURL(registryURL)

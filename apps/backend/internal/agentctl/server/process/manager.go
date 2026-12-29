@@ -5889,7 +5889,7 @@ func codeServerInstallStrategy(log *logger.Logger) tools.Strategy {
 	if err != nil {
 		home = "."
 	}
-	installDir := filepath.Join(home, ".kandev", "tools", "code-server")
+	installDir := filepath.Join(home, ".aidewell", "tools", "code-server")
 
 	return tools.NewGithubTarballStrategy(installDir, "code-server", tools.GithubTarballConfig{
 		Owner:        "coder",

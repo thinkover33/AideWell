@@ -68,7 +68,24 @@ var (
 	servicePrintln        = func(message string) { fmt.Println(message) }
 )
 
-func runService(argv []string, build BuildInfo) int {
+func runService(argv []string, _ BuildInfo) int {
+	// Legacy service names point to the upstream installation. Until AideWell
+	// has its own service identity, do not install, stop, remove or update them.
+	args, err := parseServiceArgs(argv)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "[aidewell] "+err.Error())
+		return 2
+	}
+	if args.ShowHelp {
+		fmt.Println("AideWell portable builds use the start command; native service management is disabled.")
+		return 0
+	}
+	fmt.Fprintln(os.Stderr, "[aidewell] native service management is disabled; use start")
+	return 1
+}
+
+// runLegacyService is retained for upstream service implementation tests.
+func runLegacyService(argv []string, build BuildInfo) int {
 	args, err := parseServiceArgs(argv)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "[kandev] "+err.Error())

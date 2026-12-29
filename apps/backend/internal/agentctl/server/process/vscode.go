@@ -436,7 +436,7 @@ func (v *VscodeManager) userDataDir() string {
 	if err != nil {
 		home = "."
 	}
-	return filepath.Join(home, ".kandev", "tools", "code-server-data")
+	return filepath.Join(home, ".aidewell", "tools", "code-server-data")
 }
 
 // writeThemeSettings ensures VS Code settings.json contains our managed settings.

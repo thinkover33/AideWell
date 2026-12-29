@@ -47,7 +47,7 @@ func TestBackupProductionDbSkipsMissingSource(t *testing.T) {
 	if _, err := os.Stat(source); !os.IsNotExist(err) {
 		t.Fatalf("missing source was created: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(home, ".kandev")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(home, ".aidewell")); !os.IsNotExist(err) {
 		t.Fatalf("missing source produced backup artifacts: %v", err)
 	}
 }
@@ -71,7 +71,7 @@ func TestBackupProductionDbPropagatesSourceErrors(t *testing.T) {
 
 func TestBackupProductionDbCreatesStampedSnapshot(t *testing.T) {
 	home := t.TempDir()
-	dbPath := filepath.Join(home, ".kandev", "data", "kandev.db")
+	dbPath := filepath.Join(home, ".aidewell", "data", "kandev.db")
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestBackupProductionDbCreatesStampedSnapshot(t *testing.T) {
 	}
 
 	wantName := backupPrefix + "2026-08-07T123045123Z" + backupSuffix
-	wantPath := filepath.Join(home, ".kandev", "data", "backups", wantName)
+	wantPath := filepath.Join(home, ".aidewell", "data", "backups", wantName)
 	if created != wantPath {
 		t.Fatalf("backup path = %q, want %q", created, wantPath)
 	}
@@ -121,7 +121,7 @@ func TestBackupProductionDbPrunesToFiveNewest(t *testing.T) {
 		}
 	}
 
-	backupDir := filepath.Join(home, ".kandev", "data", "backups")
+	backupDir := filepath.Join(home, ".aidewell", "data", "backups")
 	entries, err := os.ReadDir(backupDir)
 	if err != nil {
 		t.Fatal(err)
@@ -148,7 +148,7 @@ func TestBackupProductionDbPruneLeavesOtherFamilies(t *testing.T) {
 	dbPath := filepath.Join(home, "kandev.db")
 	createBackupFixture(t, dbPath, false)
 
-	backupDir := filepath.Join(home, ".kandev", "data", "backups")
+	backupDir := filepath.Join(home, ".aidewell", "data", "backups")
 	if err := os.MkdirAll(backupDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

@@ -13,8 +13,7 @@ using the app, and shut it down with Ctrl+C.
 
 Both wrappers bind only to loopback (`127.0.0.1`) and use a separate AideWell data
 location; they do not change an existing Kandev database. Windows data is stored
-under `%LOCALAPPDATA%\AideWell`, Linux under
-`${XDG_DATA_HOME:-$HOME/.local/share}/aidewell`. The bundle is unsigned; only use
+under `%USERPROFILE%\.aidewell`, Linux under `$HOME/.aidewell`. The bundle is unsigned; only use
 artifacts from a trusted source and verify the provided checksum before running.
 
 The source and license are available at https://github.com/thinkover33/AideWell.

@@ -82,3 +82,26 @@ The launch wrappers isolate AideWell data from the upstream Kandev home and
 use `127.0.0.1` by default. Keep developer tokens and caches outside the repository
 and bundle. Upstream CI/release definitions remain disabled in this repository;
 none of those publisher commands are part of the local build path.
+
+### Product isolation
+
+The portable product uses `~/.aidewell` (Windows: `%USERPROFILE%\.aidewell`).
+The legacy internal environment-variable names remain for compatibility.
+The portable shortcuts clear inherited database, supervisor PID and service
+metadata overrides and set loopback binding. The compiled backend's update
+surface is disabled: it does not read upstream update cache, poll GitHub/npm,
+change the update channel, or launch a self-update. Native OS service
+management is disabled until AideWell has its own service identity. The
+inherited Tauri application, remote executor deployment paths, upstream
+package installer and release workflows are **not** part of the portable
+trial. They need separate product-identity review before use.
+
+An explicit configuration/CLI override can still direct the application at
+another directory; do not point it at a Kandev installation.
+
+Verification of portable identity changes: configuration and updates
+unit tests passed (including a synthetic Chinese/spaces home containing a
+legacy Kandev config and disabled HTTP update endpoints). Launcher tests
+passed with the single host-blocked UNIX socket test excluded. Agent Project
+and MCP server unit tests passed again. This does not establish native Windows
+execution, browser UI behavior or live provider handoff.

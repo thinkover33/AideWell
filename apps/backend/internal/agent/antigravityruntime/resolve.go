@@ -60,7 +60,7 @@ func DefaultHomeDir() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(home, ".kandev")
+	return filepath.Join(home, ".aidewell")
 }
 
 // ManagedRoot returns the provider subdirectory under the Kandev user cache.

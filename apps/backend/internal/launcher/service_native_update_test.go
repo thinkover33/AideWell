@@ -326,8 +326,8 @@ func TestNativeServiceSelfUpdateRunsSupportedPlans(t *testing.T) {
 				return nil
 			}
 
-			if code := runService([]string{"self-update", "--intent", intentPath}, BuildInfo{}); code != 0 {
-				t.Fatalf("runService(self-update) = %d, want 0", code)
+			if code := runLegacyService([]string{"self-update", "--intent", intentPath}, BuildInfo{}); code != 0 {
+				t.Fatalf("runLegacyService(self-update) = %d, want 0", code)
 			}
 			if !slices.Equal(commands, tt.expected) {
 				t.Fatalf("commands = %#v, want %#v", commands, tt.expected)
@@ -387,8 +387,8 @@ func TestNativeServiceSelfUpdateClearsStaleLauncherEnvironment(t *testing.T) {
 				return nil
 			}
 
-			if code := runService([]string{"self-update", "--intent", intentPath}, BuildInfo{}); code != 0 {
-				t.Fatalf("runService(self-update) = %d, want 0", code)
+			if code := runLegacyService([]string{"self-update", "--intent", intentPath}, BuildInfo{}); code != 0 {
+				t.Fatalf("runLegacyService(self-update) = %d, want 0", code)
 			}
 			if staleVersion != "" || staleBundle != "" {
 				t.Fatalf("reinstall inherited stale launcher env: version=%q bundle=%q", staleVersion, staleBundle)
@@ -969,8 +969,8 @@ func TestNativeServiceSelfUpdateRejectsUnsupportedKind(t *testing.T) {
 		"manager": "systemd", "mode": "user", "kind": "local",
 		"home_dir": t.TempDir(), "launcher_path": "/tmp/kandev",
 	})
-	if code := runService([]string{"self-update", "--intent", intentPath}, BuildInfo{}); code == 0 {
-		t.Fatalf("runService(self-update) = 0 for unsupported install kind")
+	if code := runLegacyService([]string{"self-update", "--intent", intentPath}, BuildInfo{}); code == 0 {
+		t.Fatalf("runLegacyService(self-update) = 0 for unsupported install kind")
 	}
 }
 

@@ -78,5 +78,5 @@ func npmProjectPrefixPath() (string, error) {
 	}
 	userHash := sha256.Sum256([]byte(current.Uid))
 	scope := hex.EncodeToString(userHash[:8])
-	return filepath.Join(tempRoot, "kandev-managed-npm-runtime-"+scope), nil
+	return filepath.Join(tempRoot, "aidewell-managed-npm-runtime-"+scope), nil
 }

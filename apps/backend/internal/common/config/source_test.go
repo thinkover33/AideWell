@@ -498,7 +498,7 @@ func nestedField(t *testing.T, value any, names ...string) reflect.Value {
 
 func TestHomeConfigDefaultDotDirectory(t *testing.T) {
 	userHome := t.TempDir()
-	defaultHome := filepath.Join(userHome, ".kandev")
+	defaultHome := filepath.Join(userHome, ".aidewell")
 	if err := os.MkdirAll(defaultHome, 0o700); err != nil {
 		t.Fatalf("create default home: %v", err)
 	}
@@ -690,5 +690,37 @@ func TestDisabledExecutorTypesEnvironmentSetting(t *testing.T) {
 	}
 	if cfg.Executors.DisabledTypes != "local, ssh" {
 		t.Fatalf("disabled executor types = %q", cfg.Executors.DisabledTypes)
+	}
+}
+
+func TestAideWellDefaultIgnoresLegacyKandevHome(t *testing.T) {
+	userHome := filepath.Join(t.TempDir(), "研究 workspace")
+	legacy := filepath.Join(userHome, ".kandev")
+	if err := os.MkdirAll(legacy, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	legacyConfig := filepath.Join(legacy, "config.yaml")
+	original := []byte("server:\n  port: 43210\n")
+	if err := os.WriteFile(legacyConfig, original, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", userHome)
+	t.Setenv("USERPROFILE", userHome)
+	t.Setenv("KANDEV_HOME_DIR", "")
+	t.Setenv("KANDEV_SERVER_PORT", "")
+	t.Chdir(t.TempDir())
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.ResolvedHomeDir(); got != filepath.Join(userHome, ".aidewell") {
+		t.Fatalf("home = %q", got)
+	}
+	if cfg.Source.FilePath == legacyConfig || cfg.Server.Port == 43210 {
+		t.Fatalf("legacy config unexpectedly selected: %+v", cfg.Source)
+	}
+	got, err := os.ReadFile(legacyConfig)
+	if err != nil || string(got) != string(original) {
+		t.Fatalf("legacy file changed: %q, %v", got, err)
 	}
 }

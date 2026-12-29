@@ -38,6 +38,10 @@ const applyGuardTTL = 5 * time.Minute
 
 // ErrRateLimited indicates that a manual check was denied because the
 // per-process rate limiter window has not yet elapsed.
+const DisabledReason = "AideWell does not use Kandev updates. Install AideWell releases manually from https://github.com/thinkover33/AideWell/releases."
+
+var ErrUpdatesDisabled = errors.New(DisabledReason)
+
 var ErrRateLimited = errors.New("updates check rate limited")
 
 // ErrApplyConfirm indicates that POST /updates/apply did not include the
@@ -62,6 +66,7 @@ const devVersion = "dev"
 
 // UpdatesResponse is the JSON shape returned by both Get() and Check().
 type UpdatesResponse struct {
+	DisabledReason           string               `json:"disabled_reason,omitempty"`
 	Current                  string               `json:"current"`
 	Latest                   string               `json:"latest"`
 	LatestURL                string               `json:"latest_url"`
@@ -97,6 +102,7 @@ type InstallStateResponse struct {
 // Service holds the wiring needed to drive the poller and serve the two
 // HTTP endpoints.
 type Service struct {
+	disabled   bool
 	pool       *db.Pool
 	current    string
 	httpClient *http.Client
@@ -161,6 +167,11 @@ type UpdateNotifier interface {
 // parameter list.
 type Option func(*Service)
 
+// WithUpdatesDisabled makes the service inert, including its cached state.
+func WithUpdatesDisabled() Option {
+	return func(s *Service) { s.disabled = true }
+}
+
 // WithJobs wires the system job tracker used by Apply.
 func WithJobs(tracker *jobs.Tracker) Option {
 	return func(s *Service) {
@@ -208,7 +219,7 @@ func NewService(pool *db.Pool, current string, httpClient *http.Client, log *log
 	}
 	homeDir := ""
 	if dir, err := os.UserHomeDir(); err == nil {
-		homeDir = filepath.Join(dir, ".kandev")
+		homeDir = filepath.Join(dir, ".aidewell")
 	}
 	s := &Service{
 		pool:           pool,
@@ -297,6 +308,14 @@ func (s *Service) SetNotifier(notifier UpdateNotifier) {
 // Get returns the selected channel's last-known state without contacting its
 // upstream. Safe to call on every page load.
 func (s *Service) Get(ctx context.Context) (UpdatesResponse, error) {
+	if s.disabled {
+		return UpdatesResponse{
+			Current: s.current, Channel: ChannelStable,
+			DisabledReason:           DisabledReason,
+			ChannelUnsupportedReason: DisabledReason,
+			ApplyUnsupportedReason:   DisabledReason,
+		}, nil
+	}
 	install, _ := s.detectInstallState()
 	channel, err := s.effectiveChannel(ctx, install)
 	if err != nil {
@@ -313,6 +332,9 @@ func (s *Service) Get(ctx context.Context) (UpdatesResponse, error) {
 // It is rate-limited per process by the 30s Limiter. On failure the selected
 // channel's previously persisted values remain unchanged.
 func (s *Service) Check(ctx context.Context) (UpdatesResponse, error) {
+	if s.disabled {
+		return UpdatesResponse{}, ErrUpdatesDisabled
+	}
 	if ok, _ := s.limiter.Allow(); !ok {
 		return UpdatesResponse{}, ErrRateLimited
 	}
@@ -323,6 +345,9 @@ func (s *Service) Check(ctx context.Context) (UpdatesResponse, error) {
 // current service install, writes an exact-version intent, and queues the
 // OS-manager helper that performs the package upgrade + service reinstall.
 func (s *Service) Apply(ctx context.Context, confirm, expectedTarget string) (string, error) {
+	if s.disabled {
+		return "", ErrUpdatesDisabled
+	}
 	if confirm != "UPDATE" {
 		return "", ErrApplyConfirm
 	}
@@ -403,6 +428,9 @@ func (s *Service) peekLimiter() (bool, time.Duration) {
 // fetchAndPersist resolves the effective channel and persists its isolated
 // cache on success. A fetch failure preserves both caches.
 func (s *Service) fetchAndPersist(ctx context.Context) (UpdatesResponse, error) {
+	if s.disabled {
+		return UpdatesResponse{}, ErrUpdatesDisabled
+	}
 	s.updateMu.Lock()
 	defer s.updateMu.Unlock()
 

@@ -109,6 +109,9 @@ func isNightlyVersion(version string) bool {
 // SelectChannel validates and persists a new update channel, returning its
 // resolved update state.
 func (s *Service) SelectChannel(ctx context.Context, value string) (UpdatesResponse, error) {
+	if s.disabled {
+		return UpdatesResponse{}, ErrUpdatesDisabled
+	}
 	channel, valid := parseChannel(value)
 	if !valid {
 		return UpdatesResponse{}, fmt.Errorf("%w: %q", ErrInvalidChannel, value)
