@@ -108,3 +108,23 @@ execution, browser UI behavior or live provider handoff.
 
 The update card component suite also passed (20/20), including the case that
 hides inherited update controls when the backend reports updates disabled.
+
+The follow-up actual Linux backend, compiled without a production frontend,
+passed the expanded smoke test using the default AideWell home (synthetic
+Chinese/spaces path), preserving a legacy Kandev home unchanged, persisting a
+workspace across restart, and returning disabled-update state/HTTP 409 for
+check, channel and apply requests before and after restart:
+
+```bash
+go build -tags fts5 -buildvcs=false -o /path/to/api-bundle/bin/kandev ./cmd/kandev
+# From the repository root:
+python3 scripts/aidewell/smoke-local-bundle.py /path/to/api-bundle --backend-only --api-only
+```
+
+The narrow API-only mode explicitly does not test frontend assets, supervisor,
+or Windows. A subsequent full Vite production build on the constrained cloud
+host was killed (exit 137); the initial baseline production build had passed.
+The audited desktop project lifecycle test requires the generic mock ACP and
+HTTP Git fixtures, not the three specialized SSO/delivery/send-now fixtures.
+The selection and global-setup suites passed 82 checks. The full lifecycle
+browser run remains pending.

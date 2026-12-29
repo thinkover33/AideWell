@@ -34,7 +34,7 @@ def free_port():
 
 
 def start(bundle, data, logfile, port, backend_only):
-    env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(data / "home"),
+    env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(data / "研究 home"),
            "XDG_DATA_HOME": str(data / "data"), "XDG_CONFIG_HOME": str(data / "config"),
            "XDG_CACHE_HOME": str(data / "cache"), "TMPDIR": str(data / "tmp"),
            "LANG": "C.UTF-8", "KANDEV_AUTH_REQUIRED": "false",
@@ -44,8 +44,7 @@ def start(bundle, data, logfile, port, backend_only):
     if backend_only:
         # A deliberately narrower integration check: the normal launcher uses
         # a UNIX supervisor socket, unavailable in some restricted test hosts.
-        env.update(KANDEV_HOME_DIR=str(data / "data" / "aidewell"),
-                   KANDEV_SERVER_HOST="127.0.0.1", KANDEV_SERVER_PORT=str(port))
+        env.update(KANDEV_SERVER_HOST="127.0.0.1", KANDEV_SERVER_PORT=str(port))
         argv = [str(bundle / "bin" / "kandev"), "__backend"]
     else:
         argv = [str(bundle / "Start-AideWell.sh"), "--headless", "--port", str(port)]
@@ -79,14 +78,39 @@ def stop(proc):
             raise RuntimeError("launcher failed to terminate gracefully")
 
 
-def run(bundle, data, backend_only):
+def check_updates_disabled(base):
+    state = request(base, "/api/v1/system/updates")
+    assert state["disabled_reason"], "upstream updater not disabled"
+    assert not state["update_available"] and not state["channel_editable"]
+    assert not state["apply_supported"] and not state["latest_url"]
+    for path, method, payload in (
+        ("/api/v1/system/updates/check", "POST", {}),
+        ("/api/v1/system/updates/channel", "PATCH", {"channel": "nightly"}),
+        ("/api/v1/system/updates/apply", "POST", {"confirm": "UPDATE", "target_version": "999.0.0"}),
+    ):
+        try:
+            request(base, path, method, payload)
+        except urllib.error.HTTPError as exc:
+            assert exc.code == 409, f"{path}: expected 409, got {exc.code}"
+        else:
+            raise AssertionError(f"{path} unexpectedly succeeded")
+
+
+def run(bundle, data, backend_only, api_only=False):
     port = free_port()
     base = f"http://127.0.0.1:{port}"
     proc = None
+    legacy = data / "研究 home" / ".kandev"
+    legacy.mkdir(parents=True)
+    marker = legacy / "config.yaml"
+    marker.write_text("# synthetic legacy installation\n", encoding="utf-8")
+    original = marker.read_bytes()
     try:
         proc = start(bundle, data, data / "first.log", port, backend_only)
         ready(base, proc)
-        assert "<script" in request(base, "/"), "embedded frontend missing"
+        if not api_only:
+            assert "<script" in request(base, "/"), "embedded frontend missing"
+        check_updates_disabled(base)
         workspace = request(base, "/api/v1/workspaces", "POST", {"name": "Synthetic restart test"})
         wid = workspace["id"]
         assert any(w["id"] == wid for w in request(base, "/api/v1/workspaces")["workspaces"])
@@ -94,7 +118,10 @@ def run(bundle, data, backend_only):
         proc = start(bundle, data, data / "restart.log", port, backend_only)
         ready(base, proc)
         assert any(w["id"] == wid for w in request(base, "/api/v1/workspaces")["workspaces"]), "workspace lost on restart"
-        print("PASS (" + ("direct backend; not launcher" if backend_only else "launcher") + "): health, readiness, embedded UI, workspace creation, persistence after restart")
+        check_updates_disabled(base)
+        assert marker.read_bytes() == original and list(legacy.iterdir()) == [marker], "legacy home modified"
+        assert (data / "研究 home" / ".aidewell" / "data" / "kandev.db").is_file(), "AideWell data not isolated"
+        print("PASS (" + ("direct backend; not launcher" if backend_only else "launcher") + "): health, readiness, " + ("API only; no embedded UI check" if api_only else "embedded UI") + ", workspace restart, disabled updates, legacy-home isolation")
     finally:
         if proc is not None:
             stop(proc)
@@ -105,15 +132,18 @@ def main():
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--evidence-dir", type=Path, help="empty directory to retain disposable test logs")
     parser.add_argument("--backend-only", action="store_true", help="direct backend integration test, does not verify launcher")
+    parser.add_argument("--api-only", action="store_true", help="skip embedded UI assertion for a backend-only build; requires --backend-only")
     args = parser.parse_args()
+    if args.api_only and not args.backend_only:
+        parser.error("--api-only requires --backend-only")
     bundle = args.bundle.resolve()
     if args.evidence_dir:
         data = args.evidence_dir.resolve()
         data.mkdir(parents=True, exist_ok=False)
-        run(bundle, data, args.backend_only)
+        run(bundle, data, args.backend_only, args.api_only)
     else:
         with tempfile.TemporaryDirectory(prefix="aidewell-smoke-") as tmp:
-            run(bundle, Path(tmp), args.backend_only)
+            run(bundle, Path(tmp), args.backend_only, args.api_only)
 
 
 if __name__ == "__main__":
