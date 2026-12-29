@@ -1,0 +1,542 @@
+package lifecycle
+
+import (
+	"context"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/kandev/kandev/internal/agent/agents"
+	"github.com/kandev/kandev/internal/common/logger"
+	"github.com/kandev/kandev/internal/githubauth"
+	"github.com/kandev/kandev/internal/task/models"
+	"golang.org/x/crypto/ssh"
+)
+
+func TestSSHControlRequestUsesBearerToken(t *testing.T) {
+	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1/api/v1/instances", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	setSSHControlAuthorization(req, "launch-token")
+	if got := req.Header.Get("Authorization"); got != "Bearer launch-token" {
+		t.Fatalf("Authorization = %q", got)
+	}
+}
+
+func TestRequireSSHAgentctlAuthTokenRejectsEmptyToken(t *testing.T) {
+	if err := requireSSHAgentctlAuthToken(""); err == nil {
+		t.Fatal("expected empty SSH agentctl token to be rejected")
+	}
+}
+
+func TestResolveSSHTarget_ExplicitFields(t *testing.T) {
+	target, err := ResolveSSHTarget(SSHConnConfig{
+		Host:              "example.com",
+		Port:              2200,
+		User:              "alice",
+		IdentitySource:    SSHIdentitySourceFile,
+		IdentityFile:      "/home/alice/.ssh/id_ed25519",
+		PinnedFingerprint: "SHA256:abcdef",
+	})
+	if err != nil {
+		t.Fatalf("ResolveSSHTarget: %v", err)
+	}
+	if target.Host != "example.com" {
+		t.Errorf("Host = %q, want example.com", target.Host)
+	}
+	if target.Port != 2200 {
+		t.Errorf("Port = %d, want 2200", target.Port)
+	}
+	if target.User != "alice" {
+		t.Errorf("User = %q, want alice", target.User)
+	}
+	if target.IdentitySource != SSHIdentitySourceFile {
+		t.Errorf("IdentitySource = %q, want file", target.IdentitySource)
+	}
+	if target.IdentityFile != "/home/alice/.ssh/id_ed25519" {
+		t.Errorf("IdentityFile = %q", target.IdentityFile)
+	}
+}
+
+func TestResolveSSHTarget_DefaultsPort22(t *testing.T) {
+	target, err := ResolveSSHTarget(SSHConnConfig{
+		Host:              "example.com",
+		User:              "alice",
+		IdentitySource:    SSHIdentitySourceAgent,
+		PinnedFingerprint: "SHA256:abcdef",
+	})
+	if err != nil {
+		t.Fatalf("ResolveSSHTarget: %v", err)
+	}
+	if target.Port != 22 {
+		t.Errorf("default Port = %d, want 22", target.Port)
+	}
+}
+
+func TestResolveSSHTarget_DefaultUserFromEnv(t *testing.T) {
+	t.Setenv("USER", "envuser")
+	target, err := ResolveSSHTarget(SSHConnConfig{
+		Host:           "example.com",
+		IdentitySource: SSHIdentitySourceAgent,
+	})
+	if err != nil {
+		t.Fatalf("ResolveSSHTarget: %v", err)
+	}
+	if target.User != "envuser" {
+		t.Errorf("default User = %q, want envuser", target.User)
+	}
+}
+
+func TestResolveSSHTarget_HostRequired(t *testing.T) {
+	_, err := ResolveSSHTarget(SSHConnConfig{
+		User:           "alice",
+		IdentitySource: SSHIdentitySourceAgent,
+	})
+	if err == nil {
+		t.Fatal("expected error when host is empty")
+	}
+	if !strings.Contains(err.Error(), "host is required") {
+		t.Errorf("unexpected error: %v", err)
+	}
+}
+
+func TestResolveSSHTarget_AliasInfersHostName(t *testing.T) {
+	// With no ~/.ssh/config Host block matching, the alias is used as the
+	// literal hostname. This is the "user typed something but has no
+	// matching block" fallback.
+	target, err := ResolveSSHTarget(SSHConnConfig{
+		HostAlias:      "bare-alias",
+		User:           "alice",
+		IdentitySource: SSHIdentitySourceAgent,
+	})
+	if err != nil {
+		t.Fatalf("ResolveSSHTarget: %v", err)
+	}
+	if target.Host != "bare-alias" {
+		t.Errorf("Host = %q, want bare-alias", target.Host)
+	}
+}
+
+func TestNormalizeSSHRemotePlatform(t *testing.T) {
+	cases := []struct {
+		name     string
+		osName   string
+		arch     string
+		wantOS   string
+		wantArch string
+		wantOK   bool
+	}{
+		{"linux amd64", "Linux", "x86_64", "linux", "amd64", true},
+		{"darwin arm64", "Darwin", "arm64", "darwin", "arm64", true},
+		{"darwin amd64", "Darwin", "x86_64", "darwin", "amd64", true},
+		{"linux arm64", "Linux", "aarch64", "linux", "arm64", true},
+		{"freebsd amd64 unsupported", "FreeBSD", "x86_64", "", "amd64", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := normalizeSSHRemotePlatform(tc.osName, tc.arch)
+			if ok != tc.wantOK {
+				t.Fatalf("normalizeSSHRemotePlatform(%q, %q) ok = %v, want %v", tc.osName, tc.arch, ok, tc.wantOK)
+			}
+			if got.GOOS != tc.wantOS || got.GOARCH != tc.wantArch {
+				t.Errorf("normalizeSSHRemotePlatform(%q, %q) = %s/%s, want %s/%s",
+					tc.osName, tc.arch, got.GOOS, got.GOARCH, tc.wantOS, tc.wantArch)
+			}
+		})
+	}
+}
+
+func TestRequireSupportedRemotePlatform(t *testing.T) {
+	for _, platform := range []SSHRemotePlatform{
+		{GOOS: "linux", GOARCH: "amd64", UnameOS: "Linux", UnameArch: "x86_64"},
+		{GOOS: "linux", GOARCH: "arm64", UnameOS: "Linux", UnameArch: "aarch64"},
+		{GOOS: "darwin", GOARCH: "arm64", UnameOS: "Darwin", UnameArch: "arm64"},
+		{GOOS: "darwin", GOARCH: "amd64", UnameOS: "Darwin", UnameArch: "x86_64"},
+	} {
+		if err := requireSupportedRemotePlatform(platform); err != nil {
+			t.Errorf("%s should be supported, got %v", platform.String(), err)
+		}
+	}
+	unsupported := SSHRemotePlatform{GOOS: "", GOARCH: "amd64", UnameOS: "FreeBSD", UnameArch: "x86_64"}
+	err := requireSupportedRemotePlatform(unsupported)
+	if err == nil {
+		t.Fatal("freebsd/amd64 should not be supported")
+	}
+	for _, want := range []string{"unsupported remote platform", "linux/{amd64,arm64}", "darwin/{amd64,arm64}", "FreeBSD"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q missing %q", err.Error(), want)
+		}
+	}
+}
+
+func TestShellQuote(t *testing.T) {
+	cases := map[string]string{
+		"simple":      "'simple'",
+		"with space":  "'with space'",
+		"don't":       `'don'\''t'`,
+		"path/to/dir": "'path/to/dir'",
+	}
+	for in, want := range cases {
+		if got := shellQuote(in); got != want {
+			t.Errorf("shellQuote(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+type noInstallScriptAgent struct {
+	id   string
+	name string
+}
+
+func (a *noInstallScriptAgent) ID() string            { return a.id }
+func (a *noInstallScriptAgent) Name() string          { return a.name }
+func (a *noInstallScriptAgent) InstallScript() string { return "" }
+
+func TestFormatMissingAgentBinaryError_WithInstallScript(t *testing.T) {
+	// MockAgent advertises a deterministic InstallScript so e2e + this test
+	// can both pin the "install hint" branch without depending on real CLIs.
+	ag := agents.NewMockAgent()
+	got := formatMissingAgentBinaryError(ag, "npx")
+	for _, want := range []string{
+		"Mock Agent", // ag.Name() — must surface so users see which agent is missing
+		`"npx"`,      // the binary we probed
+		"$PATH",      // tells them where we looked
+		"Install hint",
+		ag.InstallScript(), // the actual command they should run
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("formatMissingAgentBinaryError(...): missing %q in %q", want, got)
+		}
+	}
+}
+
+func TestFormatMissingAgentBinaryError_NoInstallScriptOmitsHintBlock(t *testing.T) {
+	ag := &noInstallScriptAgent{name: "PhantomAgent"}
+	got := formatMissingAgentBinaryError(ag, "phantom")
+	if strings.Contains(got, "Install hint") {
+		t.Errorf("expected no Install hint block when InstallScript() is empty, got %q", got)
+	}
+	if !strings.Contains(got, "PhantomAgent") || !strings.Contains(got, `"phantom"`) {
+		t.Errorf("expected agent name + binary in message, got %q", got)
+	}
+}
+
+func TestFormatMissingAgentBinaryError_FallsBackToIDWhenNameEmpty(t *testing.T) {
+	ag := &noInstallScriptAgent{id: "fallback-id"}
+	got := formatMissingAgentBinaryError(ag, "fallback-bin")
+	if !strings.Contains(got, "fallback-id") {
+		t.Errorf("expected ID fallback in message when Name() is empty, got %q", got)
+	}
+}
+
+func TestSSHRemoteAgentEnv(t *testing.T) {
+	// Fixture values — named so it's clear these are arbitrary test inputs,
+	// not real credentials or host config.
+	const (
+		tokenFromReq      = "claude-token-from-req"
+		tokenFromEnv      = "claude-token-from-controlplane"
+		openAIKey         = "openai-key-from-req"
+		anthropicFromEnv  = "anthropic-key-from-controlplane"
+		nonCredentialHome = "/home/agent"
+		nonCredentialPath = "/usr/bin"
+	)
+
+	// req.Env credential keys are forwarded; non-credential keys (HOME/PATH) are not.
+	req := &ExecutorCreateRequest{Env: map[string]string{
+		"CLAUDE_CODE_OAUTH_TOKEN":       tokenFromReq,
+		"NPM_TOKEN":                     "repository-token",
+		"PROFILE_ONLY":                  "profile-value",
+		"HOME":                          nonCredentialHome,
+		"PATH":                          nonCredentialPath,
+		"OPENAI_API_KEY":                openAIKey,
+		"CURSOR_API_KEY":                "cursor-key-from-req",
+		"XAI_API_KEY":                   "xai-key-from-req",
+		envKeyGitHubCredentialBrokerURL: "https://kandev.example/api/v1/github/credentials/resolve",
+		envKeyGitHubCredentialLease:     "opaque-lease",
+		"GIT_CONFIG_COUNT":              "1",
+		"GIT_CONFIG_KEY_0":              "credential.https://github.com.helper",
+		"GIT_CONFIG_VALUE_0":            "!agentctl git-credential",
+	}, ApprovedSecretEnvKeys: []string{"NPM_TOKEN"}}
+	got := sshRemoteAgentEnv(req)
+	if got["CLAUDE_CODE_OAUTH_TOKEN"] != tokenFromReq {
+		t.Fatalf("CLAUDE_CODE_OAUTH_TOKEN = %q, want %q", got["CLAUDE_CODE_OAUTH_TOKEN"], tokenFromReq)
+	}
+	if got["OPENAI_API_KEY"] != openAIKey {
+		t.Fatalf("OPENAI_API_KEY = %q, want %q", got["OPENAI_API_KEY"], openAIKey)
+	}
+	if got["CURSOR_API_KEY"] != "cursor-key-from-req" || got["XAI_API_KEY"] != "xai-key-from-req" {
+		t.Fatalf("catalog credential env vars were not forwarded: %#v", got)
+	}
+	if got["NPM_TOKEN"] != "repository-token" {
+		t.Fatalf("NPM_TOKEN = %q, want repository-token", got["NPM_TOKEN"])
+	}
+	if _, ok := got["PROFILE_ONLY"]; ok {
+		t.Fatal("unapproved profile key must not be forwarded to the remote agent")
+	}
+	if got[envKeyGitHubCredentialLease] != "opaque-lease" || got["GIT_CONFIG_KEY_0"] == "" {
+		t.Fatalf("managed GitHub broker env was not forwarded: %#v", got)
+	}
+	if _, ok := got["HOME"]; ok {
+		t.Error("HOME must NOT be forwarded to the remote agent")
+	}
+	if _, ok := got["PATH"]; ok {
+		t.Error("PATH must NOT be forwarded to the remote agent")
+	}
+
+	// Credentials present ONLY in the control-plane process env must NOT be
+	// forwarded (that would leak the kandev host's own credentials to any SSH
+	// target). Only keys explicitly resolved into req.Env are sent.
+	t.Setenv("ANTHROPIC_API_KEY", anthropicFromEnv)
+	t.Setenv("CLAUDE_CODE_OAUTH_TOKEN", tokenFromEnv)
+	got = sshRemoteAgentEnv(&ExecutorCreateRequest{Env: map[string]string{}})
+	if _, ok := got["ANTHROPIC_API_KEY"]; ok {
+		t.Error("ANTHROPIC_API_KEY from control-plane env must NOT be forwarded when absent from req.Env")
+	}
+	if got != nil {
+		t.Fatalf("expected nil when req.Env has no credential keys, got %v", got)
+	}
+
+	// req.Env is the sole source; the control-plane env is ignored even when set.
+	got = sshRemoteAgentEnv(&ExecutorCreateRequest{Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": tokenFromReq}})
+	if got["CLAUDE_CODE_OAUTH_TOKEN"] != tokenFromReq {
+		t.Fatalf("req.Env should be the source, got %q", got["CLAUDE_CODE_OAUTH_TOKEN"])
+	}
+}
+
+func TestSSHRemoteAgentEnvEmpty(t *testing.T) {
+	// nil req and empty req.Env both yield nil (no control-plane fallback).
+	if got := sshRemoteAgentEnv(nil); got != nil {
+		t.Fatalf("expected nil for nil req, got %v", got)
+	}
+	if got := sshRemoteAgentEnv(&ExecutorCreateRequest{}); got != nil {
+		t.Fatalf("expected nil for no credentials, got %v", got)
+	}
+}
+
+func TestSSHRemoteContributionEnvUsesScopedGitCredentialHelper(t *testing.T) {
+	req := &ExecutorCreateRequest{Env: map[string]string{
+		envKeyGitHubCredentialBrokerURL: "https://kandev.example/api/v1/github/credentials/resolve",
+		envKeyGitHubCredentialLease:     "lease",
+		"GIT_CONFIG_COUNT":              "1",
+		"GIT_CONFIG_KEY_0":              "credential.https://github.com.helper",
+		"GIT_CONFIG_VALUE_0":            "!agentctl git-credential",
+	}}
+	got := sshRemoteContributionEnv(req, "/home/agent/.kandev/bin/agentctl")
+	if got["GIT_CONFIG_VALUE_0"] != "!/home/agent/.kandev/bin/agentctl git-credential" {
+		t.Fatalf("GitHub helper = %q, want absolute agentctl helper", got["GIT_CONFIG_VALUE_0"])
+	}
+	if got["GIT_CONFIG_COUNT"] != "1" {
+		t.Fatalf("GIT_CONFIG_COUNT = %q, want 1", got["GIT_CONFIG_COUNT"])
+	}
+}
+
+func TestSSHRemoteContributionEnvRewritesPluginCredentialHelper(t *testing.T) {
+	req := &ExecutorCreateRequest{Env: map[string]string{
+		envKeyGitHubCredentialBrokerURL: "https://kandev.example/api/v1/github/credentials/resolve",
+		envKeyGitHubCredentialLease:     "lease",
+		"GIT_CONFIG_COUNT":              "2",
+		"GIT_CONFIG_KEY_0":              "credential.https://bitbucket.example.test.helper",
+		"GIT_CONFIG_VALUE_0":            "",
+		"GIT_CONFIG_KEY_1":              "credential.https://bitbucket.example.test.helper",
+		"GIT_CONFIG_VALUE_1":            githubauth.ManagedGitCredentialHelper,
+	}}
+
+	got := sshRemoteContributionEnv(req, "/home/agent/.kandev/bin/agentctl")
+	if got["GIT_CONFIG_VALUE_1"] != "!/home/agent/.kandev/bin/agentctl git-credential" {
+		t.Fatalf("plugin helper = %q, want absolute agentctl helper", got["GIT_CONFIG_VALUE_1"])
+	}
+	if got["GIT_CONFIG_COUNT"] != "2" {
+		t.Fatalf("GIT_CONFIG_COUNT = %q, want 2", got["GIT_CONFIG_COUNT"])
+	}
+}
+
+func TestBuildSSHCreateInstanceRequestRewritesPluginCredentialHelper(t *testing.T) {
+	req := &ExecutorCreateRequest{Env: map[string]string{
+		envKeyGitHubCredentialBrokerURL: "https://kandev.example/api/v1/github/credentials/resolve",
+		envKeyGitHubCredentialLease:     "lease",
+		"GIT_CONFIG_COUNT":              "2",
+		"GIT_CONFIG_KEY_0":              "credential.https://bitbucket.example.test.helper",
+		"GIT_CONFIG_VALUE_0":            "",
+		"GIT_CONFIG_KEY_1":              "credential.https://bitbucket.example.test.helper",
+		"GIT_CONFIG_VALUE_1":            githubauth.ManagedGitCredentialHelper,
+	}}
+
+	got := buildSSHCreateInstanceRequest(req, "/workspace", "/home/agent/.kandev/bin/agentctl")
+	if got.Env["GIT_CONFIG_VALUE_1"] != "!/home/agent/.kandev/bin/agentctl git-credential" {
+		t.Fatalf("plugin helper = %q, want absolute agentctl helper", got.Env["GIT_CONFIG_VALUE_1"])
+	}
+}
+
+func TestSSHRemoteContributionScriptPinsTargetAndSourceIdentity(t *testing.T) {
+	binding := &models.RemoteContribution{
+		Version:      models.RemoteContributionVersion,
+		Provider:     models.RemoteContributionProviderGitHub,
+		Kind:         models.RemoteContributionKindPullRequest,
+		CanonicalURL: "https://github.com/acme/widget/pull/7",
+		Number:       7,
+		State:        models.RemoteContributionStateOpen,
+		BaseBranch:   "main",
+		HeadBranch:   "feature/remote",
+		HeadSHA:      strings.Repeat("a", 40),
+		SourceRepository: models.RemoteContributionRepository{
+			Host:      "github.com",
+			Path:      "contributor/widget",
+			RemoteURL: "https://github.com/contributor/widget.git",
+		},
+		CollaborationAllowed: true,
+	}
+	script := sshRemoteContributionScript("/remote/task", "https://github.com/acme/widget.git", binding)
+	for _, want := range []string{
+		"remote add origin",
+		"fetch --no-tags origin",
+		binding.SourceRepository.RemoteURL,
+		"contribution_remote='" + binding.ContributionRemoteName() + "'",
+		"refs/heads/feature/remote",
+		strings.Repeat("a", 40),
+		"branch --set-upstream-to",
+	} {
+		if !strings.Contains(script, want) {
+			t.Errorf("SSH contribution script missing %q", want)
+		}
+	}
+	if strings.Contains(script, "untrusted") {
+		t.Fatal("SSH contribution script contains provider-authored content")
+	}
+}
+
+func TestSSHRemoteContributionScriptReusesLocalDescendant(t *testing.T) {
+	fixture := newSSHContributionFixture(t)
+	workspace, targetURL, binding, sourceSHA := fixture.workspace, fixture.targetURL, fixture.binding, fixture.sourceSHA
+	runSSHContributionScript(t, workspace, sshRemoteContributionScript(workspace, targetURL, binding))
+	if got := strings.TrimSpace(runSSHContributionGit(t, workspace, "rev-parse", "HEAD")); got != sourceSHA {
+		t.Fatalf("initial SSH checkout HEAD = %q, want %q", got, sourceSHA)
+	}
+	if got := strings.TrimSpace(runSSHContributionGit(t, workspace, "branch", "--show-current")); got != binding.HeadBranch {
+		t.Fatalf("initial SSH branch = %q, want %q", got, binding.HeadBranch)
+	}
+	wantUpstream := binding.ContributionRemoteName() + "/" + binding.HeadBranch
+	if got := strings.TrimSpace(runSSHContributionGit(t, workspace, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}")); got != wantUpstream {
+		t.Fatalf("initial SSH upstream = %q, want %q", got, wantUpstream)
+	}
+
+	runSSHContributionGit(t, workspace, "config", "user.email", "test@example.com")
+	runSSHContributionGit(t, workspace, "config", "user.name", "Test User")
+	if err := os.WriteFile(filepath.Join(workspace, "agent-change.txt"), []byte("agent change\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	runSSHContributionGit(t, workspace, "add", "agent-change.txt")
+	runSSHContributionGit(t, workspace, "commit", "-m", "agent contribution")
+	localHEAD := strings.TrimSpace(runSSHContributionGit(t, workspace, "rev-parse", "HEAD"))
+
+	runSSHContributionScript(t, workspace, sshRemoteContributionScript(workspace, targetURL, binding))
+	if got := strings.TrimSpace(runSSHContributionGit(t, workspace, "rev-parse", "HEAD")); got != localHEAD {
+		t.Fatalf("resumed SSH checkout HEAD = %q, want local commit %q", got, localHEAD)
+	}
+	if got := strings.TrimSpace(runSSHContributionGit(t, workspace, "branch", "--show-current")); got != binding.HeadBranch {
+		t.Fatalf("resumed SSH branch = %q, want %q", got, binding.HeadBranch)
+	}
+	if got := strings.TrimSpace(runSSHContributionGit(t, workspace, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}")); got != wantUpstream {
+		t.Fatalf("resumed SSH upstream = %q, want %q", got, wantUpstream)
+	}
+}
+
+func runSSHContributionScript(t *testing.T, workspace, script string) {
+	t.Helper()
+	cmd := exec.CommandContext(context.Background(), "sh", "-c", script)
+	cmd.Dir = workspace
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("SSH contribution script failed: %v\n%s", err, output)
+	}
+}
+
+func runSSHContributionGit(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	cmd := exec.CommandContext(context.Background(), "git", args...)
+	cmd.Dir = dir
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v failed: %v\n%s", args, err, output)
+	}
+	return string(output)
+}
+
+func TestSSHRemoteAgentEnvApprovedRepositoryKeyCannotReplaceManagedCredential(t *testing.T) {
+	got := sshRemoteAgentEnv(&ExecutorCreateRequest{
+		Env: map[string]string{
+			"ANTHROPIC_API_KEY": "managed-credential",
+			"NPM_TOKEN":         "repository-token",
+		},
+		ApprovedSecretEnvKeys: []string{"ANTHROPIC_API_KEY", "NPM_TOKEN"},
+	})
+	if got["ANTHROPIC_API_KEY"] != "managed-credential" {
+		t.Fatalf("ANTHROPIC_API_KEY = %q, want managed credential", got["ANTHROPIC_API_KEY"])
+	}
+	if got["NPM_TOKEN"] != "repository-token" {
+		t.Fatalf("NPM_TOKEN = %q, want repository token", got["NPM_TOKEN"])
+	}
+}
+
+func TestSSHManagedBrokerResumeForcesFreshAgentctlWithNewLease(t *testing.T) {
+	sshExec := NewSSHExecutor(nil, nil, nil, logger.Default())
+	sshExec.sessions["instance-1"] = &sshSessionState{pid: 1234, remoteDir: "/remote/session"}
+	req := &ExecutorCreateRequest{
+		InstanceID: "instance-1",
+		Env: map[string]string{
+			envKeyGitHubCredentialBrokerURL: "https://kandev.example/api/v1/github/credentials/resolve",
+			envKeyGitHubCredentialLease:     "fresh-lease-after-backend-restart",
+		},
+		Metadata: map[string]interface{}{
+			MetadataKeySSHHost:               "remote.example",
+			MetadataKeySSHRemoteSessionDir:   "/remote/session",
+			MetadataKeySSHRemoteAgentctlPort: "41001",
+			MetadataKeySSHRemoteAgentctlPID:  "1234",
+			MetadataKeySSHLocalForwardPort:   "51001",
+			MetadataKeySSHRemoteAgentctlURL:  "http://127.0.0.1:41001",
+		},
+	}
+
+	var probedLease string
+	sshExec.brokerPreflight = func(_ context.Context, _ *ssh.Client, probeReq *ExecutorCreateRequest, _ SSHRemotePlatform) error {
+		probedLease = managedGitHubBrokerEnv(probeReq.Env)[envKeyGitHubCredentialLease]
+		return nil
+	}
+	var stoppedPID int
+	sshExec.stopRemote = func(_ context.Context, _ *ssh.Client, _ string, pid int) error {
+		stoppedPID = pid
+		return nil
+	}
+	if err := sshExec.resetManagedBrokerResume(context.Background(), req, 1234, "/remote/session", nil); err != nil {
+		t.Fatalf("resetManagedBrokerResume() error = %v", err)
+	}
+	if probedLease != "fresh-lease-after-backend-restart" {
+		t.Fatalf("preflight lease = %q, want fresh lease", probedLease)
+	}
+	if stoppedPID != 1234 {
+		t.Fatalf("stopped pid = %d, want 1234", stoppedPID)
+	}
+	if _, tracked := sshExec.sessions["instance-1"]; tracked {
+		t.Fatal("stale broker-backed SSH session remains tracked")
+	}
+	if _, reused := sshExec.resumedStateForCreate(req); reused {
+		t.Fatal("managed broker recovery reused agentctl carrying an invalidated lease")
+	}
+	for _, key := range []string{
+		MetadataKeySSHRemoteSessionDir,
+		MetadataKeySSHRemoteAgentctlPort,
+		MetadataKeySSHRemoteControlPort,
+		MetadataKeySSHRemoteAgentctlPID,
+		MetadataKeySSHLocalForwardPort,
+		MetadataKeySSHRemoteAgentctlURL,
+	} {
+		if _, found := req.Metadata[key]; found {
+			t.Fatalf("stale resume metadata %q was retained", key)
+		}
+	}
+	if req.Metadata[MetadataKeySSHHost] != "remote.example" {
+		t.Fatal("connection metadata required for fresh SSH launch was removed")
+	}
+}

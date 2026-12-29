@@ -1,0 +1,33 @@
+# AideWell roadmap
+
+This is an initial direction, not a release commitment. Validate the baseline before redesigning it.
+
+## Milestone 0 — reproducible baseline
+
+- Establish a pinned build/test toolchain and development instructions.
+- Verify the existing local Agent Project coordinator → worker → report → review flow; run an actual compatible agent question/reply/revised-report round trip when credentials are available.
+- Audit product-specific integrations, disabled experimental features and upstream-specific publishing configuration before activating them.
+
+## Milestone 1 — durable project workspace
+
+- Support both repository-backed projects and ordinary local-folder/research projects, while retaining isolated Git worktrees where appropriate.
+- Keep dedicated project context separate from transient worker conversations. Store human-visible decisions, evidence, artifacts, current state, and open questions with provenance and revision information.
+- Provide project-scoped retrieval and deterministic recovery on a new session after restart. Include short Chinese queries and mixed mathematical notation in retrieval tests; exclude unaccepted worker proposals and other projects' data from accepted-state results.
+- Support complete backup and restore of project records and context.
+
+## Milestone 2 — reliable delegation
+
+- Reuse the existing task, session, executor, report, and review primitives.
+- Distinguish evidence submitted, accepted current revision, and executor outcome. Add explicit task dependencies and review gates without making review tasks wait on their own approval.
+- Persist launch intent and reconcile unknown outcomes on restart; avoid automatic duplicate execution of expensive jobs.
+- Preserve artifacts before temporary worker workspace cleanup.
+
+## Milestone 3 — everyday and research workflows
+
+- Add project-level specialist configuration and selective local/remote execution, with explicit resource and permission limits.
+- Improve accessible project status, progress reports, and the human's review inbox.
+- Validate end-to-end workflows for development, research, and everyday work before adding cross-project stewardship or broader automation.
+
+## Principles
+
+Local-first by default; lightweight before feature breadth; no mandatory cloud service; human oversight; project-level memory and evidence over unbounded chat history. Prefer incremental extension rather than a second orchestration framework.

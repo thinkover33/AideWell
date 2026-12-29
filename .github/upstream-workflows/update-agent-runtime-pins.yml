@@ -1,0 +1,191 @@
+name: Update managed runtime pins
+
+on:
+  schedule:
+    # Refresh the reviewed runtime pins every Friday at 09:00 UTC, then open
+    # or refresh the single grouped updater PR when a stable version changes.
+    - cron: "0 9 * * 5"
+  workflow_dispatch:
+
+# The job uses the repository-scoped workflow token for the branch, PR, and
+# explicit validation-workflow dispatches. A GITHUB_TOKEN-created push or PR
+# does not recursively trigger push/pull_request workflows.
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: managed-runtime-pin-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Open managed runtime pin PR
+    runs-on: ubuntu-latest
+    env:
+      BOT_BRANCH: automation/update-managed-runtime-pins
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: "24"
+
+      - name: Test pin updater
+        run: node --test scripts/update-agent-runtime-pins.test.mjs
+
+      - name: Prepare stable bot branch
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git fetch origin "refs/heads/${BOT_BRANCH}:refs/remotes/origin/${BOT_BRANCH}" || true
+          git checkout -B "${BOT_BRANCH}" origin/main
+
+      - name: Update trusted catalogue
+        id: update
+        env:
+          CATALOGUE: apps/backend/internal/agent/agents/managed_npm_runtime_versions.json
+        run: |
+          set -euo pipefail
+          cp "$CATALOGUE" "$RUNNER_TEMP/managed-runtime-pins.before.json"
+          node scripts/update-agent-runtime-pins.mjs --github-output "$GITHUB_OUTPUT"
+
+      - name: Qualify managed runtime candidates
+        env:
+          KANDEV_PROXY_QUALIFY: "1"
+        run: |
+          set -euo pipefail
+          node scripts/qualify-proxy-agents.mjs \
+            --catalogue apps/backend/internal/agent/agents/managed_npm_runtime_versions.json \
+            --case harness,codex-acp,claude-acp,opencode-v1,opencode-v2 \
+            --evidence-dir "$RUNNER_TEMP/proxy-qualification"
+
+      - name: Qualify Codex durable auth behavior
+        run: node scripts/qualify-codex-acp-auth.mjs
+
+      - name: Configure git authentication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh auth setup-git
+
+      - name: Test managed runtime catalogue and commands
+        working-directory: apps/backend
+        run: go test -trimpath -tags fts5 ./internal/agent/agents ./internal/agent/managedruntime ./internal/agent/runtime/lifecycle ./internal/agent/hostutility ./internal/agent/settings/controller ./internal/agent/settings/handlers
+
+      - name: Generate delivery record
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          node .github/scripts/record-agent-runtime-pin-refresh.mjs \
+            --before "$RUNNER_TEMP/managed-runtime-pins.before.json" \
+            --after apps/backend/internal/agent/agents/managed_npm_runtime_versions.json \
+            --output-dir docs/plans/managed-runtime-pin-automation \
+            --validation-passed
+
+      - name: Commit and push one grouped change
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "kandev-runtime-updater[bot]"
+          git config user.email "kandev-runtime-updater[bot]@users.noreply.github.com"
+          git add apps/backend/internal/agent/agents/managed_npm_runtime_versions.json
+          git add docs/plans/managed-runtime-pin-automation/plan.md
+          git add docs/plans/managed-runtime-pin-automation/task-01-refresh-pins.md
+          git diff --cached --check
+          git commit -m "chore: update managed runtime pins"
+          git push --force-with-lease origin "${BOT_BRANCH}"
+
+      # The stable branch and head filter keep this workflow to at most one
+      # open grouped PR, even when the scheduler and manual trigger overlap.
+      - name: Create or refresh the single grouped PR
+        id: pr
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > /tmp/managed-runtime-pin-pr-body.md <<'EOF'
+          Refresh the reviewed managed npm runtime defaults from stable `latest` metadata.
+
+          The catalogue is validated before this PR is created. The grouped change includes the generated delivery record at [task-01-refresh-pins.md](docs/plans/managed-runtime-pin-automation/task-01-refresh-pins.md). This workflow does not install or activate a runtime.
+
+          ## Important Changes
+
+          - Updated the trusted managed runtime catalogue from stable npm releases.
+          - Added the generated plan and work order required by documentation coverage.
+
+          ## Validation
+
+          - `node --test scripts/update-agent-runtime-pins.test.mjs`
+          - `go test -trimpath -tags fts5 ./internal/agent/agents ./internal/agent/managedruntime ./internal/agent/runtime/lifecycle ./internal/agent/hostutility ./internal/agent/settings/controller ./internal/agent/settings/handlers`
+
+          ## Checklist
+
+          - [ ] If I do not have repository write access and this is a large architectural change, I discussed the direction in a linked issue before opening this PR.
+          - [ ] This PR contains one logical change; unrelated work is split into separate PRs.
+          - [ ] I have performed a self-review of my code.
+          - [ ] I have manually tested my changes and they work as expected.
+          - [ ] My changes have tests that cover the new functionality and edge cases.
+          - [ ] If my change touches UI files (`apps/web/`), I have added or updated Playwright e2e tests in `apps/web/e2e/` and verified them with `make test-e2e`.
+          - [ ] I checked whether this affects public docs in `docs/public/**` and updated them or noted why no docs change is needed.
+          EOF
+          open_pr_number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BOT_BRANCH" --base main --state open --json number --jq '.[0].number // ""')"
+          if [[ -z "$open_pr_number" ]]; then
+            created_url="$(gh pr create \
+              --repo "$GITHUB_REPOSITORY" \
+              --base main \
+              --head "$BOT_BRANCH" \
+              --title "chore: update managed runtime pins" \
+              --body-file /tmp/managed-runtime-pin-pr-body.md)"
+            pr_number="${created_url##*/}"
+          else
+            gh pr edit "$open_pr_number" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "chore: update managed runtime pins" \
+              --body-file /tmp/managed-runtime-pin-pr-body.md
+            pr_number="$open_pr_number"
+          fi
+          if ! [[ "$pr_number" =~ ^[0-9]+$ ]]; then
+            echo "::error::The grouped managed runtime pin PR number could not be resolved."
+            exit 1
+          fi
+          echo "pr_number=$pr_number" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN-created push and pull-request events do not recursively
+      # start validation workflows. Dispatch the six required checks explicitly
+      # against the exact bot-branch commit after the PR exists. The
+      # documentation evaluator is dispatched separately from trusted main: it
+      # rejects any other dispatch ref, and it reads the generated PR number.
+      - name: Dispatch required checks for generated PR
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
+        run: |
+          set -euo pipefail
+          for workflow in \
+            backend-tests.yml \
+            frontend-tests.yml \
+            e2e-tests.yml \
+            architecture-lint.yml \
+            lint-action-pinning.yml \
+            lint-harness-files.yml
+          do
+            gh workflow run "$workflow" \
+              --repo "$GITHUB_REPOSITORY" \
+              --ref "$BOT_BRANCH"
+          done
+          gh workflow run pr-docs.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref main \
+            -f pr_number="$PR_NUMBER"
