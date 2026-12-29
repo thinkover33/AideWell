@@ -7,7 +7,8 @@ This is an initial direction, not a release commitment. Validate the baseline be
 - [x] Establish a pinned build/test toolchain, Linux/Windows x64 development bundle path and development instructions.
 - [x] Compile both Windows x64 executables and pass the direct Linux backend HTTP/restart smoke test.
 - [ ] Validate the supervisor launcher and Windows runtime; the cloud sandbox currently blocks UNIX IPC used by the Linux launcher and Wine.
-- Verify the existing local Agent Project coordinator → worker → report → review flow; run an actual compatible agent question/reply/revised-report round trip when credentials are available.
+- [x] Verify the local Agent Project worker → report → acceptance → history flow in Chromium against the actual backend and a controlled mock ACP agent.
+- Verify a coordinator question/reply/revised-report round trip; run an actual compatible agent when credentials are available.
 - Isolate defaults, disable upstream self-updates and native service management for the portable trial; review inherited desktop and remote installer identities separately.
 - Audit product-specific integrations, disabled experimental features and upstream-specific publishing configuration before activating them.
 

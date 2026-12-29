@@ -128,3 +128,36 @@ The audited desktop project lifecycle test requires the generic mock ACP and
 HTTP Git fixtures, not the three specialized SSO/delivery/send-now fixtures.
 The selection and global-setup suites passed 82 checks. The full lifecycle
 browser run remains pending.
+
+### Verified desktop mock project lifecycle
+
+After reducing temporary memory use, a clean-source Linux x64 production
+bundle at `c91c2008` built successfully (Vite: 23.42s), and its direct-backend
+smoke passed including embedded UI, restart persistence, data-home isolation
+and disabled update routes.
+
+The browser test also **passed** with the actual compiled backend and
+agentctl, a real Chromium 149 headless shell and the controlled mock ACP
+agent. It creates a synthetic provider-backed Git repository, creates an
+Agent Project, exercises a worker-creation conflict and retry, waits for the
+worker's report, accepts it, and reads the retained report/history in the
+browser. One test passed (19.8s overall, test 13.0s). No real model API,
+external repository or user data was involved.
+
+For a custom bundle binary, copy the two runtime binaries plus the built
+`mock-agent` to a **test-only** directory; the mock must be beside the
+launcher (never include it in a user bundle). From `apps/web`:
+
+```bash
+KANDEV_E2E_BIN=/absolute/test-only/bin/kandev \
+  pnpm exec playwright test --config=e2e/playwright.config.ts \
+  --project=chromium --workers=1 --retries=0 \
+  e2e/tests/projects/agent-project-lifecycle.spec.ts
+```
+
+Use the long `--config` option so audited fixture selection recognizes the
+exact spec; unknown options still conservatively require all fixture
+artifacts. Build the standard mock-agent and E2E plugin package first.
+This establishes report/review closure with a controlled agent; live
+provider question/reply/revised-report and Windows runtime remain separate
+release gates.
