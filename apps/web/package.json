@@ -37,8 +37,8 @@
     "i18n:sweep": "node scripts/i18n-sweep.mjs",
     "i18n:parity": "node scripts/i18n-parity.mjs",
     "i18n:zh-hant": "node scripts/convert-zh-cn-to-zh-hant.mjs --locale all --write",
-    "rich-output:generate": "tsx scripts/generate-rich-output-catalog.ts",
-    "rich-output:check": "tsx scripts/generate-rich-output-catalog.ts --check"
+    "rich-output:generate": "node --import tsx scripts/generate-rich-output-catalog.ts",
+    "rich-output:check": "node --import tsx scripts/generate-rich-output-catalog.ts --check"
   },
   "dependencies": {
     "@base-ui/react": "^1.0.0",

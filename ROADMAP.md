@@ -4,7 +4,9 @@ This is an initial direction, not a release commitment. Validate the baseline be
 
 ## Milestone 0 — reproducible baseline
 
-- Establish a pinned build/test toolchain and development instructions.
+- [x] Establish a pinned build/test toolchain, Linux/Windows x64 development bundle path and development instructions.
+- [x] Compile both Windows x64 executables and pass the direct Linux backend HTTP/restart smoke test.
+- [ ] Validate the supervisor launcher and Windows runtime; the cloud sandbox currently blocks UNIX IPC used by the Linux launcher and Wine.
 - Verify the existing local Agent Project coordinator → worker → report → review flow; run an actual compatible agent question/reply/revised-report round trip when credentials are available.
 - Audit product-specific integrations, disabled experimental features and upstream-specific publishing configuration before activating them.
 

@@ -1,0 +1,84 @@
+# AideWell developer build and verification
+
+The upstream Go server embeds the Vite UI; there is no Node runtime dependency
+for the packaged local application. This document describes the independent
+AideWell development build path, not the original Kandev release service.
+
+## Pinned prerequisites
+
+- Go 1.26.0 (CGO enabled; SQLite FTS5)
+- Node.js 24 and pnpm 9.15.9 (see `mise.toml` and `apps/package.json`)
+- GNU Make, bash, and a native GCC toolchain for Linux x64
+- MinGW-w64 x64 GCC (e.g. Debian `gcc-mingw-w64-x86-64`) for Windows x64 cross-compilation
+- Python 3 for the isolated Linux startup/restart smoke test
+
+From Linux x64, use the following. Each output directory must be new. The
+portable bundle includes the server, matching local `agentctl` helper, startup
+script, license, upstream attribution, and build metadata. It does not include
+remote helpers, agent model weights, provider credentials, or desktop installers.
+
+```bash
+# Install exact web dependencies and build both web assets and native backend.
+scripts/aidewell/build-local-bundle.sh linux-x64 dist/aidewell-linux-dev
+
+# Windows cross-build, reusing the same source revision's embedded frontend.
+AIDEWELL_WINDOWS_CC=x86_64-w64-mingw32-gcc \
+  scripts/aidewell/build-local-bundle.sh windows-x64 dist/aidewell-windows-dev \
+  --skip-install --reuse-web
+```
+
+Remove `--skip-install --reuse-web` for an independent build from a fresh
+checkout or after changing UI source. `--reuse-web` is a development convenience,
+not a release verification strategy. For a distributable build, use a clean
+checkout, regenerate assets and set `AIDEWELL_VERSION` to the intended version.
+Use local cache variables (e.g. `GOCACHE`, `GOMODCACHE`,
+`AIDEWELL_PNPM_STORE_DIR`) outside the source repository as appropriate.
+
+```bash
+python3 scripts/aidewell/smoke-local-bundle.py dist/aidewell-linux-dev
+(cd apps/backend && go test -tags fts5 ./internal/projects ./internal/mcp/server -count=1)
+```
+
+The smoke test uses disposable, synthetic data and exercises the actual
+launcher, loopback HTTP readiness, embedded UI, API workspace creation and a
+subsequent restart. It does not use real model credentials or demonstrate
+manager/worker delegation. The Windows cross-build must be inspected for PE
+architecture and required DLLs and separately tested in a Windows runtime;
+Linux validation is not a substitute for native Windows execution.
+
+### Baseline evidence (2026-12-29)
+
+- Pinned production Vite build and embedded assets: passed.
+- Linux x64 native server and local agent helper: compiled successfully.
+- Windows x64 with MinGW-w64 GCC 14 and CGO/FTS5: both executables compiled;
+  PE32+ x86-64 checked using `file`, import tables contain only Windows system
+  DLLs (`KERNEL32.dll`, `msvcrt.dll`). The launch script is CRLF encoded in the bundle.
+- `go test -tags fts5 ./internal/projects ./internal/mcp/server -count=1`: passed.
+- Linux full launcher smoke is blocked by the development host restriction on
+  UNIX-domain sockets (`supervisor/control.sock`: operation not permitted).
+  The narrower `--backend-only` smoke executed the actual compiled server,
+  served the embedded UI, created a synthetic workspace, and retained it after
+  restart. It does not verify the supervisor or the Windows runtime.
+- Wine 10 could not start even a minimal Windows console executable under the
+  same host IPC restriction (`wineserver: socket: Operation not permitted`).
+  Native Windows smoke testing remains unverified.
+- The upstream controlled-mock project lifecycle browser test is pending its
+  complete E2E fixture build. No real provider/agent credentials were used.
+- The direct backend startup attempted to check upstream Kandev releases. Before
+  a public AideWell trial, audit and disable upstream upgrade/publishing behavior;
+  derived binaries must not be silently replaced with upstream binaries.
+
+On restricted development hosts, this narrower check is useful without claiming
+launcher validation:
+
+```bash
+python3 scripts/aidewell/smoke-local-bundle.py dist/aidewell-linux-dev --backend-only
+```
+
+
+## Safety and scope
+
+The launch wrappers isolate AideWell data from the upstream Kandev home and
+use `127.0.0.1` by default. Keep developer tokens and caches outside the repository
+and bundle. Upstream CI/release definitions remain disabled in this repository;
+none of those publisher commands are part of the local build path.

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Build a native, local-only AideWell development bundle from the checked-out source.
+# The upstream binary names remain in use while the product is being adapted.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+usage() { echo "Usage: $0 {linux-x64|windows-x64} OUTPUT_DIR [--skip-install] [--reuse-web]" >&2; exit 2; }
+[[ $# -ge 2 ]] || usage
+target="$1"; output="$2"; shift 2
+skip_install=0; reuse_web=0
+for arg in "$@"; do case "$arg" in --skip-install) skip_install=1 ;; --reuse-web) reuse_web=1 ;; *) usage ;; esac; done
+case "$target" in
+  linux-x64) goos=linux; exe=""; cc="${AIDEWELL_LINUX_CC:-gcc}" ;;
+  windows-x64) goos=windows; exe=.exe; cc="${AIDEWELL_WINDOWS_CC:-x86_64-w64-mingw32-gcc}" ;;
+  *) usage ;;
+esac
+command -v "$cc" >/dev/null || { echo "Missing C compiler: $cc" >&2; exit 1; }
+[[ "$(go version)" == "go version go1.26.0 "* ]] || { echo 'Use pinned Go 1.26.0' >&2; exit 1; }
+[[ "$(node -v)" == v24.* ]] || { echo 'Use Node 24' >&2; exit 1; }
+[[ "$(pnpm -v)" == 9.15.9 ]] || { echo 'Use pinned pnpm 9.15.9' >&2; exit 1; }
+[[ ! -e "$output" ]] || { echo "Output already exists: $output" >&2; exit 1; }
+parent="$(dirname "$output")"; mkdir -p "$parent"
+parent="$(cd "$parent" && pwd)"; output="$parent/$(basename "$output")"
+stage="$(mktemp -d "$parent/.aidewell-bundle.XXXXXX")"
+cleanup() { if [[ -d "$stage" ]]; then rm -rf -- "$stage"; fi; }
+trap cleanup EXIT
+if [[ $skip_install == 0 ]]; then
+  install_args=(install --frozen-lockfile)
+  [[ -z "${AIDEWELL_PNPM_STORE_DIR:-}" ]] || install_args+=(--store-dir "$AIDEWELL_PNPM_STORE_DIR")
+  (cd "$root/apps" && pnpm "${install_args[@]}")
+fi
+if [[ $reuse_web == 0 ]]; then
+  make -C "$root" build-web sync-embedded-web
+else
+  [[ -s "$root/apps/backend/internal/webapp/embedded/generated/index.html" ]] || {
+    echo 'No embedded frontend to reuse; first build without --reuse-web.' >&2; exit 1;
+  }
+fi
+version="${AIDEWELL_VERSION:-dev}"
+commit="$(git -C "$root" rev-parse HEAD)"
+if [[ -n "$(git -C "$root" status --porcelain --untracked-files=normal)" ]]; then commit="$commit-dirty"; fi
+built_at="$(git -C "$root" show -s --format=%cI HEAD)"
+flags="-s -w -X main.Version=$version -X main.Commit=$commit -X main.BuildTime=$built_at"
+mkdir -p "$stage/bin"
+(
+  cd "$root/apps/backend"
+  export GOOS="$goos" GOARCH=amd64 CGO_ENABLED=1 CC="$cc"
+  go build -trimpath -buildvcs=false -tags fts5 -ldflags "$flags" -o "$stage/bin/kandev$exe" ./cmd/kandev
+  go build -trimpath -buildvcs=false -ldflags "$flags" -o "$stage/bin/agentctl$exe" ./cmd/agentctl
+)
+cp "$root/LICENSE" "$root/UPSTREAM.md" "$stage/"
+cp "$root/scripts/aidewell/LOCAL-BUNDLE.md" "$stage/README.md"
+if [[ "$goos" == windows ]]; then
+  sed -e 's/\r$//' -e 's/$/\r/' "$root/scripts/aidewell/Start-AideWell.cmd" > "$stage/Start-AideWell.cmd"
+else
+  cp "$root/scripts/aidewell/Start-AideWell.sh" "$stage/"
+  chmod +x "$stage/Start-AideWell.sh"
+fi
+printf 'target=%s\nversion=%s\ncommit=%s\nsource_date=%s\n' "$target" "$version" "$commit" "$built_at" > "$stage/BUILD-INFO.txt"
+# Keep output immutable and distinct from any prior package. Do not include
+# user data, developer credentials, caches, or unrelated upstream release files.
+mv "$stage" "$output"
+trap - EXIT
+printf 'Local development bundle: %s\n' "$output"
