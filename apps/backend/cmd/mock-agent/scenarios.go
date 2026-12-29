@@ -95,6 +95,7 @@ var scenarioRegistry = map[string]func(e *emitter){
 	"agent-worktree-reported":              scenarioAgentWorktreeReported,
 	"agent-project-create-worker":          scenarioAgentProjectCreateWorker,
 	"agent-project-worker-report":          scenarioAgentProjectWorkerReport,
+	"agent-project-worker-report-revised":  scenarioAgentProjectWorkerReportRevised,
 
 	"codex-rich-output-update-first-failure": scenarioCodexRichOutputUpdateFirstFailure,
 }
@@ -233,11 +234,19 @@ func scenarioAgentProjectCreateWorker(e *emitter) {
 }
 
 func scenarioAgentProjectWorkerReport(e *emitter) {
+	reportAgentProjectWorker(e, "e2e-worker-report-v1", "The project worker report is ready for review.", "src/worker-result.ts")
+}
+
+func scenarioAgentProjectWorkerReportRevised(e *emitter) {
+	reportAgentProjectWorker(e, "e2e-worker-report-v2", "The revised project worker report is ready for review.", "src/revised-result.ts")
+}
+
+func reportAgentProjectWorker(e *emitter, submissionID, summary, artifact string) {
 	const toolName = "report_agent_project_worker_kandev"
 	args := map[string]any{
-		"submission_id": "e2e-worker-report-v1",
-		"summary":       "The project worker report is ready for review.",
-		"artifacts":     []string{"src/worker-result.ts"},
+		"submission_id": submissionID,
+		"summary":       summary,
+		"artifacts":     []string{artifact},
 	}
 	toolID := nextToolID()
 	e.startTool(toolID, toolName, acp.ToolKindOther, args)

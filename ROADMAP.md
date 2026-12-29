@@ -8,7 +8,8 @@ This is an initial direction, not a release commitment. Validate the baseline be
 - [x] Compile both Windows x64 executables and pass the direct Linux backend HTTP/restart smoke test.
 - [ ] Validate the supervisor launcher and Windows runtime; the cloud sandbox currently blocks UNIX IPC used by the Linux launcher and Wine.
 - [x] Verify the local Agent Project worker → report → acceptance → history flow in Chromium against the actual backend and a controlled mock ACP agent.
-- Verify a coordinator question/reply/revised-report round trip; run an actual compatible agent when credentials are available.
+- [x] Verify a worker report revision, stale-report rejection and accepted-revision history after a backend restart with the controlled mock ACP agent.
+- Verify a coordinator question/reply round trip; run an actual compatible agent when credentials are available.
 - Isolate defaults, disable upstream self-updates and native service management for the portable trial; review inherited desktop and remote installer identities separately.
 - Audit product-specific integrations, disabled experimental features and upstream-specific publishing configuration before activating them.
 
@@ -17,7 +18,7 @@ This is an initial direction, not a release commitment. Validate the baseline be
 - Support both repository-backed projects and ordinary local-folder/research projects, while retaining isolated Git worktrees where appropriate.
 - Keep dedicated project context separate from transient worker conversations. Store human-visible decisions, evidence, artifacts, current state, and open questions with provenance and revision information.
 - Provide project-scoped retrieval and deterministic recovery on a new session after restart. Include short Chinese queries and mixed mathematical notation in retrieval tests; exclude unaccepted worker proposals and other projects' data from accepted-state results.
-- Support complete backup and restore of project records and context.
+- Support complete backup and restore of project records and context. See [project durability design and acceptance gates](docs/AIDEWELL-PROJECT-DURABILITY.md).
 
 ## Milestone 2 — reliable delegation
 

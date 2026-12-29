@@ -158,6 +158,12 @@ KANDEV_E2E_BIN=/absolute/test-only/bin/kandev \
 Use the long `--config` option so audited fixture selection recognizes the
 exact spec; unknown options still conservatively require all fixture
 artifacts. Build the standard mock-agent and E2E plugin package first.
-This establishes report/review closure with a controlled agent; live
-provider question/reply/revised-report and Windows runtime remain separate
-release gates.
+The follow-up browser run extended this same spec: Request changes through
+the manager UI, receive the second generation report from the same worker,
+reject an attempted acceptance of the stale first report with HTTP 409,
+accept the second report, restart the backend and reopen the history and
+report dialog. The recovered history contains exactly one handoff for the
+second report ID and generation (22.0s overall, test 16.8s). Focused mock
+scenario tests passed. This establishes controlled report/review and revision
+recovery; coordinator question/reply, live provider behavior and Windows
+runtime remain separate release gates.

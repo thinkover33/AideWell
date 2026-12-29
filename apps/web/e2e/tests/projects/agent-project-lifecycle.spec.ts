@@ -8,7 +8,7 @@ import {
   readLifecycleProject,
 } from "./agent-project-lifecycle-helpers";
 
-test("desktop project manager reviews a worker report and preserves its history", async ({
+test("desktop project manager revises a report and preserves accepted history after restart", async ({
   testPage,
   apiClient,
   backend,
@@ -90,6 +90,39 @@ test("desktop project manager reviews a worker report and preserves its history"
     const report = lifecycle.getByTestId(`agent-project-worker-${workerTaskId}`);
     await expect(report).toContainText("The project worker report is ready for review.");
     await expect(report).toContainText("src/worker-result.ts");
+    const first = (
+      await readLifecycleProject(apiClient, seedData.workspaceId, project.id)
+    ).workers.find((worker) => worker.worker_task_id === workerTaskId)!;
+    expect(first.latest_report_id).toBeTruthy();
+    await report.getByRole("button", { name: "Request changes", exact: true }).click();
+    const revisionForm = report.locator("form");
+    await revisionForm
+      .getByRole("textbox", { name: "What should the worker change?" })
+      .fill("/e2e:agent-project-worker-report-revised");
+    await revisionForm.getByRole("button", { name: "Request changes", exact: true }).click();
+    await expect
+      .poll(
+        async () => {
+          const view = await readLifecycleProject(apiClient, seedData.workspaceId, project.id);
+          const worker = view.workers.find((item) => item.worker_task_id === workerTaskId);
+          return { state: worker?.review_state, generation: worker?.generation };
+        },
+        { timeout: 120_000 },
+      )
+      .toEqual({ state: "reviewable", generation: first.generation + 1 });
+    const revised = (
+      await readLifecycleProject(apiClient, seedData.workspaceId, project.id)
+    ).workers.find((worker) => worker.worker_task_id === workerTaskId)!;
+    expect(revised.latest_report_id).toBeTruthy();
+    expect(revised.latest_report_id).not.toBe(first.latest_report_id);
+    const stale = await apiClient.rawRequest(
+      "POST",
+      `/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${project.id}/workers/${workerTaskId}/accept`,
+      { report_id: first.latest_report_id, generation: first.generation, request_id: "stale-v1" },
+    );
+    expect(stale.status).toBe(409);
+    await expect(report).toContainText("The revised project worker report is ready for review.");
+    await expect(report).toContainText("src/revised-result.ts");
     await report.getByRole("button", { name: "Accept report", exact: true }).click();
     await expect
       .poll(async () => {
@@ -98,14 +131,22 @@ test("desktop project manager reviews a worker report and preserves its history"
       })
       .toBe("accepted");
 
-    await lifecycle.getByRole("tab", { name: "Project history", exact: true }).click();
-    const historyEntry = lifecycle.getByRole("heading", { name: workerTitle, exact: true });
+    // Restart the real backend with the same database; only the accepted revision
+    // should survive into project history.
+    await backend.restart();
+    await testPage.goto("/");
+    const recovered = await openLifecycleManager(testPage, project.id, project.name, false);
+    await recovered.getByRole("tab", { name: "Project history", exact: true }).click();
+    const historyEntry = recovered.getByRole("heading", { name: workerTitle, exact: true });
     await expect(historyEntry).toBeVisible();
-    const acceptedSummary = lifecycle.getByText("The project worker report is ready for review.", {
-      exact: true,
-    });
+    const acceptedSummary = recovered.getByText(
+      "The revised project worker report is ready for review.",
+      {
+        exact: true,
+      },
+    );
     await expect(acceptedSummary).toBeVisible();
-    const openReport = lifecycle.getByRole("link", { name: "Open report", exact: true });
+    const openReport = recovered.getByRole("link", { name: "Open report", exact: true });
     await expect(openReport).toHaveAttribute("href", new RegExp(`/t/${workerTaskId}\\?report=`));
     const historyResponse = await apiClient.rawRequest(
       "GET",
@@ -113,12 +154,20 @@ test("desktop project manager reviews a worker report and preserves its history"
     );
     expect(historyResponse.ok).toBeTruthy();
     const history = (await historyResponse.json()) as {
-      items: Array<{ worker_task_id: string; summary: string; archive_state: string }>;
+      items: Array<{
+        worker_task_id: string;
+        report_id: string;
+        generation: number;
+        summary: string;
+        archive_state: string;
+      }>;
     };
     expect(history.items).toHaveLength(1);
     expect(history.items[0]).toMatchObject({
       worker_task_id: workerTaskId,
-      summary: "The project worker report is ready for review.",
+      report_id: revised.latest_report_id,
+      generation: revised.generation,
+      summary: "The revised project worker report is ready for review.",
       archive_state: "retained",
     });
     await prCapture.screenshot("agent-project-lifecycle-history-desktop", {
@@ -126,8 +175,8 @@ test("desktop project manager reviews a worker report and preserves its history"
     });
     await openReport.click();
     const detail = testPage.getByRole("dialog", { name: workerTitle });
-    await expect(detail).toContainText("The project worker report is ready for review.");
-    await expect(detail).toContainText("src/worker-result.ts");
+    await expect(detail).toContainText("The revised project worker report is ready for review.");
+    await expect(detail).toContainText("src/revised-result.ts");
     await testPage.keyboard.press("Escape");
     await expect(detail).toBeHidden();
   } finally {
