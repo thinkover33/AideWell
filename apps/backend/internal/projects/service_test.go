@@ -54,8 +54,11 @@ func (s *projectTaskStub) ListBranches(context.Context, string, string) ([]tasks
 	return []taskservice.Branch{{Name: "main", Type: "remote"}}, nil
 }
 
-func (s *projectTaskStub) GetExecutorProfile(context.Context, string) (*models.ExecutorProfile, error) {
-	return &models.ExecutorProfile{ID: "executor-profile", ExecutorID: "executor-local"}, nil
+func (s *projectTaskStub) GetExecutorProfile(_ context.Context, id string) (*models.ExecutorProfile, error) {
+	if id == "executor-profile" {
+		return &models.ExecutorProfile{ID: id, ExecutorID: "executor-local"}, nil
+	}
+	return &models.ExecutorProfile{ID: id, ExecutorID: strings.TrimSuffix(id, "-profile")}, nil
 }
 
 func (s *projectTaskStub) ListExecutorProfiles(_ context.Context, executorID string) ([]*models.ExecutorProfile, error) {
@@ -77,7 +80,7 @@ func (s *projectTaskStub) CreateAgentProjectTask(ctx context.Context, req *tasks
 	task := &models.Task{
 		ID: uuid.NewString(), WorkspaceID: req.WorkspaceID, Title: req.Title,
 		AgentProjectID: req.AgentProjectID, AgentProjectTier: req.AgentProjectTier,
-		AgentProjectProfileID: req.AgentProjectProfileID, Origin: models.TaskOriginAgentProject,
+		AgentProjectProfileID: req.AgentProjectProfileID, Metadata: map[string]interface{}{models.MetaKeyAgentProjectExecutorProfile: req.AgentProjectExecutorProfileID}, Origin: models.TaskOriginAgentProject,
 	}
 	_, err := s.db.ExecContext(ctx, `
 		INSERT INTO tasks (id, workspace_id, workflow_id, workflow_step_id, title, parent_id, origin, agent_project_id, agent_project_tier, agent_project_profile_id, state, created_at, updated_at)
@@ -124,6 +127,7 @@ func projectFixtureWithProfileWorkspace(t *testing.T, enabled bool, profileWorks
 		source_mode TEXT NOT NULL DEFAULT 'repository', folder_path TEXT NOT NULL DEFAULT '',
 			coordinator_profile_id TEXT NOT NULL, economy_profile_id TEXT NOT NULL,
 			frontier_profile_id TEXT NOT NULL, executor_profile_id TEXT NOT NULL,
+		worker_executor_profile_ids TEXT NOT NULL DEFAULT '[]',
 			main_task_id TEXT NOT NULL DEFAULT '', request_key TEXT NOT NULL DEFAULT '',
 			delegation_mode TEXT NOT NULL DEFAULT 'advisory', next_event_seq BIGINT NOT NULL DEFAULT 0,
 			revision BIGINT NOT NULL DEFAULT 1, archived_at TIMESTAMP,

@@ -30,12 +30,16 @@ func (s *Store) CreateOrGet(ctx context.Context, project *Project, requestKey st
 	if err != nil {
 		return nil, false, fmt.Errorf("encode project repositories: %w", err)
 	}
+	encodedWorkers, err := json.Marshal(normalizePlacementIDs(project.WorkerExecutorProfileIDs))
+	if err != nil {
+		return nil, false, err
+	}
 	query := s.db.Rebind(`
 		INSERT INTO agent_projects (
 			id, workspace_id, name, repository_ids, primary_repository_id, source_mode, folder_path,
 			coordinator_profile_id, economy_profile_id, frontier_profile_id,
-			executor_profile_id, request_key, delegation_mode, revision, created_at, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+			executor_profile_id, worker_executor_profile_ids, request_key, delegation_mode, revision, created_at, updated_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
 		ON CONFLICT (workspace_id, request_key) WHERE request_key != '' DO NOTHING
 	`)
 	if requestKey == "" {
@@ -43,15 +47,15 @@ func (s *Store) CreateOrGet(ctx context.Context, project *Project, requestKey st
 			INSERT INTO agent_projects (
 				id, workspace_id, name, repository_ids, primary_repository_id, source_mode, folder_path,
 				coordinator_profile_id, economy_profile_id, frontier_profile_id,
-				executor_profile_id, request_key, delegation_mode, revision, created_at, updated_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+				executor_profile_id, worker_executor_profile_ids, request_key, delegation_mode, revision, created_at, updated_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
 		`)
 	}
 	now := time.Now().UTC()
 	if _, err := s.db.ExecContext(ctx, query,
 		project.ID, project.WorkspaceID, project.Name, string(encodedRepos), project.PrimaryRepositoryID, normalizedProjectSourceMode(project.SourceMode), project.FolderPath,
 		project.CoordinatorProfileID, project.EconomyProfileID, project.FrontierProfileID,
-		project.ExecutorProfileID, requestKey, normalizedDelegationMode(project.DelegationMode), now, now,
+		project.ExecutorProfileID, string(encodedWorkers), requestKey, normalizedDelegationMode(project.DelegationMode), now, now,
 	); err != nil {
 		return nil, false, fmt.Errorf("insert agent project: %w", err)
 	}
@@ -122,6 +126,10 @@ func (s *Store) Update(ctx context.Context, project *Project, expectedRevision i
 	if err != nil {
 		return fmt.Errorf("encode project repositories: %w", err)
 	}
+	encodedWorkers, err := json.Marshal(normalizePlacementIDs(project.WorkerExecutorProfileIDs))
+	if err != nil {
+		return err
+	}
 	tx, err := s.db.BeginTxx(ctx, nil)
 	if err != nil {
 		return err
@@ -131,11 +139,11 @@ func (s *Store) Update(ctx context.Context, project *Project, expectedRevision i
 		UPDATE agent_projects
 		SET name = ?, repository_ids = ?, primary_repository_id = ?,
 			coordinator_profile_id = ?, economy_profile_id = ?, frontier_profile_id = ?,
-			executor_profile_id = ?, delegation_mode = ?,
+			executor_profile_id = ?, worker_executor_profile_ids = ?, delegation_mode = ?,
 			revision = revision + 1, updated_at = ?
 		WHERE id = ? AND workspace_id = ? AND revision = ? AND archived_at IS NULL
 	`), project.Name, string(encodedRepos), project.PrimaryRepositoryID,
-		project.CoordinatorProfileID, project.EconomyProfileID, project.FrontierProfileID, project.ExecutorProfileID,
+		project.CoordinatorProfileID, project.EconomyProfileID, project.FrontierProfileID, project.ExecutorProfileID, string(encodedWorkers),
 		normalizedDelegationMode(project.DelegationMode),
 		time.Now().UTC(), project.ID, project.WorkspaceID, expectedRevision)
 	if err != nil {
@@ -318,7 +326,7 @@ func (s *Store) Delete(ctx context.Context, workspaceID, projectID string) error
 const projectSelect = `
 	SELECT id, workspace_id, name, repository_ids, primary_repository_id, source_mode, folder_path,
 		coordinator_profile_id, economy_profile_id, frontier_profile_id,
-		executor_profile_id, main_task_id, delegation_mode, next_event_seq,
+		executor_profile_id, worker_executor_profile_ids, main_task_id, delegation_mode, next_event_seq,
 		revision, archived_at, created_at, updated_at
 	FROM agent_projects
 `
@@ -329,11 +337,11 @@ type rowScanner interface {
 
 func scanProject(row rowScanner) (*Project, error) {
 	var project Project
-	var repositories string
+	var repositories, workerProfiles string
 	if err := row.Scan(
 		&project.ID, &project.WorkspaceID, &project.Name, &repositories, &project.PrimaryRepositoryID, &project.SourceMode, &project.FolderPath,
 		&project.CoordinatorProfileID, &project.EconomyProfileID, &project.FrontierProfileID,
-		&project.ExecutorProfileID, &project.MainTaskID, &project.DelegationMode, &project.NextEventSeq,
+		&project.ExecutorProfileID, &workerProfiles, &project.MainTaskID, &project.DelegationMode, &project.NextEventSeq,
 		&project.Revision, &project.ArchivedAt,
 		&project.CreatedAt, &project.UpdatedAt,
 	); err != nil {
@@ -342,6 +350,10 @@ func scanProject(row rowScanner) (*Project, error) {
 	if err := json.Unmarshal([]byte(repositories), &project.RepositoryIDs); err != nil {
 		return nil, fmt.Errorf("decode project repositories: %w", err)
 	}
+	if err := json.Unmarshal([]byte(workerProfiles), &project.WorkerExecutorProfileIDs); err != nil {
+		return nil, fmt.Errorf("decode project worker executor profiles: %w", err)
+	}
+	project.WorkerExecutorProfileIDs = normalizePlacementIDs(project.WorkerExecutorProfileIDs)
 	if project.RepositoryIDs == nil {
 		project.RepositoryIDs = []string{}
 	}

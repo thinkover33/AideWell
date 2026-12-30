@@ -14,24 +14,25 @@ const (
 
 // Project is the durable workspace-level Agent Project configuration.
 type Project struct {
-	ID                   string     `json:"id"`
-	WorkspaceID          string     `json:"workspace_id"`
-	Name                 string     `json:"name"`
-	SourceMode           string     `json:"source_mode"`
-	FolderPath           string     `json:"folder_path,omitempty"`
-	RepositoryIDs        []string   `json:"repository_ids"`
-	PrimaryRepositoryID  string     `json:"primary_repository_id"`
-	CoordinatorProfileID string     `json:"coordinator_profile_id"`
-	EconomyProfileID     string     `json:"economy_profile_id"`
-	FrontierProfileID    string     `json:"frontier_profile_id"`
-	ExecutorProfileID    string     `json:"executor_profile_id"`
-	MainTaskID           string     `json:"main_task_id"`
-	DelegationMode       string     `json:"delegation_mode"`
-	NextEventSeq         int64      `json:"-"`
-	Revision             int64      `json:"revision"`
-	ArchivedAt           *time.Time `json:"archived_at,omitempty"`
-	CreatedAt            time.Time  `json:"created_at"`
-	UpdatedAt            time.Time  `json:"updated_at"`
+	ID                       string     `json:"id"`
+	WorkspaceID              string     `json:"workspace_id"`
+	Name                     string     `json:"name"`
+	SourceMode               string     `json:"source_mode"`
+	FolderPath               string     `json:"folder_path,omitempty"`
+	RepositoryIDs            []string   `json:"repository_ids"`
+	PrimaryRepositoryID      string     `json:"primary_repository_id"`
+	CoordinatorProfileID     string     `json:"coordinator_profile_id"`
+	EconomyProfileID         string     `json:"economy_profile_id"`
+	FrontierProfileID        string     `json:"frontier_profile_id"`
+	ExecutorProfileID        string     `json:"executor_profile_id"`
+	WorkerExecutorProfileIDs []string   `json:"worker_executor_profile_ids"`
+	MainTaskID               string     `json:"main_task_id"`
+	DelegationMode           string     `json:"delegation_mode"`
+	NextEventSeq             int64      `json:"-"`
+	Revision                 int64      `json:"revision"`
+	ArchivedAt               *time.Time `json:"archived_at,omitempty"`
+	CreatedAt                time.Time  `json:"created_at"`
+	UpdatedAt                time.Time  `json:"updated_at"`
 }
 
 // TaskSummary is the bounded task projection used in project lists.
@@ -88,6 +89,7 @@ type WorkerView struct {
 	AllowedActions        []string              `json:"allowed_actions"`
 	Tier                  string                `json:"tier"`
 	ProfileID             string                `json:"profile_id"`
+	ExecutorProfileID     string                `json:"executor_profile_id,omitempty"`
 	SessionState          string                `json:"session_state,omitempty"`
 	SessionError          string                `json:"session_error,omitempty"`
 	LatestResult          string                `json:"latest_result,omitempty"`
@@ -106,38 +108,41 @@ type WorkerRepositoryInput struct {
 // CreateWorkerRequest contains only coordinator-controlled worker fields.
 // Profile, project, parent, workspace, and executor are resolved server-side.
 type CreateWorkerRequest struct {
-	Tier         string                  `json:"tier"`
-	Title        string                  `json:"title"`
-	Prompt       string                  `json:"prompt"`
-	Repositories []WorkerRepositoryInput `json:"repositories,omitempty"`
-	AutoArchive  bool                    `json:"auto_archive,omitempty"`
+	Tier              string                  `json:"tier"`
+	ExecutorProfileID string                  `json:"executor_profile_id,omitempty"`
+	Title             string                  `json:"title"`
+	Prompt            string                  `json:"prompt"`
+	Repositories      []WorkerRepositoryInput `json:"repositories,omitempty"`
+	AutoArchive       bool                    `json:"auto_archive,omitempty"`
 }
 
 // CreateRequest creates one project and its workflow-free coordinator.
 type CreateRequest struct {
-	DelegationMode       string   `json:"delegation_mode,omitempty"`
-	WorkspaceID          string   `json:"workspace_id"`
-	Name                 string   `json:"name"`
-	SourceMode           string   `json:"source_mode,omitempty"`
-	FolderPath           string   `json:"folder_path,omitempty"`
-	RepositoryIDs        []string `json:"repository_ids"`
-	PrimaryRepositoryID  string   `json:"primary_repository_id"`
-	CoordinatorProfileID string   `json:"coordinator_profile_id"`
-	EconomyProfileID     string   `json:"economy_profile_id"`
-	FrontierProfileID    string   `json:"frontier_profile_id"`
-	RequestKey           string   `json:"request_key"`
+	DelegationMode           string   `json:"delegation_mode,omitempty"`
+	WorkspaceID              string   `json:"workspace_id"`
+	Name                     string   `json:"name"`
+	SourceMode               string   `json:"source_mode,omitempty"`
+	FolderPath               string   `json:"folder_path,omitempty"`
+	RepositoryIDs            []string `json:"repository_ids"`
+	PrimaryRepositoryID      string   `json:"primary_repository_id"`
+	CoordinatorProfileID     string   `json:"coordinator_profile_id"`
+	EconomyProfileID         string   `json:"economy_profile_id"`
+	FrontierProfileID        string   `json:"frontier_profile_id"`
+	RequestKey               string   `json:"request_key"`
+	WorkerExecutorProfileIDs []string `json:"worker_executor_profile_ids,omitempty"`
 }
 
 // UpdateRequest applies a revision-checked edit. Executor changes require an
 // explicit request to apply the current workspace default.
 type UpdateRequest struct {
-	DelegationMode                *string  `json:"delegation_mode,omitempty"`
-	Revision                      int64    `json:"revision"`
-	ApplyWorkspaceDefaultExecutor bool     `json:"apply_workspace_default_executor,omitempty"`
-	Name                          *string  `json:"name,omitempty"`
-	RepositoryIDs                 []string `json:"repository_ids,omitempty"`
-	PrimaryRepositoryID           *string  `json:"primary_repository_id,omitempty"`
-	CoordinatorProfileID          *string  `json:"coordinator_profile_id,omitempty"`
-	EconomyProfileID              *string  `json:"economy_profile_id,omitempty"`
-	FrontierProfileID             *string  `json:"frontier_profile_id,omitempty"`
+	DelegationMode                *string   `json:"delegation_mode,omitempty"`
+	Revision                      int64     `json:"revision"`
+	ApplyWorkspaceDefaultExecutor bool      `json:"apply_workspace_default_executor,omitempty"`
+	Name                          *string   `json:"name,omitempty"`
+	RepositoryIDs                 []string  `json:"repository_ids,omitempty"`
+	PrimaryRepositoryID           *string   `json:"primary_repository_id,omitempty"`
+	CoordinatorProfileID          *string   `json:"coordinator_profile_id,omitempty"`
+	EconomyProfileID              *string   `json:"economy_profile_id,omitempty"`
+	FrontierProfileID             *string   `json:"frontier_profile_id,omitempty"`
+	WorkerExecutorProfileIDs      *[]string `json:"worker_executor_profile_ids,omitempty"`
 }

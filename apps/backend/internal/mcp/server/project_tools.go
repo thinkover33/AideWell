@@ -27,6 +27,7 @@ func (s *Server) registerProjectCoordinatorTools() {
 			mcp.WithString("tier", mcp.Required(), mcp.Enum("economy", "frontier"), mcp.Description("Worker profile tier.")),
 			mcp.WithString("title", mcp.Required(), mcp.Description("Short worker task title.")),
 			mcp.WithString("prompt", mcp.Required(), mcp.Description("The worker's task instructions.")),
+			mcp.WithString("executor_profile_id", mcp.Description("Optional executor profile explicitly allowed by the project; omit for the project default. Check get_agent_project_kandev.")),
 			mcp.WithArray("repositories", mcp.Description("Optional repository subset and remote base branches."), mcp.Items(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
@@ -165,10 +166,17 @@ func (s *Server) createProjectWorkerHandler() server.ToolHandlerFunc {
 		if err != nil {
 			return mcp.NewToolResultError("prompt is required"), nil
 		}
-		if err := rejectUnknownToolArguments(req, "tier", "title", "prompt", "repositories", "auto_archive"); err != nil {
+		if err := rejectUnknownToolArguments(req, "tier", "title", "prompt", "repositories", "auto_archive", "executor_profile_id"); err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 		payload := map[string]interface{}{"tier": tier, "title": title, "prompt": prompt}
+		if raw, ok := req.GetArguments()["executor_profile_id"]; ok {
+			id, valid := raw.(string)
+			if !valid {
+				return mcp.NewToolResultError("executor_profile_id must be a string"), nil
+			}
+			payload["executor_profile_id"] = id
+		}
 		if repositories, ok := req.GetArguments()["repositories"]; ok && repositories != nil {
 			payload["repositories"] = repositories
 		}
@@ -386,6 +394,6 @@ func registerProjectLaunchTools(s *Server) {
 	const name = "manage_agent_project_launches_kandev"
 	s.mcpServer.AddTool(mcp.NewToolWithRawSchema(name,
 		"Queue a dependent worker, list persisted launch intents, explicitly dispatch one against current accepted prerequisite evidence, cancel a queued intent, or reconcile an uncertain claim using the reserved task identity without starting anything. For queue use request_id, worker, dependencies; for dispatch/cancel/reconcile only request_id; list with optional after_request_id. A claimed intent without start_admitted_at has an uncertain outcome: inspect and reconcile, never blindly create a replacement. Artifact paths are preserved report metadata, not filesystem paths.",
-		json.RawMessage(`{"type":"object","additionalProperties":false,"required":["action"],"properties":{"action":{"type":"string","enum":["queue","list","dispatch","cancel","reconcile"]},"request_id":{"type":"string"},"after_request_id":{"type":"string"},"worker":{"type":"object","additionalProperties":false,"required":["tier","title","prompt"],"properties":{"tier":{"type":"string","enum":["economy","frontier"]},"title":{"type":"string"},"prompt":{"type":"string"},"auto_archive":{"type":"boolean"},"repositories":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["repository_id"],"properties":{"repository_id":{"type":"string"},"base_branch":{"type":"string"}}}}}},"dependencies":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["worker_task_id"],"properties":{"worker_task_id":{"type":"string"},"required_paths":{"type":"array","items":{"type":"string"}}}}}}}`),
+		json.RawMessage(`{"type":"object","additionalProperties":false,"required":["action"],"properties":{"action":{"type":"string","enum":["queue","list","dispatch","cancel","reconcile"]},"request_id":{"type":"string"},"after_request_id":{"type":"string"},"worker":{"type":"object","additionalProperties":false,"required":["tier","title","prompt"],"properties":{"tier":{"type":"string","enum":["economy","frontier"]},"title":{"type":"string"},"prompt":{"type":"string"},"executor_profile_id":{"type":"string"},"auto_archive":{"type":"boolean"},"repositories":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["repository_id"],"properties":{"repository_id":{"type":"string"},"base_branch":{"type":"string"}}}}}},"dependencies":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["worker_task_id"],"properties":{"worker_task_id":{"type":"string"},"required_paths":{"type":"array","items":{"type":"string"}}}}}}}`),
 	), s.wrapHandler(name, s.projectMemoryHandler(ws.ActionMCPManageAgentProjectLaunches, "action", "request_id", "worker", "dependencies", "after_request_id")))
 }

@@ -30,6 +30,7 @@ CREATE TABLE agent_projects (
 		source_mode TEXT NOT NULL DEFAULT 'repository', folder_path TEXT NOT NULL DEFAULT '',
 	coordinator_profile_id TEXT NOT NULL, economy_profile_id TEXT NOT NULL,
 	frontier_profile_id TEXT NOT NULL, executor_profile_id TEXT NOT NULL,
+		worker_executor_profile_ids TEXT NOT NULL DEFAULT '[]',
 	main_task_id TEXT NOT NULL DEFAULT '', request_key TEXT NOT NULL DEFAULT '',
 	delegation_mode TEXT NOT NULL DEFAULT 'advisory', next_event_seq BIGINT NOT NULL DEFAULT 0,
 	revision BIGINT NOT NULL DEFAULT 1, archived_at TIMESTAMP,
@@ -170,8 +171,11 @@ func (s *lifecycleTasksStub) ListBranches(context.Context, string, string) ([]ta
 	return []taskservice.Branch{{Name: "main", Type: "remote"}}, nil
 }
 
-func (s *lifecycleTasksStub) GetExecutorProfile(context.Context, string) (*models.ExecutorProfile, error) {
-	return &models.ExecutorProfile{ID: "executor-profile", ExecutorID: "executor-local"}, nil
+func (s *lifecycleTasksStub) GetExecutorProfile(_ context.Context, id string) (*models.ExecutorProfile, error) {
+	if id == "executor-profile" {
+		return &models.ExecutorProfile{ID: id, ExecutorID: "executor-local"}, nil
+	}
+	return &models.ExecutorProfile{ID: id, ExecutorID: strings.TrimSuffix(id, "-profile")}, nil
 }
 
 func (s *lifecycleTasksStub) ListExecutorProfiles(_ context.Context, executorID string) ([]*models.ExecutorProfile, error) {
@@ -195,7 +199,7 @@ func (s *lifecycleTasksStub) CreateAgentProjectTask(ctx context.Context, req *ta
 	task := &models.Task{
 		ID: uuid.NewString(), WorkspaceID: req.WorkspaceID, Title: req.Title,
 		ParentID: req.ParentID, AgentProjectID: req.AgentProjectID,
-		AgentProjectTier: req.AgentProjectTier, AgentProjectProfileID: req.AgentProjectProfileID,
+		AgentProjectTier: req.AgentProjectTier, AgentProjectProfileID: req.AgentProjectProfileID, Metadata: map[string]interface{}{models.MetaKeyAgentProjectExecutorProfile: req.AgentProjectExecutorProfileID},
 		Origin: models.TaskOriginAgentProject, Autopilot: req.Autopilot, ExternalID: req.ExternalID,
 		State: v1.TaskStateCreated, UpdatedAt: time.Now().UTC(),
 	}
@@ -349,12 +353,13 @@ func (s *lifecycleTasksStub) ProjectWorkerArchiveWorkspaces(_ context.Context, t
 }
 
 type workerStarterStub struct {
-	mu      sync.Mutex
-	started map[string]string
-	err     error
+	mu         sync.Mutex
+	started    map[string]string
+	placements map[string]string
+	err        error
 }
 
-func (s *workerStarterStub) StartAgentProjectWorker(_ context.Context, taskID, _, _, _ string) error {
+func (s *workerStarterStub) StartAgentProjectWorker(_ context.Context, taskID, _, executorProfileID, _ string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.err != nil {
@@ -364,6 +369,10 @@ func (s *workerStarterStub) StartAgentProjectWorker(_ context.Context, taskID, _
 		s.started = map[string]string{}
 	}
 	s.started[taskID] = taskID
+	if s.placements == nil {
+		s.placements = map[string]string{}
+	}
+	s.placements[taskID] = executorProfileID
 	return nil
 }
 

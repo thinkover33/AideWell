@@ -211,11 +211,15 @@ func (s *Service) buildProject(ctx context.Context, req CreateRequest) (*Project
 		return nil, err
 	}
 
+	workerExecutors, err := s.validateWorkerPlacementPolicy(ctx, req.WorkerExecutorProfileIDs)
+	if err != nil {
+		return nil, err
+	}
 	project := &Project{
 		ID: uuid.NewString(), WorkspaceID: req.WorkspaceID, Name: req.Name,
 		RepositoryIDs: repositories, PrimaryRepositoryID: req.PrimaryRepositoryID, SourceMode: req.SourceMode, FolderPath: req.FolderPath,
 		CoordinatorProfileID: req.CoordinatorProfileID, EconomyProfileID: req.EconomyProfileID,
-		FrontierProfileID: req.FrontierProfileID, ExecutorProfileID: executorID, Revision: 1,
+		FrontierProfileID: req.FrontierProfileID, ExecutorProfileID: executorID, WorkerExecutorProfileIDs: workerExecutors, Revision: 1,
 	}
 	return project, nil
 }
@@ -269,6 +273,7 @@ func sameCreateRequest(project *Project, req CreateRequest, executorID string) b
 		project.CoordinatorProfileID == req.CoordinatorProfileID && project.EconomyProfileID == req.EconomyProfileID &&
 		project.FrontierProfileID == req.FrontierProfileID && project.ExecutorProfileID == executorID &&
 		normalizedDelegationMode(project.DelegationMode) == requestedMode &&
+		slices.Equal(project.WorkerExecutorProfileIDs, normalizePlacementIDs(req.WorkerExecutorProfileIDs)) &&
 		slices.Equal(project.RepositoryIDs, normalizeRepositoryIDs(req.RepositoryIDs))
 }
 
@@ -460,6 +465,13 @@ func (s *Service) applyProjectUpdate(
 	if req.FrontierProfileID != nil {
 		project.FrontierProfileID = strings.TrimSpace(*req.FrontierProfileID)
 	}
+	if req.WorkerExecutorProfileIDs != nil {
+		ids, err := s.validateWorkerPlacementPolicy(ctx, *req.WorkerExecutorProfileIDs)
+		if err != nil {
+			return err
+		}
+		project.WorkerExecutorProfileIDs = ids
+	}
 	if req.ApplyWorkspaceDefaultExecutor {
 		if err := s.applyWorkspaceDefaultExecutor(ctx, workspaceID, project); err != nil {
 			return err
@@ -534,6 +546,12 @@ func (s *Service) authorizeProjectWorkerCreation(
 	if req.ParentID != project.MainTaskID || req.AgentProjectProfileID != profileID || req.AssigneeAgentProfileID != profileID {
 		return taskservice.ErrAgentProjectTaskForbidden
 	}
+	if req.AgentProjectExecutorProfileID == "" {
+		return taskservice.ErrAgentProjectTaskForbidden
+	}
+	if _, err := s.resolveNewWorkerPlacement(ctx, project, req.AgentProjectExecutorProfileID); err != nil {
+		return err
+	}
 	parent, err := s.tasks.GetTask(ctx, req.ParentID)
 	if err != nil || parent.AgentProjectID != project.ID || parent.ParentID != "" {
 		return taskservice.ErrAgentProjectTaskForbidden
@@ -589,11 +607,15 @@ func (s *Service) ResolveTaskLaunch(
 	if err := s.coordinatorEnforcementGuard(ctx, task, project); err != nil {
 		return "", "", "", err
 	}
-	executorID, executorProfileID, err := s.validateProjectLaunchExecutor(ctx, project)
+	placement, err := projectTaskPlacement(task, project, existingSession)
 	if err != nil {
 		return "", "", "", err
 	}
-	if requestedExecutorProfileID != "" && requestedExecutorProfileID != project.ExecutorProfileID {
+	executorID, executorProfileID, err := s.validateProjectPlacementProfile(ctx, placement)
+	if err != nil {
+		return "", "", "", err
+	}
+	if requestedExecutorProfileID != "" && requestedExecutorProfileID != executorProfileID {
 		return "", "", "", taskservice.ErrAgentProjectTaskForbidden
 	}
 	if requestedExecutorID != "" && requestedExecutorID != executorID {
@@ -696,16 +718,7 @@ func (s *Service) validateProjectLaunchProfile(ctx context.Context, task *models
 }
 
 func (s *Service) validateProjectLaunchExecutor(ctx context.Context, project *Project) (string, string, error) {
-	executorProfile, err := s.tasks.GetExecutorProfile(ctx, project.ExecutorProfileID)
-	if err != nil || executorProfile == nil {
-		return "", "", fmt.Errorf("%w: executor profile %s", ErrDependenciesMissing, project.ExecutorProfileID)
-	}
-	executor, err := s.tasks.GetExecutor(ctx, executorProfile.ExecutorID)
-	if err != nil || executor == nil || executor.DeletedAt != nil || executor.Status != models.ExecutorStatusActive ||
-		executor.Type != models.ExecutorTypeWorktree {
-		return "", "", ErrExecutorIncompatible
-	}
-	return executor.ID, executorProfile.ID, nil
+	return s.validateProjectPlacementProfile(ctx, project.ExecutorProfileID)
 }
 
 func (s *Service) validateProfiles(ctx context.Context, workspaceID string, ids ...string) ([]*settingsmodels.AgentProfile, error) {

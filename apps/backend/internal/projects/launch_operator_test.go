@@ -51,7 +51,7 @@ func TestOperatorLaunchRoutesAndReconcileLostTaskReceipt(t *testing.T) {
 	require.Equal(t, http.StatusOK, r.Code, r.Body.String())
 	require.Contains(t, r.Body.String(), "No matching task was found")
 	// Simulate the crash window: the task row committed, but no launch receipt.
-	created, err := f.tasks.CreateAgentProjectTask(ctx, &taskservice.CreateTaskRequest{WorkspaceID: p.WorkspaceID, AgentProjectID: p.ID, ParentID: p.MainTaskID, AgentProjectTier: models.AgentProjectTierEconomy, AgentProjectProfileID: p.EconomyProfileID, Title: "Dependent", ExternalID: launchExternalID(p.ID, "lost")})
+	created, err := f.tasks.CreateAgentProjectTask(ctx, &taskservice.CreateTaskRequest{WorkspaceID: p.WorkspaceID, AgentProjectID: p.ID, ParentID: p.MainTaskID, AgentProjectTier: models.AgentProjectTierEconomy, AgentProjectProfileID: p.EconomyProfileID, AgentProjectExecutorProfileID: p.ExecutorProfileID, Title: "Dependent", ExternalID: launchExternalID(p.ID, "lost")})
 	require.NoError(t, err)
 	for range 2 {
 		r = call(http.MethodPost, route(p.WorkspaceID, p.ID), reconcile)

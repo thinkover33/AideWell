@@ -144,6 +144,11 @@ func (s *Service) CreateWorker(ctx context.Context, coordinatorTaskID string, re
 	if err := s.verifyProjectFolder(project); err != nil {
 		return nil, err
 	}
+	placement, err := s.resolveNewWorkerPlacement(ctx, project, req.ExecutorProfileID)
+	if err != nil {
+		return nil, err
+	}
+	req.ExecutorProfileID = placement
 	profileID, err := s.validateWorkerAdmission(ctx, coordinator, project, req)
 	if err != nil {
 		return nil, err
@@ -195,7 +200,7 @@ func (s *Service) createWorkerTask(
 ) (*WorkerView, error) {
 	taskRequest := &taskservice.CreateTaskRequest{
 		WorkspaceID: project.WorkspaceID, AgentProjectID: project.ID,
-		AgentProjectTier: req.Tier, AgentProjectProfileID: profileID,
+		AgentProjectTier: req.Tier, AgentProjectProfileID: profileID, AgentProjectExecutorProfileID: req.ExecutorProfileID,
 		WorkflowID: "", WorkflowStepID: "", ParentID: coordinator.ID,
 		Title: req.Title, Description: req.Prompt, StartAgent: true,
 		AssigneeAgentProfileID: profileID, Repositories: repositories,
@@ -215,7 +220,7 @@ func (s *Service) createWorkerTask(
 	}); err != nil {
 		return nil, fmt.Errorf("initialize project worker review: %w", err)
 	}
-	if err := s.workerStarter.StartAgentProjectWorker(ctx, created.Task.ID, profileID, project.ExecutorProfileID, req.Prompt); err != nil {
+	if err := s.workerStarter.StartAgentProjectWorker(ctx, created.Task.ID, profileID, req.ExecutorProfileID, req.Prompt); err != nil {
 		return nil, fmt.Errorf("start project worker %s: %w", created.Task.ID, err)
 	}
 	return s.GetWorker(ctx, coordinator.ID, created.Task.ID)
@@ -361,7 +366,7 @@ func (s *Service) workerView(ctx context.Context, projectID string, summary Task
 		ReviewState:    review.State,
 		AutoArchive:    review.AutoArchive,
 		AllowedActions: workerAllowedActions(review),
-		Tier:           task.AgentProjectTier, ProfileID: task.AgentProjectProfileID,
+		Tier:           task.AgentProjectTier, ProfileID: task.AgentProjectProfileID, ExecutorProfileID: workerPlacement(task),
 		Repositories: s.workerRepositories(ctx, task.Repositories),
 	}
 	// The shared worker response exposes the review lifecycle state as state;

@@ -89,7 +89,7 @@ func (s *Service) reconcileLaunchIntent(ctx context.Context, project *Project, r
 	if err != nil {
 		return nil, err
 	}
-	if task == nil || task.AgentProjectID != project.ID || task.WorkspaceID != project.WorkspaceID || task.ParentID != project.MainTaskID || task.AgentProjectTier != intent.Request.Tier || task.ExternalID != launchExternalID(project.ID, requestID) {
+	if task == nil || task.AgentProjectID != project.ID || task.WorkspaceID != project.WorkspaceID || task.ParentID != project.MainTaskID || task.AgentProjectTier != intent.Request.Tier || (intent.Request.ExecutorProfileID != "" && workerPlacement(task) != intent.Request.ExecutorProfileID) || task.ExternalID != launchExternalID(project.ID, requestID) {
 		return nil, ErrLaunchRequestConflict
 	}
 	if err := s.store.recordLaunchTask(ctx, project.ID, requestID, taskID); err != nil {

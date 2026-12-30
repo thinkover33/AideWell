@@ -263,3 +263,23 @@ func TestUpdateTaskMetadataPreservesTaskHandoffRecords(t *testing.T) {
 		t.Fatalf("updated ordinary metadata = %v, want new", got)
 	}
 }
+
+// Executor placement is stamped from the project service's admission field,
+// never from a public task metadata request.
+func TestBuildTaskStampsProjectPlacementOnlyFromInternalField(t *testing.T) {
+	svc := &Service{}
+	ctx := context.Background()
+	req := CreateTaskRequest{
+		Metadata:                      map[string]interface{}{models.MetaKeyAgentProjectExecutorProfile: "forged"},
+		AgentProjectExecutorProfileID: "internal",
+	}
+	forged := svc.buildTask(ctx, &req, "")
+	if _, ok := forged.Metadata[models.MetaKeyAgentProjectExecutorProfile]; ok {
+		t.Fatal("non-project task acquired a project placement")
+	}
+	req.agentProjectTask = true
+	trusted := svc.buildTask(ctx, &req, "")
+	if got := trusted.Metadata[models.MetaKeyAgentProjectExecutorProfile]; got != "internal" {
+		t.Fatalf("worker placement = %v, want internal", got)
+	}
+}

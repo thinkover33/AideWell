@@ -84,15 +84,18 @@ type CreateTaskRequest struct {
 	AgentProjectID        string `json:"-"`
 	AgentProjectTier      string `json:"-"`
 	AgentProjectProfileID string `json:"-"`
-	agentProjectTask      bool
-	WorkflowID            string                `json:"workflow_id"`
-	WorkflowStepID        string                `json:"workflow_step_id"`
-	Title                 string                `json:"title"`
-	Description           string                `json:"description"`
-	AutoTitle             bool                  `json:"auto_title,omitempty"`
-	Priority              string                `json:"priority"`
-	State                 *v1.TaskState         `json:"state,omitempty"`
-	Repositories          []TaskRepositoryInput `json:"repositories,omitempty"`
+	// AgentProjectExecutorProfileID is selected by the project policy before
+	// the task insert. Public create/update metadata cannot assign it.
+	AgentProjectExecutorProfileID string `json:"-"`
+	agentProjectTask              bool
+	WorkflowID                    string                `json:"workflow_id"`
+	WorkflowStepID                string                `json:"workflow_step_id"`
+	Title                         string                `json:"title"`
+	Description                   string                `json:"description"`
+	AutoTitle                     bool                  `json:"auto_title,omitempty"`
+	Priority                      string                `json:"priority"`
+	State                         *v1.TaskState         `json:"state,omitempty"`
+	Repositories                  []TaskRepositoryInput `json:"repositories,omitempty"`
 	// WorkspaceSources is presence-aware. A nil pointer preserves legacy
 	// repository/workspace-path behavior; a non-nil pointer, including an empty
 	// slice, is the complete ordered workspace contents selected by the caller.

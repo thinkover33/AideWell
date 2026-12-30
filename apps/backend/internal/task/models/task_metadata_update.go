@@ -14,6 +14,10 @@ const ReservedMetadataKeyPrefixCoordinator = "kandev.coordinator_"
 // child assignments. It is a creation requirement, not a child-content verdict.
 const MetaKeyRequiredSubtaskCount = "kandev.office_required_subtask_count"
 
+// MetaKeyAgentProjectExecutorProfile is the server-selected immutable Worker
+// executor binding. It is not the caller-editable executor hint metadata.
+const MetaKeyAgentProjectExecutorProfile = "aidewell.project_executor_profile_id"
+
 // ProtectedTaskMetadataUpdate replaces caller-owned metadata while retaining
 // the current server-owned lifecycle, handoff, causation, interruption and
 // coordinator reserved records.
@@ -27,7 +31,7 @@ func ProtectedTaskMetadataUpdate(existing, requested map[string]interface{}) map
 	for _, key := range []string{
 		MetaKeyDeferredLaunch, MetaKeyStepHandoffCarry, MetaKeyHandoffSource, MetaKeyHandoffs,
 		MetaKeyAutomationStartOwned, MetaKeyRequiredSubtaskCount, MetaKeyLastTurnError,
-		MetaKeyOfficeRequireHumanApproval,
+		MetaKeyOfficeRequireHumanApproval, MetaKeyAgentProjectExecutorProfile,
 		MetaKeyInterruptedAt, MetaKeyInterruptedSessions, MetaKeyLegacyInterruptedAt,
 	} {
 		if value, ok := existing[key]; ok {

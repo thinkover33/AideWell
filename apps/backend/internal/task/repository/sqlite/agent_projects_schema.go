@@ -31,6 +31,7 @@ func projectWorkerMigrations() []struct{ name, stmt string } {
 		{"agent_projects.folder_path", `ALTER TABLE agent_projects ADD COLUMN folder_path TEXT NOT NULL DEFAULT ''`},
 		{"agent_projects.source_mode", `ALTER TABLE agent_projects ADD COLUMN source_mode TEXT NOT NULL DEFAULT 'repository'`},
 		{"agent_projects.delegation_mode", `ALTER TABLE agent_projects ADD COLUMN delegation_mode TEXT NOT NULL DEFAULT 'advisory'`},
+		{"agent_projects.worker_executor_profile_ids", `ALTER TABLE agent_projects ADD COLUMN worker_executor_profile_ids TEXT NOT NULL DEFAULT '[]'`},
 		{"agent_projects.next_event_seq", `ALTER TABLE agent_projects ADD COLUMN next_event_seq BIGINT NOT NULL DEFAULT 0`},
 		{"project_worker_reviews.table", `CREATE TABLE IF NOT EXISTS project_worker_reviews (
 			worker_task_id TEXT PRIMARY KEY,

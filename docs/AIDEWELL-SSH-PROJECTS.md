@@ -82,3 +82,22 @@ is not a declaration that Agent Projects already support SSH.
 - Preserve SSH host fingerprint checks, bastion route, cleanup identity, secret
   handling and existing local Project regression. Real compatible Codex
   execution on Windows/Linux is a separate gate from controlled mock ACP.
+
+### Worker placement admission seam
+
+Project configuration can carry `worker_executor_profile_ids` (additional
+operator-approved profiles, distinct from the project default). The direct
+Worker and dependent-launch APIs accept an optional `executor_profile_id`;
+when omitted, use the project default. The server resolves the actual
+profile through the authenticated executor catalogue before creating or
+queueing a worker. A newly created worker stores the chosen profile in
+protected task metadata atomically with its task row. Subsequent session
+launches use the pinned profile, not a changed project default or a
+caller-supplied executor hint. Removing a profile from the allowlist blocks
+new admissions and queued dispatches without migrating existing workers.
+
+The initial placement admission seam still requires a local Worktree profile.
+SSH profiles must remain rejected until the remote scratch/context boundary
+and real integration tests are added. A legacy local worker without a pin
+uses its retained session identity when available; it cannot silently start
+on a remote execution profile.

@@ -1188,6 +1188,12 @@ func (s *Service) buildTask(ctx context.Context, req *CreateTaskRequest, workflo
 		priority = defaultPriority
 	}
 	metadata := protectedTaskMetadataForCreate(req.Metadata, req.TrustedHandoffMetadata)
+	if req.agentProjectTask && req.AgentProjectExecutorProfileID != "" {
+		if metadata == nil {
+			metadata = make(map[string]interface{})
+		}
+		metadata[models.MetaKeyAgentProjectExecutorProfile] = req.AgentProjectExecutorProfileID
+	}
 	if req.RequiredSubtaskCount > 0 {
 		if metadata == nil {
 			metadata = make(map[string]interface{})

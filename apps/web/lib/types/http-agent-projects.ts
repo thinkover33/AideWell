@@ -30,6 +30,7 @@ export type AgentProjectWorker = AgentProjectTaskSummary & {
   >;
   tier: "economy" | "frontier";
   profile_id: string;
+  executor_profile_id?: string;
   session_state?: string;
   session_error?: string;
   latest_result?: string;
@@ -82,6 +83,7 @@ export type AgentProject = {
   economy_profile_id: string;
   frontier_profile_id: string;
   executor_profile_id: string;
+  worker_executor_profile_ids?: string[];
   main_task_id: string;
   revision: number;
   delegation_mode: AgentProjectDelegationMode;
@@ -138,6 +140,7 @@ export type AgentProjectLaunchIntent = {
     title: string;
     prompt: string;
     tier: "economy" | "frontier";
+    executor_profile_id?: string;
     auto_archive?: boolean;
   };
   dependencies: AgentProjectLaunchDependency[];

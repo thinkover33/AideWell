@@ -20,6 +20,7 @@ export type CreateAgentProjectPayload = {
   economyProfileId: string;
   frontierProfileId: string;
   requestKey: string;
+  workerExecutorProfileIds?: string[];
   delegationMode?: "advisory" | "enforced";
 };
 
@@ -32,6 +33,7 @@ export type UpdateAgentProjectPayload = {
   coordinatorProfileId?: string;
   economyProfileId?: string;
   frontierProfileId?: string;
+  workerExecutorProfileIds?: string[];
   delegationMode?: "advisory" | "enforced";
 };
 
@@ -39,6 +41,7 @@ export type CreateAgentProjectWorkerPayload = {
   title: string;
   prompt: string;
   tier: "economy" | "frontier";
+  executorProfileId?: string;
   repositories?: Array<{ repositoryId: string; baseBranch?: string }>;
   autoArchive: boolean;
 };
@@ -105,6 +108,7 @@ export async function createAgentProject(
         frontier_profile_id: payload.frontierProfileId,
         request_key: payload.requestKey,
         delegation_mode: payload.delegationMode,
+        worker_executor_profile_ids: payload.workerExecutorProfileIds,
       }),
       ...(options?.init ?? {}),
     },
@@ -133,6 +137,7 @@ export async function updateAgentProject(
   if (payload.frontierProfileId !== undefined) {
     body.frontier_profile_id = payload.frontierProfileId;
   }
+  if (payload.workerExecutorProfileIds !== undefined) body.worker_executor_profile_ids = payload.workerExecutorProfileIds;
   if (payload.delegationMode !== undefined) body.delegation_mode = payload.delegationMode;
   return fetchJson<AgentProject>(projectPath(workspaceId, projectId), {
     ...options,
@@ -154,6 +159,7 @@ export async function createAgentProjectWorker(
         title: payload.title,
         prompt: payload.prompt,
         tier: payload.tier,
+        executor_profile_id: payload.executorProfileId,
         repositories: payload.repositories?.map((repository) => ({
           repository_id: repository.repositoryId,
           base_branch: repository.baseBranch,
