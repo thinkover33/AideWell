@@ -74,3 +74,17 @@ Project session. The resumed mock coordinator could not discover its project
 dispatch tool. The task service now derives project-coordinator/project-worker
 mode from durable project identity and tier, rejecting invalid identities.
 Native Windows and enforced-mode recovery remain separate verification gates.
+
+### Verified Linux regression
+
+The repaired backend and agentctl, mock ACP agent, and test plugin compiled.
+All four Chromium project lifecycle scenarios passed (3.5 minutes). The
+folder-backed scenario queued a dependent using the actual coordinator MCP
+tool, confirmed the gate blocked a submitted-but-unaccepted prerequisite,
+accepted and preserved a synthetic worker file, removed the original, restarted
+the backend, dispatched through the recovered coordinator, read the exact
+preserved file through the dependent worker MCP tool, and retried dispatch
+without another task. The existing report revision, correlated worker question,
+folder source retention, project memory and scratch workspace regressions
+also passed. This is controlled mock-agent Linux evidence, not native Windows,
+live provider, or PostgreSQL validation.
