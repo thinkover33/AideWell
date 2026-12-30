@@ -2,9 +2,12 @@
 
 This is a **portable development/preview build**, not a signed installer or a claim of native Windows runtime validation. It uses the
 Kandev-derived server and its embedded web UI. Existing UI and executable names
-may say Kandev. Only the local host runtime and its matching agent helper are
-bundled; remote execution helpers, third-party agent CLIs, and model access are
-not included.
+may say Kandev for compatibility. The bundle includes the local host runtime
+and same-source static Linux x64 and ARM64 agentctl helpers for SSH execution.
+Third-party agent CLIs and model access are not included. Configure SSH access,
+verify the host key and install/authenticate the selected agent on the destination.
+SSH executors for ordinary tasks use the included helper; Agent Projects still
+require the local Worktree executor until project-level SSH routing is implemented.
 
 On Windows x64, unzip to a directory you own and run `Start-AideWell.cmd`.
 On Linux x64, run `./Start-AideWell.sh`. The launcher prints the local URL and

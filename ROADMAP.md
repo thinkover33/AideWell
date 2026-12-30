@@ -35,9 +35,21 @@ This is an initial direction, not a release commitment. Validate the baseline be
 - Wire opt-in automatic queued-intent discovery and dispatch, and explicit execution-outcome reconciliation; avoid automatic duplicate execution of expensive jobs.
 - [x] Initial explicit preservation of bounded worker-generated files at acceptance, versioned bytes and integrity-checked download. Extend to larger immutable artifacts and guard automatic cleanup of all owned outputs.
 
-## Milestone 3 — everyday and research workflows
+## Milestone 3 — first-class remote execution
 
-- Add project-level specialist configuration and selective local/remote execution, with explicit resource and permission limits.
+See [remote project contracts and acceptance gates](docs/AIDEWELL-SSH-PROJECTS.md).
+
+- Build same-source Linux amd64/arm64 agentctl helpers in both portable bundles, with checksums and no dependency on unrelated upstream downloads.
+- Prove ordinary SSH session launch, remote filesystem/terminal execution, reconnect to the same controller and replay, using an isolated Linux target.
+- Persist project and worker executor bindings independently. Keep exact machine/connection identity and explicit user selection; no fallback from failed SSH to the local host.
+- Support remote Git and explicit existing remote folder sources, including non-Git research directories. Validate ownership and identity on the destination; never interpret a local absolute path as a remote path or reclaim a user-owned directory.
+- Deliver project context and memory to remote workers via scoped MCP; pin accepted evidence/artifacts and verify cross-host dependencies and recovery. Preserve journal/native session state where supported.
+- Support a control plane on an always-on Linux server with a private client connection; clearly distinguish remote process survival from continued project scheduling while Windows is offline.
+- Verify native Windows-to-Linux operation with a real compatible agent separately from cross-build and mock coverage.
+
+## Milestone 4 — everyday and research workflows
+
+- Add project-level specialist configuration, with explicit resource and permission limits.
 - Improve accessible project status, progress reports, and the human's review inbox.
 - Validate end-to-end workflows for development, research, and everyday work before adding cross-project stewardship or broader automation.
 

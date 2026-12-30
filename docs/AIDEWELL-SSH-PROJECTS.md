@@ -1,0 +1,84 @@
+# AideWell remote project execution
+
+SSH is a primary execution boundary, not a shell tool attached to a local
+model client. This is the design contract for project-level remote execution.
+The existing ordinary-task SSH executor is the foundation; the design below
+is not a declaration that Agent Projects already support SSH.
+
+## Runtime and persistence
+
+- The controller stores project knowledge, task identities, reports, accepted
+  evidence and dispatch state. The browser is a client of that controller.
+- Each remote task execution starts a platform-matched agentctl and selected
+  Agent CLI in the destination workspace. Forward the authenticated session
+  API over SSH; do not expose the agent controller on a public interface.
+- Use the destination's existing Agent login by default. Managed credential
+  transfer is explicit and scoped; do not copy controller credentials implicitly.
+- A remotely running command can survive controller disconnection. Reconnect
+  to the verified original execution and recover journaled output without
+  reissuing the prompt. A controller-backed project MCP call is different:
+  upstream waits for connectivity within its offline budget, does not queue or
+  replay the call, and may cancel the turn. A lost call's outcome can be unknown.
+- For unattended coordination while the user's laptop is off, the project
+  controller itself must run on an always-on, privately reachable machine.
+  Remote process survival alone is not controller availability.
+
+## Incremental implementation
+
+1. **Distribution.** Portable bundles ship same-source Linux amd64 and arm64
+   helpers by expected filename and include them in package checksums. Ordinary
+   SSH tasks must run and recover against a disposable test destination before
+   promoting a trial. Never download an unrelated upstream binary as fallback.
+2. **Placement.** Persist allowed execution profiles at project level, default
+   coordinator/worker placements and an immutable binding for each admitted
+   worker/task/launch intent. Use the existing executor/connection catalogue,
+   workspace authorization and identity checks, rather than accepting arbitrary
+   SSH endpoints in an Agent prompt. Resolve profile changes only for future
+   admissions; retry/reopen must not switch hosts. Existing projects preserve
+   their recorded local Worktree binding. Reject unsupported combinations
+   prior to creating a task or mutating the destination.
+3. **Sources and authority.** Distinguish portable Git identity, unbound scratch
+   and live folder identity. A live folder is bound to a specific trusted
+   destination and canonical directory, not merely an absolute path. Validate
+   on its owning host, including after reconnect. Each Worker gets an independent
+   owned task directory. On the same host it can access the authorized live
+   folder without copying; on another host its task needs an explicit portable
+   source/artifact or must be refused. Do not treat a path that happens to have
+   the same spelling on two hosts as the same dataset. Never remove or reclaim
+   the original user-owned folder when archiving a project.
+4. **Context and evidence.** Keep authoritative project notes and structured
+   memory in the controller. Use role-scoped MCP over the verified runtime
+   route for access and writes; do not try to symlink a Windows controller path
+   on Linux. Expose selected context in the task only when explicitly and
+   safely materialized. Accepted report files must be read from the owning
+   execution using verified relative paths, bounded bytes and revision identity;
+   preserve immutable hashes in the controller. No remote absolute paths as
+   local file handles. Dependencies must pin the accepted report and artifact
+   versions rather than passing a string path across machines.
+5. **Client and usability.** Make SSH a normal project/worker placement option
+   where supported. Show actual execution host, CWD, availability, pending/
+   blocked/unknown states and source ownership; setup must test the connection
+   and explain missing remote CLIs. Support a private remote controller client
+   mode without changing the default loopback-only launch.
+
+## Acceptance gates
+
+- Same-source helper architecture and hashes in the Windows package; actual
+  Windows-to-Linux test separately from Linux integration and cross-compilation.
+- Local Coordinator + remote Linux Worker on a disposable non-Git directory.
+  Verify remote execution identity and CWD, actual file write, Worker report,
+  acceptance and project memory retrieval. Remove project, confirm original
+  directory and sentinel remain. Wrong target/changed identity/missing source
+  refuse before mutation; no silent local fallback.
+- Two workers on distinct placements with pinned accepted report/artifact
+  dependency. No second Worker starts before explicit or automatic successful
+  admission based on required predecessor revisions. Restart the controller,
+  verify existing placements and records, and reject duplicate dispatch.
+- Disconnect during remote-only work; reconnect same execution, journal replay
+  once and no second side effect. Separately disconnect during a project MCP
+  call with a shortened test budget; verify waiting/timeout and no silent
+  replay or duplicate report. Test always-on Linux control plane scheduling
+  separately with the client closed.
+- Preserve SSH host fingerprint checks, bastion route, cleanup identity, secret
+  handling and existing local Project regression. Real compatible Codex
+  execution on Windows/Linux is a separate gate from controlled mock ACP.

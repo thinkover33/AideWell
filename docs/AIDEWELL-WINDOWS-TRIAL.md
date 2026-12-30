@@ -53,6 +53,17 @@ npx 安装另一份 Codex。要求 Node.js 24 和 Codex CLI 已在 PATH；
 应用并使用原启动脚本，报告 `where.exe codex` 与 `codex --version`。
 不要手动删除用户数据目录。未验证原生 Windows 实际模型会话。
 
+## 普通任务的 SSH 执行器
+
+包含 `bin/agentctl-linux-amd64` 和 `bin/agentctl-linux-arm64` 的试用包可使用
+同版本的 Linux SSH 会话控制服务，无需另行下载上游 Kandev helper。
+在 Settings > Executors > SSH connections 中创建连接、核验远端主机指纹、
+配置 SSH 密钥并测试，再创建 SSH executor profile。远端需要 SSH/SFTP、
+TCP 转发、可写 home、Git 和所选 Agent CLI（若需要，应先在远端登录）。
+普通 Git 任务在选择的目标机器上启动 Agent，文件和终端也在远端。
+先使用可丢弃测试仓库；Agent Project 的跨主机路由及关联已有远端目录
+仍是下一阶段开发内容，不能把普通 SSH 任务演示当作该功能已完成。
+
 ## 2. 第一轮测试建议
 
 先使用一个**新建的非敏感测试目录**，不要直接连接唯一一份科研数据。

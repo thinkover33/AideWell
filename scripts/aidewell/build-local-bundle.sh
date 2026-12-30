@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a native, local-only AideWell development bundle from the checked-out source.
+# Build an AideWell development bundle with same-source Linux SSH helpers.
 # The upstream binary names remain in use while the product is being adapted.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -46,6 +46,14 @@ mkdir -p "$stage/bin"
   export GOOS="$goos" GOARCH=amd64 CGO_ENABLED=1 CC="$cc"
   go build -trimpath -buildvcs=false -tags fts5 -ldflags "$flags" -o "$stage/bin/kandev$exe" ./cmd/kandev
   go build -trimpath -buildvcs=false -ldflags "$flags" -o "$stage/bin/agentctl$exe" ./cmd/agentctl
+  # SSH resolves helpers by the destination OS/architecture, not the local host.
+  # Use the same checked-out source, build identity and upstream static Linux
+  # build settings; never silently download a differently versioned Kandev helper.
+  for remote_arch in amd64 arm64; do
+    GOOS=linux GOARCH="$remote_arch" CGO_ENABLED=0 \
+      go build -trimpath -buildvcs=false -ldflags "$flags" \
+      -o "$stage/bin/agentctl-linux-$remote_arch" ./cmd/agentctl
+  done
 )
 cp "$root/LICENSE" "$root/UPSTREAM.md" "$stage/"
 cp "$root/scripts/aidewell/LOCAL-BUNDLE.md" "$stage/README.md"
