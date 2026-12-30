@@ -67,6 +67,8 @@ var projectCoordinatorActions = map[string]struct{}{
 }
 
 var projectWorkerActions = map[string]struct{}{
+	ws.ActionMCPSearchAgentProjectMemory:    {},
+	ws.ActionMCPReadAgentProjectNotes:       {},
 	ws.ActionMCPReadAgentProjectLaunchInput: {},
 	ws.ActionMCPGetAgentProjectTask:         {},
 	ws.ActionMCPAskParentQuestion:           {},

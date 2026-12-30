@@ -47,6 +47,8 @@ func TestProjectWorkerCatalogIsRestrictedAndCannotAcquireCoordinatorTools(t *tes
 
 	want := []string{
 		"get_agent_project_task_kandev",
+		"read_agent_project_notes_kandev",
+		"search_agent_project_memory_kandev",
 		"read_agent_project_launch_input_kandev",
 		"report_agent_project_worker_kandev",
 		"ask_parent_question_kandev",

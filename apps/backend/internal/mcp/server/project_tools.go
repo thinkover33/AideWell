@@ -110,11 +110,15 @@ func (s *Server) registerProjectReviewTool(name, description string) {
 	s.mcpServer.AddTool(tool, s.wrapHandler(name, s.projectReviewActionHandler(name)))
 }
 
-func registerProjectNotesTools(s *Server) {
+func registerProjectNotesReadTool(s *Server) {
 	s.mcpServer.AddTool(mcp.NewTool("read_agent_project_notes_kandev",
 		mcp.WithDescription("Read the current Agent Project notes.md content and revision."),
 		mcp.WithSchemaAdditionalProperties(false),
 	), s.wrapHandler("read_agent_project_notes_kandev", s.readProjectNotesHandler()))
+}
+
+func registerProjectNotesTools(s *Server) {
+	registerProjectNotesReadTool(s)
 	s.mcpServer.AddTool(mcp.NewTool("write_agent_project_notes_kandev",
 		mcp.WithDescription("Write canonical Agent Project notes.md with expected revision fencing."),
 		mcp.WithString("content", mcp.Required(), mcp.Description("Complete notes.md content.")),
@@ -124,6 +128,8 @@ func registerProjectNotesTools(s *Server) {
 }
 
 func (s *Server) registerProjectWorkerTools() {
+	registerProjectNotesReadTool(s)
+	registerProjectMemorySearchTool(s)
 	const input = "read_agent_project_launch_input_kandev"
 	s.mcpServer.AddTool(mcp.NewTool(input,
 		mcp.WithDescription("Read the immutable accepted prerequisite manifest for this dependent worker, or read a pinned artifact ID in 32 KiB base64 chunks (small complete UTF-8 files also include text). Use offset=next_offset until eof. Superseded workers are flagged; do not silently use a newer report."),
@@ -359,9 +365,8 @@ func (s *Server) writeProjectNotesHandler() server.ToolHandlerFunc {
 	}
 }
 
-func registerProjectMemoryTools(s *Server) {
+func registerProjectMemorySearchTool(s *Server) {
 	const search = "search_agent_project_memory_kandev"
-	const write = "write_agent_project_memory_kandev"
 	s.mcpServer.AddTool(mcp.NewTool(search,
 		mcp.WithDescription("Retrieve the current project's curated memory and accepted report evidence by literal query, including short CJK queries. Empty query returns recent entries. Supply key alone for immutable revision history (optional before_revision for older revisions). Reports are historical evidence, not current assertions."),
 		mcp.WithString("query"),
@@ -369,6 +374,11 @@ func registerProjectMemoryTools(s *Server) {
 		mcp.WithNumber("before_revision"),
 		mcp.WithSchemaAdditionalProperties(false),
 	), s.wrapHandler(search, s.projectMemoryHandler(ws.ActionMCPSearchAgentProjectMemory, "query", "key", "before_revision")))
+}
+
+func registerProjectMemoryTools(s *Server) {
+	registerProjectMemorySearchTool(s)
+	const write = "write_agent_project_memory_kandev"
 	s.mcpServer.AddTool(mcp.NewTool(write,
 		mcp.WithDescription("Explicitly curate a verified assertion for this project. Use lowercase stable key and expected_revision=0 to create, or the current revision to replace. Preserve provenance with source_report_id when derived from an accepted report. Use withdrawn to retire a record while preserving history. Do not promote unreviewed worker proposals."),
 		mcp.WithString("key", mcp.Required()),

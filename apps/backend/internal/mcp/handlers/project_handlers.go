@@ -30,8 +30,10 @@ type AgentProjectMCPService interface {
 	CancelCleanupByCoordinator(context.Context, string, agentprojects.WorkerActionRequest) (*agentprojects.WorkerView, error)
 	RetryCleanupByCoordinator(context.Context, string, agentprojects.WorkerActionRequest) (*agentprojects.WorkerView, error)
 	SearchCoordinatorMemory(context.Context, string, agentprojects.MemoryQuery) (*agentprojects.MemoryResult, error)
+	SearchWorkerMemory(context.Context, string, agentprojects.MemoryQuery) (*agentprojects.MemoryResult, error)
 	WriteCoordinatorMemory(context.Context, string, agentprojects.MemoryWrite) (*agentprojects.MemoryRecord, error)
 	ReadNotes(context.Context, string) (string, string, error)
+	ReadWorkerNotes(context.Context, string) (string, string, error)
 	WriteNotes(context.Context, string, string, string) (string, error)
 	QueueWorkerQuestion(context.Context, string, string, string, map[string]interface{}) (string, error)
 }
@@ -246,11 +248,17 @@ func (h *Handlers) handleProjectReviewAction(
 }
 
 func (h *Handlers) handleReadAgentProjectNotes(ctx context.Context, msg *ws.Message) (*ws.Message, error) {
-	principal, response := h.requireProjectCoordinator(ctx, msg)
-	if response != nil {
-		return response, nil
+	principal, ok := mcpscope.PrincipalFromContext(ctx)
+	if !ok || h.agentProjectSvc == nil || (!principal.IsProjectCoordinator() && !principal.IsProjectWorker()) {
+		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeForbidden, "project identity is required", nil)
 	}
-	content, revision, err := h.agentProjectSvc.ReadNotes(ctx, principal.ProjectMainTaskID)
+	var content, revision string
+	var err error
+	if principal.IsProjectWorker() {
+		content, revision, err = h.agentProjectSvc.ReadWorkerNotes(ctx, principal.CallerTaskID)
+	} else {
+		content, revision, err = h.agentProjectSvc.ReadNotes(ctx, principal.ProjectMainTaskID)
+	}
 	if err != nil {
 		return h.projectError(msg, err)
 	}
@@ -354,15 +362,21 @@ func (h *Handlers) projectError(msg *ws.Message, err error) (*ws.Message, error)
 }
 
 func (h *Handlers) handleSearchAgentProjectMemory(ctx context.Context, msg *ws.Message) (*ws.Message, error) {
-	principal, response := h.requireProjectCoordinator(ctx, msg)
-	if response != nil {
-		return response, nil
+	principal, ok := mcpscope.PrincipalFromContext(ctx)
+	if !ok || h.agentProjectSvc == nil || (!principal.IsProjectCoordinator() && !principal.IsProjectWorker()) {
+		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeForbidden, "project identity is required", nil)
 	}
 	var req agentprojects.MemoryQuery
 	if err := decodeProjectPayload(msg.Payload, &req); err != nil {
 		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeBadRequest, "Invalid payload: "+err.Error(), nil)
 	}
-	result, err := h.agentProjectSvc.SearchCoordinatorMemory(ctx, principal.ProjectMainTaskID, req)
+	var result *agentprojects.MemoryResult
+	var err error
+	if principal.IsProjectWorker() {
+		result, err = h.agentProjectSvc.SearchWorkerMemory(ctx, principal.CallerTaskID, req)
+	} else {
+		result, err = h.agentProjectSvc.SearchCoordinatorMemory(ctx, principal.ProjectMainTaskID, req)
+	}
 	if err != nil {
 		return h.projectError(msg, err)
 	}

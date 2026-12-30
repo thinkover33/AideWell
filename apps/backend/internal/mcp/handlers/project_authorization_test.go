@@ -22,6 +22,8 @@ func TestProjectMCPDispatchRejectsGenericActions(t *testing.T) {
 		{name: "coordinator cannot complete workflow step", tier: "coordinator", surface: mcpprofile.SurfaceProjectCoordinator, action: ws.ActionMCPStepComplete},
 		{name: "worker cannot message generic task", tier: "economy", surface: mcpprofile.SurfaceProjectWorker, action: ws.ActionMCPMessageTask},
 		{name: "worker cannot read coordinator tools", tier: "economy", surface: mcpprofile.SurfaceProjectWorker, action: ws.ActionMCPGetAgentProject},
+		{name: "worker cannot write project notes", tier: "economy", surface: mcpprofile.SurfaceProjectWorker, action: ws.ActionMCPWriteAgentProjectNotes},
+		{name: "worker cannot curate project memory", tier: "frontier", surface: mcpprofile.SurfaceProjectWorker, action: ws.ActionMCPWriteAgentProjectMemory},
 	}
 
 	for _, tt := range tests {
@@ -58,6 +60,8 @@ func TestProjectMCPDispatchAllowsOnlyRoleSpecificActions(t *testing.T) {
 		{name: "coordinator may read project", tier: "coordinator", surface: mcpprofile.SurfaceProjectCoordinator, action: ws.ActionMCPGetAgentProject},
 		{name: "coordinator may ask user", tier: "coordinator", surface: mcpprofile.SurfaceProjectCoordinator, action: ws.ActionMCPAskUserQuestion},
 		{name: "worker may read its project task", tier: "economy", surface: mcpprofile.SurfaceProjectWorker, action: ws.ActionMCPGetAgentProjectTask},
+		{name: "worker may read project notes", tier: "economy", surface: mcpprofile.SurfaceProjectWorker, action: ws.ActionMCPReadAgentProjectNotes},
+		{name: "worker may search project memory", tier: "frontier", surface: mcpprofile.SurfaceProjectWorker, action: ws.ActionMCPSearchAgentProjectMemory},
 		{name: "worker may ask parent", tier: "frontier", surface: mcpprofile.SurfaceProjectWorker, action: ws.ActionMCPAskParentQuestion},
 	}
 
