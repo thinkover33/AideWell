@@ -93,6 +93,37 @@ func TestCanvasFeatureFlagIsEnabledInEveryProfile(t *testing.T) {
 	}
 }
 
+// Agent Projects are the primary AideWell product surface, not a hidden opt-in.
+func TestAgentProjectsEnabledInEveryProfile(t *testing.T) {
+	for _, selection := range []string{"prod", "dev", "e2e"} {
+		t.Run(selection, func(t *testing.T) {
+			clearProfileSelectors(t)
+			clearProfilesYAMLVars(t)
+			switch selection {
+			case "dev":
+				t.Setenv("KANDEV_DEBUG_DEV_MODE", "true")
+			case "e2e":
+				t.Setenv("KANDEV_E2E_MOCK", "true")
+			}
+			defaults, err := EnvironmentDefaults()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := defaults["KANDEV_FEATURES_AGENT_PROJECTS"]; got != "true" {
+				t.Fatalf("Agent Projects default = %q, want true", got)
+			}
+			// Explicit administrator choice still wins over the shipped default.
+			t.Setenv("KANDEV_FEATURES_AGENT_PROJECTS", "false")
+			if _, _, err := ApplyProfile(); err != nil {
+				t.Fatal(err)
+			}
+			if v := os.Getenv("KANDEV_FEATURES_AGENT_PROJECTS"); v != "false" {
+				t.Fatalf("explicit disabled override changed to %q", v)
+			}
+		})
+	}
+}
+
 func TestOfficeSessionIdentityIsAbsentFromEveryProfile(t *testing.T) {
 	for _, profile := range []struct {
 		name     string

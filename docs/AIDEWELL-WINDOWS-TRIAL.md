@@ -3,7 +3,7 @@
 This guide describes a portable preview candidate, not a signed installer or a
 claim of native Windows test completion. Check the build notes and published
 SHA256 before using a particular candidate. The application is derived from
-Kandev, so some UI and executable names still say Kandev.
+Kandev. The user-facing product is AideWell; some legacy command and protocol names remain for compatibility.
 
 ## 1. 启动与配置
 
@@ -68,7 +68,7 @@ TCP 转发、可写 home、Git 和所选 Agent CLI（若需要，应先在远端
 
 先使用一个**新建的非敏感测试目录**，不要直接连接唯一一份科研数据。
 
-- 从 Agent Projects 创建项目。选 Scratch（独立任务目录，无需选 Git 仓库）、
+- 从左侧「项目」创建 Agent Project（默认已启用；旧版手动关闭过的可在设置→系统→功能开关重新打开）。首次导览中的「任务工作流」卡片只是说明，不需要选择。选 Scratch（独立任务目录，无需选 Git 仓库）、
   Link an existing local folder（关联普通本地目录）或 Git repository。
   文件夹模式下原目录以 `./source` 关联，是**实时可写**的，不是只读副本。
   Worker 仍应把独立产物放在自己的任务目录。

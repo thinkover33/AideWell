@@ -86,15 +86,15 @@ func TestAgentProjectsFlagContract(t *testing.T) {
 		t.Fatal("RestartRequired = false, want true")
 	}
 	if ValuesFromConfig(&config.Config{})[key] {
-		t.Fatal("Agent Projects must default off")
+		t.Fatal("zero-valued config must remain disabled until runtime defaults are loaded")
 	}
 
 	defaults, err := profiles.FeatureFlagDefaults()
 	if err != nil {
 		t.Fatalf("FeatureFlagDefaults: %v", err)
 	}
-	if got := defaults["agent_projects"]; got != "false" {
-		t.Fatalf("profile default = %q, want false", got)
+	if got := defaults["agent_projects"]; got != "true" {
+		t.Fatalf("profile default = %q, want true", got)
 	}
 }
 

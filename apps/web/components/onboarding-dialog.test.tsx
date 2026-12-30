@@ -164,7 +164,7 @@ async function proceedWithNewerDraft(onComplete: () => void) {
   await act(async () => resolveSave());
   await screen.findByText("Executors");
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
-  await screen.findByText("Agentic Workflows");
+  await screen.findByText("Task workflows (overview)");
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
   await screen.findByText("Command Panel");
 }
@@ -202,7 +202,7 @@ describe("OnboardingDialog executor discovery", () => {
     expect(worktree.textContent).toContain("separate Git checkout");
     expect(worktree.textContent).toContain("host account");
     expect(local.textContent).toContain("selected folder");
-    expect(local.textContent).toContain("Kandev host");
+    expect(local.textContent).toContain("AideWell host");
     expect(docker.textContent).toContain("Docker daemon");
     expect(docker.textContent).toContain("mounts");
     expect(docker.textContent).not.toMatch(/full isolation/i);
@@ -210,7 +210,7 @@ describe("OnboardingDialog executor discovery", () => {
       "Settings > Executors",
     );
     expect(screen.getByRole("link", { name: "View executor guide" }).getAttribute("href")).toBe(
-      "https://kandev.ai/docs/executors",
+      "https://github.com/thinkover33/AideWell/blob/main/docs/public/executors.md",
     );
   });
 
@@ -224,7 +224,9 @@ describe("OnboardingDialog executor discovery", () => {
     expect(onComplete).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByText("Agentic Workflows");
+    await screen.findByText("Task workflows (overview)");
+    expect(screen.getByText(/not a selection step/)).toBeTruthy();
+    await screen.findByText(/use Projects in the sidebar/);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     await screen.findByText("Executors");
     expect(onComplete).not.toHaveBeenCalled();

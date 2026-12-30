@@ -1,8 +1,8 @@
 # AideWell local development bundle
 
 This is a **portable development/preview build**, not a signed installer or a claim of native Windows runtime validation. It uses the
-Kandev-derived server and its embedded web UI. Existing UI and executable names
-may say Kandev for compatibility. The bundle includes the local host runtime
+Kandev-derived server and its embedded web UI. Legacy executable and protocol names
+remain Kandev for compatibility; user-facing product copy is AideWell. The bundle includes the local host runtime
 and same-source static Linux x64 and ARM64 agentctl helpers for SSH execution.
 Third-party agent CLIs and model access are not included. Configure SSH access,
 verify the host key and install/authenticate the selected agent on the destination.

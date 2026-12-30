@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Rebrand product-facing UI, localized copy, icons and links while retaining upstream protocol/CLI compatibility and attribution.
+- Enable Agent Projects by default across production, development and test profiles; preserve explicit disabling. Clarify that onboarding workflow cards are informational, and guide users to Projects.
+- Add an opt-in actual OpenSSH controller fixture with same-process recovery and controlled ACP Agent turns on each side of a transport reconnect; real Windows/provider tests remain separate.
+
 - Include same-source Linux amd64 and arm64 SSH agentctl helpers in portable bundles. Ordinary SSH task execution can resolve these binaries offline; Agent Project routing is a separate milestone.
 
 - Imported the attributed Kandev v0.111.0 baseline under AGPL-3.0 with upstream publishing workflows archived, not activated.

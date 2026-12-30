@@ -40,7 +40,7 @@ test.describe("First-run executor discovery", () => {
       "Docker daemon",
     );
     const guideLink = dialog.getByRole("link", { name: "View executor guide" });
-    await expect(guideLink).toHaveAttribute("href", "https://kandev.ai/docs/executors");
+    await expect(guideLink).toHaveAttribute("href", "https://github.com/thinkover33/AideWell/blob/main/docs/public/executors.md");
     await expect(guideLink).toHaveAttribute("target", "_blank");
 
     const body = dialog.getByTestId("onboarding-executor-body");
@@ -64,6 +64,6 @@ test.describe("First-run executor discovery", () => {
     await expect(dialog.getByRole("button", { name: "Skip" })).toBeVisible();
 
     await dialog.getByRole("button", { name: "Next" }).click();
-    await expect(dialog.getByRole("heading", { name: "Agentic Workflows" })).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Task workflows (overview)" })).toBeVisible();
   });
 });

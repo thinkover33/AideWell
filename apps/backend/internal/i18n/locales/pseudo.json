@@ -1,10 +1,10 @@
 {
   "share.brandTag": "śĥàŕēď ţàśķ",
   "share.builtWith": "Ɓũĩĺţ ŵĩţĥ",
-  "share.ctaTryKandev": "Ţŕŷ ķàńďēv ōń ĜĩţĤũƀ",
+  "share.ctaTryKandev": "Ţŕŷ ÀĩďēŴēĺĺ ōń ĜĩţĤũƀ",
   "share.emptyMessage": "ēḿƥţŷ",
-  "share.gistDescription": "ķàńďēv śĥàŕē: {{title}}",
-  "share.gistDescriptionUntitled": "ķàńďēv ţàśķ śĥàŕē",
+  "share.gistDescription": "ÀĩďēŴēĺĺ śĥàŕē: {{title}}",
+  "share.gistDescriptionUntitled": "ÀĩďēŴēĺĺ ţàśķ śĥàŕē",
   "share.messageCount_one": "{{count}} ḿēśśàĝē",
   "share.messageCount_other": "{{count}} ḿēśśàĝēś",
   "share.metaAgent": "Àĝēńţ",
@@ -17,8 +17,8 @@
   "share.noMetadata": "ńō ḿēţàďàţà",
   "share.openRenderedView": "**[Ōƥēń ţĥē ŕēńďēŕēď vĩēŵ →]({{url}})** ƒōŕ à ƥŕōƥēŕĺŷ śţŷĺēď ćōńvēŕśàţĩōń.",
   "share.openShareHTML": "**Ōƥēń {{file}}** ƒōŕ ţĥē ŕēńďēŕēď ćōńvēŕśàţĩōń.",
-  "share.pageTitle": "{{title}}; ķàńďēv śĥàŕē",
-  "share.pitch": "Śĥàŕēď ƒŕōḿ **[ķàńďēv]({{url}})**; ţĥē ōƥēń-śōũŕćē àĝēńţĩć ďēv ēńvĩŕōńḿēńţ.",
+  "share.pageTitle": "{{title}}; ÀĩďēŴēĺĺ śĥàŕē",
+  "share.pitch": "Śĥàŕēď ƒŕōḿ **[ÀĩďēŴēĺĺ]({{url}})**; ţĥē ōƥēń-śōũŕćē àĝēńţĩć ďēv ēńvĩŕōńḿēńţ.",
   "share.rawExport": "Ŕàŵ ēxƥōŕţ:",
   "share.redacted": "Ŕēďàćţēď:",
   "share.redactedBeforePublish": "Ŕēďàćţēď ƀēƒōŕē ƥũƀĺĩśĥ:",
@@ -47,8 +47,8 @@
   "startup.page.progressUnavailable": "Ƥŕōĝŕēśś ćàńńōţ ƀē ḿēàśũŕēď ƒōŕ ţĥĩś śţēƥ.",
   "startup.page.stalled": "Śţàĺĺēď ƒōŕ {{duration}}",
   "startup.page.timings": "Śţàŕţũƥ ţĩḿĩńĝś",
-  "startup.page.title": "Ķàńďēv ĩś śţàŕţĩńĝ",
-  "startup.page.waiting": "Ķàńďēv ĩś śţàŕţĩńĝ àńď ńōţ ŷēţ ŕēàćĥàƀĺē.",
+  "startup.page.title": "ÀĩďēŴēĺĺ ĩś śţàŕţĩńĝ",
+  "startup.page.waiting": "ÀĩďēŴēĺĺ ĩś śţàŕţĩńĝ àńď ńōţ ŷēţ ŕēàćĥàƀĺē.",
   "startup.phase.applying_migrations": "Àƥƥĺŷĩńĝ ḿĩĝŕàţĩōńś",
   "startup.phase.backing_up_database": "Ɓàćķĩńĝ ũƥ ďàţàƀàśē",
   "startup.phase.initializing_services": "Ĩńĩţĩàĺĩźĩńĝ śēŕvĩćēś",
@@ -81,5 +81,5 @@
   "startup.unit.turns_other": "ţũŕńś",
   "webapp.assetReadFailed": "Ćōũĺď ńōţ ŕēàď à ŵēƀ àśśēţ.",
   "webapp.devServerUnavailable": "Ţĥē Vĩţē ďēv śēŕvēŕ ĩś ũńàvàĩĺàƀĺē.",
-  "webapp.shellUnavailable": "Ţĥē Ķàńďēv ŵēƀ àƥƥ ĩś ũńàvàĩĺàƀĺē."
+  "webapp.shellUnavailable": "Ţĥē ÀĩďēŴēĺĺ ŵēƀ àƥƥ ĩś ũńàvàĩĺàƀĺē."
 }

@@ -408,7 +408,7 @@ function StepEnvironments() {
           })}
         </p>
         <a
-          href="https://kandev.ai/docs/executors"
+          href="https://github.com/thinkover33/AideWell/blob/main/docs/public/executors.md"
           target="_blank"
           rel="noopener noreferrer"
           className="shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline cursor-pointer"
