@@ -1437,8 +1437,17 @@ func (s *Service) resolveWorkspaceInfoMcpMode(ctx context.Context, taskID string
 		}
 		return "", fmt.Errorf("get workspace task for mcp mode: %w", err)
 	}
-	if task != nil && task.Origin == models.TaskOriginCoordinator {
-		return mcpmode.Coordinator, nil
+	if task != nil {
+		if task.AgentProjectID != "" || task.AgentProjectTier != "" || task.Origin == models.TaskOriginAgentProject {
+			mode, valid := mcpmode.ProjectMode(task.AgentProjectID, task.AgentProjectTier)
+			if !valid || mode == "" {
+				return "", fmt.Errorf("invalid agent project identity for workspace restoration")
+			}
+			return mode, nil
+		}
+		if task.Origin == models.TaskOriginCoordinator {
+			return mcpmode.Coordinator, nil
+		}
 	}
 	return "", nil
 }

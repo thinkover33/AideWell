@@ -2542,7 +2542,8 @@ type WorkspaceInfo struct {
 	// builds from WorkspaceInfo alone (workspace-only restore/admission),
 	// which never passes through the executor's mode resolvers. Set by
 	// GetWorkspaceInfoForSession from the task row alone: mcpmode.Coordinator
-	// for a coordinator-origin task, empty otherwise
+	// for a coordinator-origin task; project-coordinator or project-worker for
+	// a persisted Agent Project task; empty for ordinary tasks
 	// (docs/specs/coordinator/system-design/copilot.md#fail-closed).
 	McpMode string
 }

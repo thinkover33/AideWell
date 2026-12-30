@@ -64,3 +64,13 @@ A later parent revision does not silently substitute new input.
 - Exercise the service, MCP, UI and actual controlled mock agent end to end.
   This storage slice has SQLite regression tests; PostgreSQL and native
   Windows runtime are not validated by them.
+
+### Workspace-only restart repair
+
+The initial Linux browser run confirmed queuing and blocked dispatch before
+acceptance, but exposed a pre-existing recovery defect: after backend restart
+the workspace-only helper reconstruction chose generic MCP mode for an Agent
+Project session. The resumed mock coordinator could not discover its project
+dispatch tool. The task service now derives project-coordinator/project-worker
+mode from durable project identity and tier, rejecting invalid identities.
+Native Windows and enforced-mode recovery remain separate verification gates.

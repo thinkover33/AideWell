@@ -24,3 +24,23 @@ func TestCoordinator_IsAnInstanceMode(t *testing.T) {
 		t.Errorf("IsInstanceMode(%q) = false, want true", Coordinator)
 	}
 }
+
+func TestProjectModeForWorkspaceRecovery(t *testing.T) {
+	for _, tc := range []struct {
+		id, tier, want string
+		valid          bool
+	}{
+		{"", "", "", true},
+		{"p", "coordinator", ProjectCoordinator, true},
+		{"p", "economy", ProjectWorker, true},
+		{"p", "frontier", ProjectWorker, true},
+		{"p", "", "", false},
+		{"p", "unknown", "", false},
+		{"", "coordinator", "", false},
+	} {
+		got, valid := ProjectMode(tc.id, tc.tier)
+		if got != tc.want || valid != tc.valid {
+			t.Errorf("ProjectMode(%q,%q) = %q/%v; want %q/%v", tc.id, tc.tier, got, valid, tc.want, tc.valid)
+		}
+	}
+}

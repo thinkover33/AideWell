@@ -42,3 +42,20 @@ func IsInstanceMode(mode string) bool {
 	}
 	return false
 }
+
+// ProjectMode derives the restricted mode for a persisted project tier.
+// An invalid tier or missing project identity must never silently become
+// the ordinary task mode during workspace-only restoration.
+func ProjectMode(projectID, tier string) (string, bool) {
+	if projectID == "" {
+		return "", tier == ""
+	}
+	switch tier {
+	case "coordinator":
+		return ProjectCoordinator, true
+	case "economy", "frontier":
+		return ProjectWorker, true
+	default:
+		return "", false
+	}
+}
