@@ -23,6 +23,7 @@ type Project struct {
 	SourceMode               string                             `json:"source_mode"`
 	FolderPath               string                             `json:"folder_path,omitempty"`
 	RemoteFolder             *projectsource.RemoteFolderBinding `json:"remote_folder,omitempty"`
+	CoordinatorPlacement     *CoordinatorPlacement              `json:"coordinator_placement,omitempty"`
 	RepositoryIDs            []string                           `json:"repository_ids"`
 	PrimaryRepositoryID      string                             `json:"primary_repository_id"`
 	CoordinatorProfileID     string                             `json:"coordinator_profile_id"`
@@ -138,6 +139,7 @@ type CreateRequest struct {
 	EconomyProfileID              string   `json:"economy_profile_id"`
 	FrontierProfileID             string   `json:"frontier_profile_id"`
 	RequestKey                    string   `json:"request_key"`
+	CoordinatorExecutorProfileID  string   `json:"coordinator_executor_profile_id,omitempty"`
 	WorkerExecutorProfileIDs      []string `json:"worker_executor_profile_ids,omitempty"`
 }
 

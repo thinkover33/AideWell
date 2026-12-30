@@ -35,6 +35,7 @@ export type ProjectDraft = {
   sourceMode?: "repository" | "scratch" | "folder" | "remote_folder";
   remoteFolderPath?: string;
   remoteFolderExecutorProfileId?: string;
+  coordinatorExecutorProfileId?: string;
   folderPath?: string;
   name: string;
   initialPrompt: string;
@@ -56,6 +57,7 @@ export function draftFor(project?: AgentProject): ProjectDraft {
     folderPath: project?.folder_path ?? "",
     remoteFolderPath: project?.remote_folder?.identity.path ?? "",
     remoteFolderExecutorProfileId: project?.remote_folder?.executor_profile_id ?? "",
+    coordinatorExecutorProfileId: project?.coordinator_placement?.executor_profile_id ?? "",
     initialPrompt: "",
     repositoryIds: project?.repository_ids ?? [],
     remoteRepositories: [],
@@ -256,6 +258,7 @@ function ProjectRepositoryAndProfileFields({
               folderPath: "",
               remoteFolderPath: "",
               remoteFolderExecutorProfileId: "",
+              coordinatorExecutorProfileId: "",
               repositoryIds: [],
               remoteRepositories: [],
               primaryRepositoryId: "",
@@ -366,6 +369,22 @@ function ProjectRepositoryAndProfileFields({
           onChange={onDraftChange}
         />
       </div>
+      {(draft.sourceMode === "scratch" || remoteFolder) && (
+        <div className="space-y-1">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            {t("projects:coordinatorExecutor")}
+            <select className="h-10 rounded-md border bg-background px-2 font-normal"
+              data-testid="agent-project-coordinator-executor" value={draft.coordinatorExecutorProfileId ?? ""}
+              disabled={Boolean(project) || fieldsDisabled}
+              onChange={(event) => onDraftChange({coordinatorExecutorProfileId:event.currentTarget.value})}>
+              <option value="">{t("projects:coordinatorExecutorLocal")}</option>
+              {remoteChoices.map((choice)=><option key={choice.id} value={choice.id}>{choice.label} (SSH)</option>)}
+              {draft.coordinatorExecutorProfileId && !remoteChoices.some(choice=>choice.id===draft.coordinatorExecutorProfileId) && <option value={draft.coordinatorExecutorProfileId}>{draft.coordinatorExecutorProfileId}</option>}
+            </select>
+          </label>
+          <p className="text-xs text-muted-foreground">{t("projects:coordinatorExecutorHelp")}</p>
+        </div>
+      )}
     </>
   );
 }

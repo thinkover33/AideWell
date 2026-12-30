@@ -2597,7 +2597,7 @@ func projectSSHBinding(access *ProjectWorkspaceAccess) *models.ProjectSSHBinding
 }
 
 func projectSSHRemoteFolder(access *ProjectWorkspaceAccess) *projectsource.RemoteFolderBinding {
-	if access == nil || access.SSHBinding == nil {
+	if access == nil || access.SSHBinding == nil || access.Tier == "coordinator" {
 		return nil
 	}
 	return access.RemoteFolder

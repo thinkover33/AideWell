@@ -221,5 +221,8 @@
   "sourceRemoteExecutor": "SSH executor for source",
   "sourceRemoteExecutorSelect": "Choose a tested SSH profile",
   "sourceRemoteFolderPath": "Absolute path on the remote Linux host",
-  "sourceRemoteFolderHelp": "The local Coordinator delegates source work to Workers on this SSH host. The existing folder is accessed live, not copied or deleted; the host and folder identity are verified."
+  "sourceRemoteFolderHelp": "The local Coordinator delegates source work to Workers on this SSH host. The existing folder is accessed live, not copied or deleted; the host and folder identity are verified.",
+  "coordinatorExecutor": "Coordinator executor",
+  "coordinatorExecutorLocal": "Local (workspace default)",
+  "coordinatorExecutorHelp": "The Coordinator can run independently on a tested SSH host. Workers retain their own approved placement; project memory stays on the controller. An existing remote source is accessed by Workers only."
 }

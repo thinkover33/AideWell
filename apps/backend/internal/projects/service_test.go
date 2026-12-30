@@ -129,6 +129,7 @@ func projectFixtureWithProfileWorkspace(t *testing.T, enabled bool, profileWorks
 			frontier_profile_id TEXT NOT NULL, executor_profile_id TEXT NOT NULL,
 		worker_executor_profile_ids TEXT NOT NULL DEFAULT '[]',
  remote_folder_json TEXT NOT NULL DEFAULT 'null',
+ coordinator_placement_json TEXT NOT NULL DEFAULT 'null',
 			main_task_id TEXT NOT NULL DEFAULT '', request_key TEXT NOT NULL DEFAULT '',
 			delegation_mode TEXT NOT NULL DEFAULT 'advisory', next_event_seq BIGINT NOT NULL DEFAULT 0,
 			revision BIGINT NOT NULL DEFAULT 1, archived_at TIMESTAMP,

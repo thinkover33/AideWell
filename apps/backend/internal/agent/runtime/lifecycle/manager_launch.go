@@ -3194,7 +3194,9 @@ func applyAgentProjectInstructions(req *LaunchRequest, primaryWorktreePath strin
 		return fmt.Errorf("agent project tier is unavailable for launch instructions")
 	}
 	var instructions string
-	if req.ProjectWorkspace.RemoteFolder != nil {
+	if req.ProjectWorkspace.SSHBinding != nil && tier == "coordinator" {
+		instructions = sysprompt.AgentProjectRemoteCoordinatorInstructions(req.ProjectWorkspace.RemoteFolder != nil)
+	} else if req.ProjectWorkspace.RemoteFolder != nil {
 		instructions = sysprompt.AgentProjectRemoteFolderInstructions(tier, req.ProjectWorkspace.ContextPath, primaryWorktreePath)
 	} else if req.ProjectWorkspace.SSHBinding != nil {
 		instructions = sysprompt.AgentProjectRemoteScratchInstructions(tier)

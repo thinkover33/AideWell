@@ -190,5 +190,8 @@
   "sourceRemoteExecutor": "Exécuteur SSH de la source",
   "sourceRemoteExecutorSelect": "Choisir un profil SSH testé",
   "sourceRemoteFolderPath": "Chemin absolu sur l’hôte Linux distant",
-  "sourceRemoteFolderHelp": "Le coordinateur local délègue le travail sur les sources aux Workers de cet hôte SSH. Le dossier existant est utilisé directement, sans copie ni suppression ; les identités de l’hôte et du dossier sont vérifiées."
+  "sourceRemoteFolderHelp": "Le coordinateur local délègue le travail sur les sources aux Workers de cet hôte SSH. Le dossier existant est utilisé directement, sans copie ni suppression ; les identités de l’hôte et du dossier sont vérifiées.",
+  "coordinatorExecutor": "Exécuteur du coordinateur",
+  "coordinatorExecutorLocal": "Local (par défaut de l’espace de travail)",
+  "coordinatorExecutorHelp": "Le coordinateur peut fonctionner indépendamment sur un hôte SSH testé. Les Workers conservent leur emplacement approuvé ; la mémoire du projet reste sur le contrôleur. Seuls les Workers accèdent à la source distante existante."
 }

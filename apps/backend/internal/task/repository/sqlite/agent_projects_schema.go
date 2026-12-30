@@ -28,6 +28,7 @@ func (r *Repository) initAgentProjectWorkerSchema() error {
 
 func projectWorkerMigrations() []struct{ name, stmt string } {
 	return []struct{ name, stmt string }{
+		{"agent_projects.coordinator_placement_json", `ALTER TABLE agent_projects ADD COLUMN coordinator_placement_json TEXT NOT NULL DEFAULT 'null'`},
 		{"agent_projects.remote_folder_json", `ALTER TABLE agent_projects ADD COLUMN remote_folder_json TEXT NOT NULL DEFAULT 'null'`},
 		{"agent_projects.folder_path", `ALTER TABLE agent_projects ADD COLUMN folder_path TEXT NOT NULL DEFAULT ''`},
 		{"agent_projects.source_mode", `ALTER TABLE agent_projects ADD COLUMN source_mode TEXT NOT NULL DEFAULT 'repository'`},

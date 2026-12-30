@@ -1347,11 +1347,11 @@ func (s *Service) resolveAgentProjectWorkspace(
 		return nil, fmt.Errorf("incomplete SSH project placement")
 	}
 	if pinned {
-		if !scratch || folderPath != "" || primaryRepositoryID != "" || task.AgentProjectTier == models.AgentProjectTierCoordinator {
+		if !scratch || folderPath != "" || primaryRepositoryID != "" {
 			return nil, fmt.Errorf("invalid SSH project scratch placement")
 		}
 		pinnedProfile, _ := task.Metadata[models.MetaKeyAgentProjectExecutorProfile].(string)
-		if remoteFolder != nil && (!remoteFolder.Valid() || remoteFolder.ConnectionID != binding.ConnectionID || remoteFolder.RouteStamp != binding.RouteStamp || pinnedProfile != remoteFolder.ExecutorProfileID) {
+		if remoteFolder != nil && task.AgentProjectTier != models.AgentProjectTierCoordinator && (!remoteFolder.Valid() || remoteFolder.ConnectionID != binding.ConnectionID || remoteFolder.RouteStamp != binding.RouteStamp || pinnedProfile != remoteFolder.ExecutorProfileID) {
 			return nil, fmt.Errorf("remote folder route mismatch")
 		}
 		return &lifecycle.ProjectWorkspaceAccess{SSHBinding: &binding, RemoteFolder: remoteFolder, Tier: task.AgentProjectTier, Scratch: true}, nil

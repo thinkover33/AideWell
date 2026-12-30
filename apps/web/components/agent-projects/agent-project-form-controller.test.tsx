@@ -157,6 +157,15 @@ describe("Agent Project project persistence", () => {
       }),
     );
   });
+  it("selects a remote Coordinator independently of the Worker allowlist",async()=>{
+    mocks.create.mockResolvedValue({id:"remote-coordinator",source_mode:"scratch"});
+    const {result}=renderHook(()=>useController({formData:{...formData,repositories:[],repositoriesLoaded:false,workerExecutorChoices:[{id:"ssh",type:"ssh",label:"Linux / SSH"}]}}));
+    act(()=>result.current.updateDraft({name:"Remote steward",sourceMode:"scratch",coordinatorProfileId:"coordinator",coordinatorExecutorProfileId:"ssh"}));
+    expect(result.current.ready).toBe(true);
+    await act(async()=>result.current.submit({preventDefault:vi.fn()} as never));
+    expect(mocks.create).toHaveBeenCalledWith("ws-1",expect.objectContaining({sourceMode:"scratch",coordinatorExecutorProfileId:"ssh"}));
+    expect(mocks.create.mock.calls[0][1].workerExecutorProfileIds).toBeUndefined();
+  });
   it("requires a tested SSH profile and remote absolute path for an existing remote folder", async () => {
     mocks.create.mockResolvedValue({ id: "remote-folder", source_mode: "remote_folder" });
     const { result } = renderHook(() => useController({ formData: {

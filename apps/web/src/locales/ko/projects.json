@@ -190,5 +190,8 @@
   "sourceRemoteExecutor": "소스 SSH 실행기",
   "sourceRemoteExecutorSelect": "검증된 SSH 프로필 선택",
   "sourceRemoteFolderPath": "원격 Linux 호스트의 절대 경로",
-  "sourceRemoteFolderHelp": "로컬 코디네이터는 이 SSH 호스트의 Worker에 소스 작업을 위임합니다. 기존 폴더를 직접 사용하며 복사하거나 삭제하지 않고 호스트와 폴더 ID를 확인합니다."
+  "sourceRemoteFolderHelp": "로컬 코디네이터는 이 SSH 호스트의 Worker에 소스 작업을 위임합니다. 기존 폴더를 직접 사용하며 복사하거나 삭제하지 않고 호스트와 폴더 ID를 확인합니다.",
+  "coordinatorExecutor": "코디네이터 실행기",
+  "coordinatorExecutorLocal": "로컬 (작업 공간 기본값)",
+  "coordinatorExecutorHelp": "코디네이터는 검증된 SSH 호스트에서 독립적으로 실행할 수 있습니다. Worker는 승인된 실행 위치를 사용하며 프로젝트 메모리는 컨트롤러에 유지됩니다. 기존 원격 소스에는 Worker만 접근합니다."
 }

@@ -144,6 +144,7 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*ProjectView, 
 	req.WorkspaceID = strings.TrimSpace(req.WorkspaceID)
 	req.Name = strings.TrimSpace(req.Name)
 	req.RequestKey = strings.TrimSpace(req.RequestKey)
+	req.CoordinatorExecutorProfileID = strings.TrimSpace(req.CoordinatorExecutorProfileID)
 	if req.WorkspaceID == "" || req.Name == "" || req.RequestKey == "" {
 		return nil, fmt.Errorf("%w: workspace, name, and request_key are required", ErrInvalidProject)
 	}
@@ -219,13 +220,17 @@ func (s *Service) buildProject(ctx context.Context, req CreateRequest) (*Project
 	if err != nil {
 		return nil, err
 	}
+	coordinatorPlacement, err := s.resolveCoordinatorPlacement(ctx, req.SourceMode, req.CoordinatorExecutorProfileID)
+	if err != nil {
+		return nil, err
+	}
 	remoteFolder, err := s.observeRemoteFolder(ctx, req)
 	if err != nil {
 		return nil, err
 	}
 	project := &Project{
 		ID: uuid.NewString(), WorkspaceID: req.WorkspaceID, Name: req.Name,
-		RepositoryIDs: repositories, PrimaryRepositoryID: req.PrimaryRepositoryID, SourceMode: req.SourceMode, FolderPath: req.FolderPath, RemoteFolder: remoteFolder,
+		RepositoryIDs: repositories, PrimaryRepositoryID: req.PrimaryRepositoryID, SourceMode: req.SourceMode, FolderPath: req.FolderPath, RemoteFolder: remoteFolder, CoordinatorPlacement: coordinatorPlacement,
 		CoordinatorProfileID: req.CoordinatorProfileID, EconomyProfileID: req.EconomyProfileID,
 		FrontierProfileID: req.FrontierProfileID, ExecutorProfileID: executorID, WorkerExecutorProfileIDs: workerExecutors, Revision: 1,
 	}
@@ -277,7 +282,7 @@ func (s *Service) recoverCoordinatorAssignment(ctx context.Context, project *Pro
 func sameCreateRequest(project *Project, req CreateRequest, executorID string) bool {
 	requestedMode, _ := normalizeDelegationMode(req.DelegationMode)
 	return project.Name == req.Name && project.PrimaryRepositoryID == req.PrimaryRepositoryID &&
-		project.SourceMode == normalizedProjectSourceMode(req.SourceMode) && project.FolderPath == req.FolderPath && sameRemoteFolderRequest(project.RemoteFolder, req) &&
+		project.SourceMode == normalizedProjectSourceMode(req.SourceMode) && project.FolderPath == req.FolderPath && sameRemoteFolderRequest(project.RemoteFolder, req) && sameCoordinatorPlacementRequest(project.CoordinatorPlacement, req.CoordinatorExecutorProfileID) &&
 		project.CoordinatorProfileID == req.CoordinatorProfileID && project.EconomyProfileID == req.EconomyProfileID &&
 		project.FrontierProfileID == req.FrontierProfileID && project.ExecutorProfileID == executorID &&
 		normalizedDelegationMode(project.DelegationMode) == requestedMode &&
@@ -314,6 +319,10 @@ func (s *Service) ensureCoordinator(ctx context.Context, project *Project) error
 		AssigneeAgentProfileID: project.CoordinatorProfileID,
 		Title:                  project.Name, Description: "Project coordinator conversation for " + project.Name + ".",
 		Repositories: taskRepositories,
+	}
+	if project.CoordinatorPlacement != nil {
+		taskRequest.AgentProjectExecutorProfileID = project.CoordinatorPlacement.ExecutorProfileID
+		taskRequest.AgentProjectSSHBinding = project.CoordinatorPlacement.binding()
 	}
 	applyProjectTaskSources(project, taskRequest)
 	created, err := s.tasks.CreateAgentProjectTask(ctx, taskRequest)
@@ -533,7 +542,7 @@ func (s *Service) AuthorizeTaskCreation(ctx context.Context, req *taskservice.Cr
 }
 
 func authorizeProjectCoordinatorCreation(project *Project, req *taskservice.CreateTaskRequest) error {
-	if project.MainTaskID != "" || req.AgentProjectTier != models.AgentProjectTierCoordinator ||
+	if project.MainTaskID != "" || req.AgentProjectTier != models.AgentProjectTierCoordinator || !validCoordinatorPlacementRequest(project, req) ||
 		req.AgentProjectProfileID != project.CoordinatorProfileID || req.AssigneeAgentProfileID != project.CoordinatorProfileID {
 		return taskservice.ErrAgentProjectTaskForbidden
 	}
@@ -624,10 +633,13 @@ func (s *Service) ResolveTaskLaunch(
 	if err != nil {
 		return "", "", "", err
 	}
-	allowSSH := task.AgentProjectTier != models.AgentProjectTierCoordinator && (project.SourceMode == ProjectSourceScratch || project.SourceMode == ProjectSourceRemoteFolder) && workerPlacement(task) != ""
+	allowSSH := remoteCoordinatorSourceSupported(project.SourceMode) && workerPlacement(task) != "" && (task.AgentProjectTier != models.AgentProjectTierCoordinator || project.CoordinatorPlacement != nil)
 	profile, executor, binding, err := s.resolvePlacementProfile(ctx, placement, allowSSH)
 	if err != nil {
 		return "", "", "", err
+	}
+	if task.AgentProjectTier == models.AgentProjectTierCoordinator && !validCoordinatorTaskPlacement(project, task, profile.ID, binding) {
+		return "", "", "", taskservice.ErrAgentProjectTaskForbidden
 	}
 	if binding != taskSSHBinding(task) || (project.RemoteFolder != nil && task.AgentProjectTier != models.AgentProjectTierCoordinator && !remoteFolderPlacementMatches(project.RemoteFolder, profile.ID, binding)) {
 		return "", "", "", taskservice.ErrAgentProjectTaskForbidden

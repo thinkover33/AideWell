@@ -118,7 +118,9 @@ func workerPlacement(task *models.Task) string {
 // or the new-worker allowlist change. Never use caller-selected metadata hints.
 func projectTaskPlacement(task *models.Task, project *Project, existing *models.TaskSession) (string, error) {
 	id := project.ExecutorProfileID
-	if task.AgentProjectTier != models.AgentProjectTierCoordinator {
+	if task.AgentProjectTier == models.AgentProjectTierCoordinator && project.CoordinatorPlacement != nil {
+		id = project.CoordinatorPlacement.ExecutorProfileID
+	} else if task.AgentProjectTier != models.AgentProjectTierCoordinator {
 		if pinned := workerPlacement(task); pinned != "" {
 			id = pinned
 		} else if existing != nil && existing.ExecutorProfileID != "" {

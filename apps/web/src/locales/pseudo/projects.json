@@ -221,5 +221,8 @@
   "sourceRemoteExecutor": "[SSH ëxëcütør før søürcë]",
   "sourceRemoteExecutorSelect": "[Chøøsë ä tëstëd SSH prøfïlë]",
   "sourceRemoteFolderPath": "[Äbsølütë päth øñ thë rëmøtë Lïñüx høst]",
-  "sourceRemoteFolderHelp": "[Thë løcäl Cøørdïñätør dëlëgätës søürcë wørk tø Wørkërs øñ thïs SSH høst. Thë føldër ïs äccëssëd lïvë, ñøt cøpïëd ør dëlëtëd.]"
+  "sourceRemoteFolderHelp": "[Thë løcäl Cøørdïñätør dëlëgätës søürcë wørk tø Wørkërs øñ thïs SSH høst. Thë føldër ïs äccëssëd lïvë, ñøt cøpïëd ør dëlëtëd.]",
+  "coordinatorExecutor": "[Cøørdïñätør ëxëcütør]",
+  "coordinatorExecutorLocal": "[Løcäl (wørkspäcë dëfäült)]",
+  "coordinatorExecutorHelp": "[Thë Cøørdïñätør cäñ rüñ ïñdëpëñdëñtly øñ ä tëstëd SSH høst. Wørkërs rëtäïñ thëïr øwñ pläcëmëñt; mëmøry stäys øñ thë cøñtrøllër.]"
 }

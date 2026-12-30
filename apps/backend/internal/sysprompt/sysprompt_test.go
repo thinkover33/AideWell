@@ -761,3 +761,15 @@ func TestKandevContext_DoesNotContainConfigTools(t *testing.T) {
 	assert.NotContains(t, KandevContext(), "list_agents_kandev")
 	assert.NotContains(t, KandevContext(), "create_agent_kandev")
 }
+
+func TestAgentProjectRemoteCoordinatorInstructions(t *testing.T) {
+	text := AgentProjectRemoteCoordinatorInstructions(true)
+	for _, token := range []string{"Coordinator (steward)", "read_agent_project_notes_kandev", "write_agent_project_notes_kandev", "write_agent_project_memory_kandev", "create_agent_project_worker_kandev", "no source mount"} {
+		if !strings.Contains(text, token) {
+			t.Fatalf("missing remote coordinator guidance: %s", token)
+		}
+	}
+	if strings.Contains(text, "Shared project context is available at") || strings.Contains(text, "You are a Worker") {
+		t.Fatal("remote coordinator incorrectly granted local paths or Worker role")
+	}
+}

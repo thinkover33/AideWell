@@ -68,8 +68,8 @@ async function loopbackSSH(root: string, mock: string) {
   return { target, home, close: async () => { server.kill(); await exit; } };
 }
 
-for (const sourceMode of ["scratch", "remote_folder"] as const) {
- test(`local project coordinator dispatches a pinned SSH ${sourceMode} worker that reads project memory and reports`, async ({
+for (const [sourceMode, remoteCoordinator] of [["scratch",false],["remote_folder",false],["scratch",true],["remote_folder",true]] as const) {
+ test(`${remoteCoordinator ? "SSH" : "local"} project coordinator dispatches a pinned SSH ${sourceMode} worker that reads project memory and reports`, async ({
   testPage, apiClient, backend, seedData,
 }) => {
   const helper = process.env.AIDEWELL_E2E_SSH_HELPER;
@@ -93,16 +93,22 @@ for (const sourceMode of ["scratch", "remote_folder"] as const) {
       await fs.mkdir(sourcePath); await fs.writeFile(path.join(sourcePath,"original.txt"),"original research");
     }
     const remote = await apiClient.createExecutorProfile(executor.id, { name: "SSH Worker", config: {}, env_vars: [],
-      ...(sourceMode === "remote_folder" ? {prepare_script:"cd {{workspace.path}}; printf linked > source/worker-result.txt"} : {}), });
+      ...(sourceMode === "remote_folder" ? {prepare_script:"cd {{workspace.path}}; if [ -L source ]; then printf linked > source/worker-result.txt; fi"} : {}), });
     let project: AgentProject;
-    if (sourceMode === "remote_folder") {
+    if (sourceMode === "remote_folder" || remoteCoordinator) {
       const name = `Remote research ${Date.now()}`;
       await testPage.setViewportSize({width:1280,height:900}); await testPage.goto("/");
       await testPage.getByTestId("agent-project-create-open").click();
       const form=testPage.getByTestId("agent-project-form-desktop");
       await form.getByTestId("agent-project-source-mode").selectOption(sourceMode);
-      await form.getByTestId("agent-project-remote-folder-executor").selectOption(remote.id);
-      await form.getByTestId("agent-project-remote-folder-path").fill(sourcePath);
+      if (sourceMode === "remote_folder") {
+        await form.getByTestId("agent-project-remote-folder-executor").selectOption(remote.id);
+        await form.getByTestId("agent-project-remote-folder-path").fill(sourcePath);
+      } else {
+        await form.getByTestId("agent-project-advanced").locator("summary").click();
+        await form.getByTestId(`project-worker-executor-${remote.id}`).check();
+      }
+      if(remoteCoordinator) await form.getByTestId("agent-project-coordinator-executor").selectOption(remote.id);
       await form.getByTestId("agent-project-name").fill(name);
       await form.getByRole("combobox",{name:"Coordinator profile"}).selectOption(fixture.profileId);
       await form.getByTestId("agent-project-initial-prompt").fill("Initialize local coordinator.");
@@ -114,7 +120,7 @@ for (const sourceMode of ["scratch", "remote_folder"] as const) {
         return projectId;
       },{timeout:60_000}).not.toBe("");
       project=await readLifecycleProject(apiClient,seedData.workspaceId,projectId);
-      expect(project.remote_folder?.identity.path).toBe(sourcePath);
+      if(sourceMode === "remote_folder") expect(project.remote_folder?.identity.path).toBe(sourcePath);
       expect(project.folder_path).toBeFalsy();
     } else {
       const response = await apiClient.rawRequest("POST", `/api/v1/workspaces/${seedData.workspaceId}/agent-projects`, {
@@ -129,13 +135,41 @@ for (const sourceMode of ["scratch", "remote_folder"] as const) {
     }
     expect(project.executor_profile_id).not.toBe(remote.id);
     expect(project.worker_executor_profile_ids).toEqual([remote.id]);
-    await waitForLatestSessionDone(apiClient, project.main_task_id, 1, "local coordinator starts", 90_000);
+    await waitForLatestSessionDone(apiClient, project.main_task_id, 1, "coordinator starts", 90_000);
+    if(remoteCoordinator) {
+      expect(project.coordinator_placement?.executor_profile_id).toBe(remote.id);
+      const env=await apiClient.getTaskEnvironment(project.main_task_id);expect(env?.executor_type).toBe("ssh");
+      const row=(await apiClient.listSSHSessions(executor.id)).find(s=>s.task_id===project.main_task_id);
+      const coordinatorCwd=row?.remote_task_dir; expect(coordinatorCwd).toBe(path.join(ssh.home,".kandev","tasks",`aidewell-project-${project.main_task_id}`));
+      await expect(fs.stat(path.join(coordinatorCwd!,"context"))).rejects.toThrow();
+      await expect(fs.stat(path.join(coordinatorCwd!,"source"))).rejects.toThrow();
+    }
     const memory = { key: "fixture", expected_revision: 0, kind: "decision", title: "Fixture", content: "远端记忆 sentinel" };
-    const saved = await apiClient.rawRequest("POST", `/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${project.id}/memory`, memory);
-    expect(saved.ok, await saved.text()).toBeTruthy();
+    const memoryPath=`/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${project.id}/memory`;
     const coordinator = new SessionPage(testPage);
     await testPage.goto(`/t/${project.main_task_id}`);
     await coordinator.waitForLoad();
+    if(remoteCoordinator) {
+      const notePath=`/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${project.id}/context/content?path=notes.md`;
+      const oldNote=await apiClient.rawRequest("GET",notePath);expect(oldNote.ok).toBeTruthy();
+      const note={expected_revision:(await oldNote.json()).hash,content:"# 远端管家 notes sentinel\n"};
+      await coordinator.sendMessageViaButton([`e2e:mcp:kandev:write_agent_project_notes_kandev(${JSON.stringify(note)})`,`e2e:mcp:kandev:write_agent_project_memory_kandev(${JSON.stringify(memory)})`].join("\n"));
+      await expect.poll(async()=>{const r=await apiClient.rawRequest("GET",notePath);return (await r.json()).content;},{timeout:60_000}).toBe(note.content);
+      await expect.poll(async()=>{const r=await apiClient.rawRequest("GET",`${memoryPath}?key=fixture`);return (await r.json()).records[0]?.content;},{timeout:60_000}).toBe(memory.content);
+      await waitForLatestSessionDone(apiClient,project.main_task_id,1,"remote coordinator writes memory",60_000);
+      if(sourceMode==="scratch") {
+        const localArgs={tier:"economy",title:"Local Worker",prompt:'e2e:mcp:kandev:report_agent_project_worker_kandev({"submission_id":"local-fixture","summary":"local work complete","artifacts":[]})'};
+        await coordinator.sendMessageViaButton(`e2e:mcp:kandev:create_agent_project_worker_kandev(${JSON.stringify(localArgs)})`);
+        await expect.poll(async()=>{const view=await readLifecycleProject(apiClient,seedData.workspaceId,project.id);return view.workers.find(w=>w.title===localArgs.title)?.review_state;},{timeout:120_000}).toBe("reviewable");
+        const local=(await readLifecycleProject(apiClient,seedData.workspaceId,project.id)).workers.find(w=>w.title===localArgs.title)!;
+        expect(local.executor_profile_id).toBe(project.executor_profile_id);
+        const localEnv=await apiClient.getTaskEnvironment(local.worker_task_id);expect(localEnv?.executor_type).toBe("worktree");
+        await waitForLatestSessionDone(apiClient,project.main_task_id,1,"remote coordinator dispatches local worker",60_000);
+      }
+    } else {
+      const saved = await apiClient.rawRequest("POST", memoryPath, memory);
+      expect(saved.ok, await saved.text()).toBeTruthy();
+    }
     const workerArgs = { tier: "economy", ...(sourceMode === "scratch" ? {executor_profile_id: remote.id} : {}), title: "SSH worker", prompt: [
       'e2e:mcp:kandev:search_agent_project_memory_kandev({"query":"远端记忆"})',
       'e2e:mcp:kandev:read_agent_project_notes_kandev({})',
@@ -161,6 +195,7 @@ for (const sourceMode of ["scratch", "remote_folder"] as const) {
     }
     const sessions = (await apiClient.listTaskSessions(worker.worker_task_id)).sessions;
     await expect.poll(async () => JSON.stringify(await apiClient.listSessionMessages(sessions[0]!.id)), { timeout: 30_000 }).toContain("远端记忆 sentinel");
+    if(remoteCoordinator) await expect.poll(async()=>JSON.stringify(await apiClient.listSessionMessages(sessions[0]!.id)),{timeout:30_000}).toContain("远端管家 notes sentinel");
     await backend.restart();
     const resumed = (await readLifecycleProject(apiClient, seedData.workspaceId, project.id)).workers.find((w) => w.worker_task_id === worker.worker_task_id)!;
     expect(resumed.executor_profile_id).toBe(remote.id);

@@ -706,7 +706,7 @@ func projectWritableRoots(projectWorkspace *ProjectWorkspaceAccess) ([]string, e
 			projectWorkspace.ScratchPath != "" || len(projectWorkspace.RepositoryWorktreePaths) != 0 {
 			return nil, fmt.Errorf("invalid controller paths on SSH project Worker")
 		}
-		if source := projectWorkspace.RemoteFolder; source != nil {
+		if source := projectWorkspace.RemoteFolder; source != nil && projectWorkspace.Tier != "coordinator" {
 			if !source.Valid() || source.ConnectionID != projectWorkspace.SSHBinding.ConnectionID || source.RouteStamp != projectWorkspace.SSHBinding.RouteStamp {
 				return nil, fmt.Errorf("invalid remote project write root")
 			}

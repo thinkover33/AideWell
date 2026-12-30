@@ -1670,11 +1670,11 @@ func (e *Executor) resolveAgentProjectWorkspaceAccess(ctx context.Context, task 
 		return nil, fmt.Errorf("incomplete SSH project placement")
 	}
 	if executorType == string(models.ExecutorTypeSSH) {
-		if !pinned || !scratch || folderPath != "" || task.AgentProjectTier == models.AgentProjectTierCoordinator {
+		if !pinned || !scratch || folderPath != "" {
 			return nil, fmt.Errorf("SSH project workers require a pinned scratch placement without controller-local sources")
 		}
 		pinnedProfile, _ := task.Metadata[models.MetaKeyAgentProjectExecutorProfile].(string)
-		if remoteFolder != nil && (!remoteFolder.Valid() || remoteFolder.ConnectionID != binding.ConnectionID || remoteFolder.RouteStamp != binding.RouteStamp || pinnedProfile != remoteFolder.ExecutorProfileID) {
+		if remoteFolder != nil && task.AgentProjectTier != models.AgentProjectTierCoordinator && (!remoteFolder.Valid() || remoteFolder.ConnectionID != binding.ConnectionID || remoteFolder.RouteStamp != binding.RouteStamp || pinnedProfile != remoteFolder.ExecutorProfileID) {
 			return nil, fmt.Errorf("remote folder route mismatch")
 		}
 		return &ProjectWorkspaceAccess{SSHBinding: &binding, RemoteFolder: remoteFolder, Tier: task.AgentProjectTier, Scratch: true}, nil

@@ -190,5 +190,8 @@
   "sourceRemoteExecutor": "來源資料夾的 SSH 執行器",
   "sourceRemoteExecutorSelect": "選擇已驗證的 SSH 設定",
   "sourceRemoteFolderPath": "遠端 Linux 主機上的絕對路徑",
-  "sourceRemoteFolderHelp": "本機管家將來源檔案相關工作委派給此 SSH 主機上的 Worker。直接存取既有資料夾，不複製或刪除原資料夾，並驗證主機與資料夾身分。"
+  "sourceRemoteFolderHelp": "本機管家將來源檔案相關工作委派給此 SSH 主機上的 Worker。直接存取既有資料夾，不複製或刪除原資料夾，並驗證主機與資料夾身分。",
+  "coordinatorExecutor": "管家執行位置",
+  "coordinatorExecutorLocal": "本機（工作區預設）",
+  "coordinatorExecutorHelp": "管家可獨立執行於已驗證的 SSH 主機。Worker 使用各自獲准的執行位置，專案記憶保留於控制端。既有遠端來源資料夾僅由 Worker 存取。"
 }

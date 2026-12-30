@@ -74,6 +74,7 @@ export type AgentProjectHistoryItem = {
 export type AgentProject = {
   source_mode?: "repository" | "scratch" | "folder" | "remote_folder";
   remote_folder?: { executor_profile_id: string; identity: { path: string } };
+  coordinator_placement?: { executor_profile_id: string; connection_id: string; route_stamp: string };
   folder_path?: string;
   id: string;
   workspace_id: string;

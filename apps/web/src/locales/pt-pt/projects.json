@@ -190,5 +190,8 @@
   "sourceRemoteExecutor": "Executor SSH da origem",
   "sourceRemoteExecutorSelect": "Escolher um perfil SSH testado",
   "sourceRemoteFolderPath": "Caminho absoluto no anfitrião Linux remoto",
-  "sourceRemoteFolderHelp": "O coordenador local delega o trabalho na origem a Workers deste anfitrião SSH. A pasta existente é utilizada diretamente, sem cópia nem eliminação; a identidade do anfitrião e da pasta é verificada."
+  "sourceRemoteFolderHelp": "O coordenador local delega o trabalho na origem a Workers deste anfitrião SSH. A pasta existente é utilizada diretamente, sem cópia nem eliminação; a identidade do anfitrião e da pasta é verificada.",
+  "coordinatorExecutor": "Executor do coordenador",
+  "coordinatorExecutorLocal": "Local (predefinição do espaço de trabalho)",
+  "coordinatorExecutorHelp": "O coordenador pode funcionar independentemente num anfitrião SSH testado. Os Workers mantêm a sua localização aprovada; a memória do projeto permanece no controlador. Apenas os Workers acedem à origem remota existente."
 }

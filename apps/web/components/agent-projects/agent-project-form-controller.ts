@@ -67,6 +67,7 @@ function isProjectFormReady(
         draft.repositoryIds.includes(draft.primaryRepositoryId) &&
         formData.repositoriesLoaded &&
         repositoryIdsAvailable) &&
+    (!draft.coordinatorExecutorProfileId || ((draft.sourceMode === "scratch" || draft.sourceMode === "remote_folder") && (Boolean(project) || formData.workerExecutorChoices.some(choice=>choice.type === "ssh" && choice.id === draft.coordinatorExecutorProfileId)))) &&
     profileIds.every(Boolean) &&
     (Boolean(project) || formData.executorReady) &&
     profileIdsAvailable
@@ -114,6 +115,7 @@ async function persistProjectDraft({
       : draft.sourceMode === "scratch"
         ? { sourceMode: "scratch" as const }
         : {}),
+    ...(draft.coordinatorExecutorProfileId ? {coordinatorExecutorProfileId:draft.coordinatorExecutorProfileId} : {}),
     requestKey,
   });
 }
