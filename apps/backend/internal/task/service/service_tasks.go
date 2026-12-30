@@ -1193,6 +1193,10 @@ func (s *Service) buildTask(ctx context.Context, req *CreateTaskRequest, workflo
 			metadata = make(map[string]interface{})
 		}
 		metadata[models.MetaKeyAgentProjectExecutorProfile] = req.AgentProjectExecutorProfileID
+		if req.AgentProjectSSHBinding.ConnectionID != "" && req.AgentProjectSSHBinding.RouteStamp != "" {
+			metadata[models.MetaKeyAgentProjectSSHConnection] = req.AgentProjectSSHBinding.ConnectionID
+			metadata[models.MetaKeyAgentProjectSSHRouteStamp] = req.AgentProjectSSHBinding.RouteStamp
+		}
 	}
 	if req.RequiredSubtaskCount > 0 {
 		if metadata == nil {

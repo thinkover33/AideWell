@@ -181,5 +181,9 @@
   "preserveLocalArtifacts": "Preserve reported worker-owned local files on acceptance (up to 5 MiB each, 20 MiB total; external references are not copied).",
   "preservedArtifacts": "Preserved files",
   "downloadPreservedArtifact": "Download preserved file",
-  "artifactDownloadFailed": "Could not download the preserved file."
+  "artifactDownloadFailed": "Could not download the preserved file.",
+  "workerExecutorAllowlist": "許可するワーカー実行環境",
+  "workerExecutorAllowlistHelp": "コーディネーターが選択できる追加のプロファイルです。SSH は現在、独立した Linux Scratch ワーカー専用です。ローカルフォルダーは元のマシンに残ります。",
+  "workerExecutor": "ワーカー実行環境",
+  "workerExecutorDefault": "プロジェクト既定値"
 }

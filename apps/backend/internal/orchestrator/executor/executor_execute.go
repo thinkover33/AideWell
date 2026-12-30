@@ -3462,7 +3462,7 @@ func (e *Executor) buildLaunchAgentRequest(ctx context.Context, task *v1.Task, s
 		return nil, execConfig, err
 	}
 	if task.AgentProjectID != "" {
-		access, pathErr := e.resolveAgentProjectWorkspaceAccess(ctx, task)
+		access, pathErr := e.resolveAgentProjectWorkspaceAccess(ctx, task, req.ExecutorType)
 		if pathErr != nil {
 			return nil, execConfig, pathErr
 		}

@@ -1845,6 +1845,7 @@ func (m *Manager) launchBuildExecutorRequest(ctx context.Context, executionID st
 		DurableJournalOwnerID:            journalOwnerID,
 		WorkspaceSourceRoots:             workspaceSourceRoots(reqWithWorktree.WorkspaceFolders, workspaceRepositorySpecsFromLaunch(reqWithWorktree), reqWithWorktree.ProjectWorkspace),
 		ProjectWritableRoots:             projectRoots,
+		ProjectSSHBinding:                projectSSHBinding(reqWithWorktree.ProjectWorkspace),
 		WorkspaceExcludedRoots:           append([]string(nil), reqWithWorktree.DetachedWorkspaceRoots...),
 		TaskWorkspaceRoot:                m.taskWorkspaceRootForLaunch(reqWithWorktree),
 		Protocol:                         string(agentConfig.Runtime().Protocol),
@@ -2856,7 +2857,13 @@ func (m *Manager) launchInternal(ctx context.Context, req *LaunchRequest) (*Agen
 		return nil, err
 	}
 	var workspacePath, mainRepoGitDir, worktreeID, worktreeBranch string
-	projectScratch := req.ProjectWorkspace != nil && req.ProjectWorkspace.Scratch
+	remoteProjectScratch := req.ProjectWorkspace != nil && req.ProjectWorkspace.SSHBinding != nil
+	projectScratch := req.ProjectWorkspace != nil && req.ProjectWorkspace.Scratch && !remoteProjectScratch
+	if remoteProjectScratch {
+		if req.ExecutorType != string(models.ExecutorTypeSSH) || len(req.WorkspaceFolders) != 0 || len(req.RepoSpecs()) != 0 {
+			return nil, fmt.Errorf("SSH project worker cannot launch with controller-local workspace sources")
+		}
+	}
 	if projectScratch {
 		var err error
 		workspacePath, err = m.prepareProjectScratchLaunch(req)
@@ -2869,8 +2876,8 @@ func (m *Manager) launchInternal(ctx context.Context, req *LaunchRequest) (*Agen
 	if err := validateLaunchWorkspaceAdmissionWithAdoption(ctx, req, workspacePath, m.worktreeMgr); err != nil {
 		return nil, err
 	}
-	managedSources := !projectScratch && workspaceSourcesNeedManagedRoot(req)
-	if !managedSources && !projectScratch {
+	managedSources := !projectScratch && !remoteProjectScratch && workspaceSourcesNeedManagedRoot(req)
+	if !managedSources && !projectScratch && !remoteProjectScratch {
 		if err := m.reconcileWorkspaceSourcesForLaunch(ctx, req, workspacePath); err != nil {
 			return nil, err
 		}
@@ -2960,7 +2967,7 @@ func (m *Manager) launchInternal(ctx context.Context, req *LaunchRequest) (*Agen
 			return nil, err
 		}
 	}
-	if projectScratch {
+	if projectScratch || remoteProjectScratch {
 		if err := applyAgentProjectInstructions(&reqWithWorktree, workspacePath); err != nil {
 			publishPrepareCompletion(false, err)
 			return nil, err
@@ -3186,7 +3193,9 @@ func applyAgentProjectInstructions(req *LaunchRequest, primaryWorktreePath strin
 		return fmt.Errorf("agent project tier is unavailable for launch instructions")
 	}
 	var instructions string
-	if req.ProjectWorkspace.FolderPath != "" {
+	if req.ProjectWorkspace.SSHBinding != nil {
+		instructions = sysprompt.AgentProjectRemoteScratchInstructions(tier)
+	} else if req.ProjectWorkspace.FolderPath != "" {
 		instructions = sysprompt.AgentProjectFolderInstructions(tier, req.ProjectWorkspace.ContextPath, primaryWorktreePath)
 	} else if req.ProjectWorkspace.Scratch {
 		instructions = sysprompt.AgentProjectScratchInstructions(tier, req.ProjectWorkspace.ContextPath, primaryWorktreePath)

@@ -212,5 +212,9 @@
   "launchOpenWorker": "打开 Worker",
   "launchUnknownHelp": "已认领但没有启动回执的任务可能已经创建或启动了 Worker。请查找已有任务；核对不会启动替代任务。",
   "launchFirstPage": "第一页",
-  "launchNextPage": "下一页"
+  "launchNextPage": "下一页",
+  "workerExecutorAllowlist": "允许的 Worker 执行器",
+  "workerExecutorAllowlistHelp": "可选额外执行器供管家派活。目前 SSH 仅支持独立 Linux Scratch Worker；本地文件夹仍在原机器使用。",
+  "workerExecutor": "Worker 执行器",
+  "workerExecutorDefault": "项目默认"
 }

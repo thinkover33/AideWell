@@ -4,6 +4,7 @@ import (
 	"context"
 	"github.com/kandev/kandev/internal/sshconnections"
 	"github.com/kandev/kandev/internal/sshtransport"
+	"github.com/kandev/kandev/internal/task/models"
 	"golang.org/x/crypto/ssh"
 	"strconv"
 )
@@ -26,8 +27,18 @@ func (r *SSHExecutor) SetManagedConnections(resolver ManagedSSHConnections) {
 	r.managedConnections = resolver
 }
 
-func (r *SSHExecutor) dialSession(ctx context.Context, sessionID string, md map[string]interface{}, allowAdmission bool) (*SSHTarget, *ssh.Client, func(context.Context) error, error) {
+func (r *SSHExecutor) dialSession(ctx context.Context, sessionID string, md map[string]interface{}, allowAdmission bool, projectBindings ...*models.ProjectSSHBinding) (*SSHTarget, *ssh.Client, func(context.Context) error, error) {
 	id := getMetadataString(md, MetadataKeySSHConnectionID)
+	var binding *models.ProjectSSHBinding
+	if len(projectBindings) > 0 {
+		binding = projectBindings[0]
+	}
+	if binding != nil && (binding.ConnectionID == "" || binding.RouteStamp == "") {
+		return nil, nil, nil, sshconnections.ErrConflict
+	}
+	if binding != nil && !allowAdmission && (id != binding.ConnectionID || getMetadataString(md, MetadataKeySSHRouteStamp) != binding.RouteStamp) {
+		return nil, nil, nil, sshconnections.ErrConflict
+	}
 	if !allowAdmission && id == "" {
 		target, client, err := r.dialRetainedLegacySession(ctx, sessionID, md)
 		return target, client, nil, err
@@ -43,7 +54,17 @@ func (r *SSHExecutor) dialSession(ctx context.Context, sessionID string, md map[
 	var err error
 	if allowAdmission {
 		stamp = ""
-		snapshot, err = r.managedConnections.AdmitSavedRuntime(ctx, sessionID)
+		if binding != nil {
+			pinned, ok := r.managedConnections.(interface {
+				AdmitPinnedSavedRuntime(context.Context, string, string, string) (sshconnections.RuntimeSnapshot, error)
+			})
+			if !ok {
+				return nil, nil, nil, sshconnections.ErrConflict
+			}
+			snapshot, err = pinned.AdmitPinnedSavedRuntime(ctx, sessionID, binding.ConnectionID, binding.RouteStamp)
+		} else {
+			snapshot, err = r.managedConnections.AdmitSavedRuntime(ctx, sessionID)
+		}
 	} else {
 		if stamp == "" {
 			return nil, nil, nil, sshconnections.ErrConflict
@@ -52,6 +73,12 @@ func (r *SSHExecutor) dialSession(ctx context.Context, sessionID string, md map[
 	}
 	if err != nil {
 		return nil, nil, nil, err
+	}
+	if binding != nil && (snapshot.Destination.ID != binding.ConnectionID || snapshot.Stamp != binding.RouteStamp) {
+		if snapshot.AcquiredReference {
+			_ = r.managedConnections.AbandonRuntimeLaunch(context.WithoutCancel(ctx), snapshot)
+		}
+		return nil, nil, nil, sshconnections.ErrConflict
 	}
 	if stamp != "" && (getMetadataString(md, MetadataKeySSHIdentityGeneration) != snapshot.IdentityGeneration || getMetadataString(md, MetadataKeySSHBastionIdentityGeneration) != snapshot.BastionIdentityGeneration) {
 		return nil, nil, nil, sshconnections.ErrConflict

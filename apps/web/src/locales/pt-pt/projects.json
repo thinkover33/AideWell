@@ -181,5 +181,9 @@
   "preserveLocalArtifacts": "Preserve reported worker-owned local files on acceptance (up to 5 MiB each, 20 MiB total; external references are not copied).",
   "preservedArtifacts": "Preserved files",
   "downloadPreservedArtifact": "Download preserved file",
-  "artifactDownloadFailed": "Could not download the preserved file."
+  "artifactDownloadFailed": "Could not download the preserved file.",
+  "workerExecutorAllowlist": "Executores de agentes autorizados",
+  "workerExecutorAllowlistHelp": "Perfis adicionais selecionáveis pelo coordenador. SSH suporta atualmente apenas agentes Scratch independentes em Linux; as pastas locais permanecem na máquina original.",
+  "workerExecutor": "Executor do agente",
+  "workerExecutorDefault": "Predefinição do projeto"
 }

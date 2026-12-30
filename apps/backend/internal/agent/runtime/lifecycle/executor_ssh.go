@@ -211,6 +211,12 @@ func (r *SSHExecutor) CreateInstance(ctx context.Context, req *ExecutorCreateReq
 	resumed, ok := r.resumedStateForCreate(req)
 	if ok {
 		r.mu.Lock()
+		if binding := req.ProjectSSHBinding; binding != nil &&
+			(getMetadataString(resumed.metadata, MetadataKeySSHConnectionID) != binding.ConnectionID ||
+				getMetadataString(resumed.metadata, MetadataKeySSHRouteStamp) != binding.RouteStamp) {
+			r.mu.Unlock()
+			return nil, sshconnections.ErrConflict
+		}
 		lost := resumed.transportLost
 		r.mu.Unlock()
 		if lost {
@@ -225,7 +231,7 @@ func (r *SSHExecutor) CreateInstance(ctx context.Context, req *ExecutorCreateReq
 		return nil, fmt.Errorf("ssh: validate contribution destinations: %w", err)
 	}
 
-	target, client, abandon, err := r.dialSession(baseCtx, req.SessionID, req.Metadata, true)
+	target, client, abandon, err := r.dialSession(baseCtx, req.SessionID, req.Metadata, true, req.ProjectSSHBinding)
 	if err != nil {
 		var migrationFailure *sshconnections.ProbeFailure
 		if errors.As(err, &migrationFailure) {
@@ -270,7 +276,24 @@ func (r *SSHExecutor) CreateInstance(ctx context.Context, req *ExecutorCreateReq
 
 	workdir := r.workdirRoot(req.Metadata)
 	taskDir := ""
-	if req.WorkspaceReuseRequired {
+	if req.ProjectSSHBinding != nil {
+		taskDir, err = prepareProjectSSHScratch(baseCtx, client, workdir, req, platform, req.WorkspaceReuseRequired)
+		if err != nil {
+			return nil, err
+		}
+		r.report(req.OnProgress, "Preparing project scratch directory", PrepareStepCompleted, taskDir)
+		if !req.WorkspaceReuseRequired {
+			if err := r.maybeUploadCredentials(baseCtx, client, req, platform); err != nil {
+				return nil, fmt.Errorf("ssh: prepare initial-mode configuration: %w", err)
+			}
+			// Only the standard setup for the selected SSH executor is allowed
+			// to operate inside this explicitly repository-free task directory.
+			generatedSSHBranchCreated, err = r.runPrepareScriptWithResult(baseCtx, client, taskDir, req, platform, agentctlBin)
+			if err != nil {
+				return nil, err
+			}
+		}
+	} else if req.WorkspaceReuseRequired {
 		// A sibling SSH execution gets its own agentctl/session directory, but
 		// must use the already materialized task directory verbatim. In
 		// particular it must not run the remote prepare script or checkout
@@ -511,6 +534,9 @@ func (r *SSHExecutor) prepareRemoteHost(
 	if err != nil {
 		r.report(req.OnProgress, "Detecting remote OS", PrepareStepFailed, err.Error())
 		return "", SSHRemotePlatform{}, fmt.Errorf("ssh: detect remote: %w", err)
+	}
+	if req.ProjectSSHBinding != nil && info.Platform.GOOS != "linux" {
+		return "", info.Platform, fmt.Errorf("project scratch SSH worker requires a Linux host")
 	}
 	if err := requireSupportedSSHPlatform(info.Platform); err != nil {
 		r.report(req.OnProgress, "Detecting remote OS", PrepareStepFailed, err.Error())
@@ -1251,11 +1277,17 @@ func (r *SSHExecutor) ResumeRemoteInstance(ctx context.Context, req *ExecutorCre
 	}
 	r.mu.Unlock()
 
-	target, client, _, err := r.dialSession(ctx, req.SessionID, req.Metadata, false)
+	target, client, _, err := r.dialSession(ctx, req.SessionID, req.Metadata, false, req.ProjectSSHBinding)
 	if err != nil {
 		return fmt.Errorf("ssh resume: connect: %w", err)
 	}
 	platform := sshPlatformFromMetadata(req.Metadata, taskDir, sessionDir)
+	if req.ProjectSSHBinding != nil {
+		if _, err := prepareProjectSSHScratch(ctx, client, r.workdirRoot(req.Metadata), req, platform, true); err != nil {
+			_ = client.Close()
+			return err
+		}
+	}
 	if receipt != nil {
 		absent, err := r.verifySSHResumeController(ctx, client, *receipt)
 		if err != nil {
@@ -1507,7 +1539,7 @@ func (r *SSHExecutor) resetManagedBrokerResume(
 		return r.resetTrackedManagedBrokerResume(ctx, req, state, receipt, brokerPreflight, stopRemote)
 	}
 
-	_, client, _, err := r.dialSession(ctx, req.SessionID, req.Metadata, false)
+	_, client, _, err := r.dialSession(ctx, req.SessionID, req.Metadata, false, req.ProjectSSHBinding)
 	if err != nil {
 		return fmt.Errorf("ssh resume: connect for broker refresh: %w", err)
 	}

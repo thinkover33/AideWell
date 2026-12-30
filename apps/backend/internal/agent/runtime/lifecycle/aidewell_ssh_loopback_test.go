@@ -16,7 +16,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	agentctl "github.com/kandev/kandev/internal/agent/runtime/agentctl"
+	"github.com/kandev/kandev/internal/task/models"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
 )
@@ -27,6 +29,15 @@ import (
 // upload, remote shell, handshake, instance API, forwarding and recovery use
 // the actual SSH protocol and actual agentctl binary.
 func TestAideWellSSHLoopbackController(t *testing.T) {
+	runAideWellSSHLoopbackController(t, false)
+}
+
+func TestAideWellSSHLoopbackProjectScratch(t *testing.T) {
+	runAideWellSSHLoopbackController(t, true)
+}
+
+func runAideWellSSHLoopbackController(t *testing.T, projectScratch bool) {
+	t.Helper()
 	helper := os.Getenv("AIDEWELL_TEST_SSH_HELPER")
 	if helper == "" {
 		t.Skip("set AIDEWELL_TEST_SSH_HELPER to the same-source Linux agentctl")
@@ -126,6 +137,10 @@ SetEnv HOME=%s
 		InstanceID: "aidewell-ssh-instance", TaskID: "aidewell-ssh-task",
 		SessionID: "aidewell-ssh-session", Protocol: "acp", Metadata: metadata,
 	}
+	if projectScratch {
+		req.TaskID, req.WorkspaceID = uuid.NewString(), uuid.NewString()
+		req.ProjectSSHBinding = &models.ProjectSSHBinding{ConnectionID: "fixture-connection", RouteStamp: "fixture-route"}
+	}
 	executor := newExecutor()
 	instance, err := executor.CreateInstance(ctx, req)
 	require.NoError(t, err)
@@ -136,6 +151,35 @@ SetEnv HOME=%s
 		_ = executor.Close()
 	})
 	require.True(t, strings.HasPrefix(instance.WorkspacePath, home+"/"))
+	if projectScratch {
+		require.Equal(t, filepath.Join(home, ".kandev", "tasks", "aidewell-project-"+req.TaskID), instance.WorkspacePath)
+		content, err := os.ReadFile(filepath.Join(instance.WorkspacePath, ".aidewell-project-owner"))
+		require.NoError(t, err)
+		require.Contains(t, string(content), req.TaskID)
+		require.NoFileExists(t, filepath.Join(instance.WorkspacePath, "context"))
+		require.NoFileExists(t, filepath.Join(instance.WorkspacePath, "source"))
+		// Existing unmarked and linked directories must never become owned task
+		// roots. Use only fixture paths, not real user files.
+		executor.mu.Lock()
+		state := executor.sessions[instance.InstanceID]
+		executor.mu.Unlock()
+		require.NotNil(t, state)
+		for _, link := range []bool{false, true} {
+			foreign := *req
+			foreign.TaskID = uuid.NewString()
+			foreignPath := filepath.Join(home, ".kandev", "tasks", "aidewell-project-"+foreign.TaskID)
+			if link {
+				require.NoError(t, os.Symlink(instance.WorkspacePath, foreignPath))
+			} else {
+				require.NoError(t, os.Mkdir(foreignPath, 0700))
+			}
+			_, err := prepareProjectSSHScratch(ctx, state.client, filepath.Join(home, ".kandev"), &foreign, state.platform, false)
+			require.Error(t, err)
+			if !link {
+				require.NoFileExists(t, filepath.Join(foreignPath, ".aidewell-project-owner"))
+			}
+		}
+	}
 	require.NoError(t, instance.Client.Health(ctx))
 	content, err := instance.Client.RequestFileContent(ctx, "sentinel.txt", "")
 	require.NoError(t, err)

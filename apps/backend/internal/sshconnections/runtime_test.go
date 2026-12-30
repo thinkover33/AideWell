@@ -46,6 +46,24 @@ func TestRuntimeAdmissionPinsRouteAndRequiresSavedBinding(t *testing.T) {
 	if _, err = s.AdmitRuntime(ctx, "session", "other", ""); err == nil {
 		t.Fatal("override admitted")
 	}
+	// An approved project Worker pins the route before allocating compute.
+	if _, err := s.store.db.Exec(`INSERT INTO task_sessions(id,executor_id) VALUES ('project-session','executor')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AdmitPinnedSavedRuntime(ctx, "project-session", "target", "stale"); !errors.Is(err, ErrConflict) {
+		t.Fatalf("stale project placement admitted: %v", err)
+	}
+	route, err := s.GetConnection(ctx, "target")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinned, err := s.AdmitPinnedSavedRuntime(ctx, "project-session", "target", route.Stamp)
+	if err != nil || !pinned.AcquiredReference {
+		t.Fatalf("pinned project placement failed: %v", err)
+	}
+	if err := s.AbandonRuntimeLaunch(ctx, pinned); err != nil {
+		t.Fatal(err)
+	}
 	snapshot, err := s.AdmitRuntime(ctx, "session", "target", "")
 	if err != nil {
 		t.Fatal(err)

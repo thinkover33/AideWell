@@ -108,12 +108,15 @@ type WorkerRepositoryInput struct {
 // CreateWorkerRequest contains only coordinator-controlled worker fields.
 // Profile, project, parent, workspace, and executor are resolved server-side.
 type CreateWorkerRequest struct {
-	Tier              string                  `json:"tier"`
-	ExecutorProfileID string                  `json:"executor_profile_id,omitempty"`
-	Title             string                  `json:"title"`
-	Prompt            string                  `json:"prompt"`
-	Repositories      []WorkerRepositoryInput `json:"repositories,omitempty"`
-	AutoArchive       bool                    `json:"auto_archive,omitempty"`
+	Tier              string `json:"tier"`
+	ExecutorProfileID string `json:"executor_profile_id,omitempty"`
+	// Populated only by server admission; retained in queued request JSON.
+	SSHConnectionID string                  `json:"ssh_connection_id,omitempty"`
+	SSHRouteStamp   string                  `json:"ssh_route_stamp,omitempty"`
+	Title           string                  `json:"title"`
+	Prompt          string                  `json:"prompt"`
+	Repositories    []WorkerRepositoryInput `json:"repositories,omitempty"`
+	AutoArchive     bool                    `json:"auto_archive,omitempty"`
 }
 
 // CreateRequest creates one project and its workflow-free coordinator.

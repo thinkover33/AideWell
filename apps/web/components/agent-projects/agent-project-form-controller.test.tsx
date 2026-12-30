@@ -169,6 +169,7 @@ describe("Agent Project project persistence", () => {
         repositoryIds: [],
         primaryRepositoryId: "",
         coordinatorProfileId: "coordinator",
+        workerExecutorProfileIds: ["remote-ready-profile"],
       });
     });
     expect(result.current.ready).toBe(true);
@@ -179,6 +180,7 @@ describe("Agent Project project persistence", () => {
         sourceMode: "scratch",
         repositoryIds: [],
         primaryRepositoryId: "",
+        workerExecutorProfileIds: ["remote-ready-profile"],
       }),
     );
   });

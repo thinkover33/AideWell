@@ -2603,7 +2603,7 @@ func (e *Executor) applyResumeWorkspaceFolders(
 		return err
 	}
 	if task.AgentProjectID != "" {
-		access, err := e.resolveAgentProjectWorkspaceAccess(ctx, task)
+		access, err := e.resolveAgentProjectWorkspaceAccess(ctx, task, req.ExecutorType)
 		if err != nil {
 			return err
 		}

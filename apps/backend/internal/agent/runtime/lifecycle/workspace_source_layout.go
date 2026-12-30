@@ -102,6 +102,10 @@ func (m *Manager) resolveWorkspaceInfoPath(ctx context.Context, info *WorkspaceI
 	if info == nil {
 		return
 	}
+	if info.ProjectWorkspace != nil && info.ProjectWorkspace.SSHBinding != nil {
+		// A pinned SSH task's path belongs to the executor, not the controller.
+		return
+	}
 	if info.ProjectWorkspace != nil && info.ProjectWorkspace.Scratch {
 		// Local project tasks must never fall through to the single-folder
 		// direct-CWD rule. Resolve only an already-owned task directory here;

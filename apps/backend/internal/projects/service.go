@@ -211,7 +211,7 @@ func (s *Service) buildProject(ctx context.Context, req CreateRequest) (*Project
 		return nil, err
 	}
 
-	workerExecutors, err := s.validateWorkerPlacementPolicy(ctx, req.WorkerExecutorProfileIDs)
+	workerExecutors, err := s.validateWorkerPlacementPolicy(ctx, req.SourceMode, req.WorkerExecutorProfileIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -466,7 +466,7 @@ func (s *Service) applyProjectUpdate(
 		project.FrontierProfileID = strings.TrimSpace(*req.FrontierProfileID)
 	}
 	if req.WorkerExecutorProfileIDs != nil {
-		ids, err := s.validateWorkerPlacementPolicy(ctx, *req.WorkerExecutorProfileIDs)
+		ids, err := s.validateWorkerPlacementPolicy(ctx, project.SourceMode, *req.WorkerExecutorProfileIDs)
 		if err != nil {
 			return err
 		}
@@ -549,8 +549,10 @@ func (s *Service) authorizeProjectWorkerCreation(
 	if req.AgentProjectExecutorProfileID == "" {
 		return taskservice.ErrAgentProjectTaskForbidden
 	}
-	if _, err := s.resolveNewWorkerPlacement(ctx, project, req.AgentProjectExecutorProfileID); err != nil {
+	if _, binding, err := s.resolveNewWorkerPlacement(ctx, project, req.AgentProjectExecutorProfileID); err != nil {
 		return err
+	} else if binding != req.AgentProjectSSHBinding {
+		return taskservice.ErrAgentProjectTaskForbidden
 	}
 	parent, err := s.tasks.GetTask(ctx, req.ParentID)
 	if err != nil || parent.AgentProjectID != project.ID || parent.ParentID != "" {
@@ -611,10 +613,15 @@ func (s *Service) ResolveTaskLaunch(
 	if err != nil {
 		return "", "", "", err
 	}
-	executorID, executorProfileID, err := s.validateProjectPlacementProfile(ctx, placement)
+	allowSSH := task.AgentProjectTier != models.AgentProjectTierCoordinator && project.SourceMode == ProjectSourceScratch && workerPlacement(task) != ""
+	profile, executor, binding, err := s.resolvePlacementProfile(ctx, placement, allowSSH)
 	if err != nil {
 		return "", "", "", err
 	}
+	if binding != taskSSHBinding(task) {
+		return "", "", "", taskservice.ErrAgentProjectTaskForbidden
+	}
+	executorID, executorProfileID := executor.ID, profile.ID
 	if requestedExecutorProfileID != "" && requestedExecutorProfileID != executorProfileID {
 		return "", "", "", taskservice.ErrAgentProjectTaskForbidden
 	}

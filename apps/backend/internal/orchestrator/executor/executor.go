@@ -797,6 +797,7 @@ type WorkspaceFolderSpec struct {
 // ProjectWorkspaceAccess grants the project context and isolated task
 // repository worktrees to the managed agent runtime.
 type ProjectWorkspaceAccess struct {
+	SSHBinding              *models.ProjectSSHBinding
 	FolderPath              string
 	Scratch                 bool
 	ContextPath             string
@@ -1637,7 +1638,7 @@ func (e *Executor) SetAgentProjectLocalSourceResolver(resolver func(context.Cont
 	e.agentProjectLocalSourceResolver = resolver
 }
 
-func (e *Executor) resolveAgentProjectWorkspaceAccess(ctx context.Context, task *v1.Task) (*ProjectWorkspaceAccess, error) {
+func (e *Executor) resolveAgentProjectWorkspaceAccess(ctx context.Context, task *v1.Task, executorType string) (*ProjectWorkspaceAccess, error) {
 	path, err := e.resolveAgentProjectContextPath(ctx, task.AgentProjectID)
 	if err != nil {
 		return nil, err
@@ -1649,6 +1650,19 @@ func (e *Executor) resolveAgentProjectWorkspaceAccess(ctx context.Context, task 
 		if err != nil {
 			return nil, err
 		}
+	}
+	binding, pinned := models.ProjectSSHBindingFromMetadata(task.Metadata)
+	if !pinned && binding != (models.ProjectSSHBinding{}) {
+		return nil, fmt.Errorf("incomplete SSH project placement")
+	}
+	if executorType == string(models.ExecutorTypeSSH) {
+		if !pinned || !scratch || folderPath != "" || task.AgentProjectTier == models.AgentProjectTierCoordinator {
+			return nil, fmt.Errorf("SSH project workers require a pinned scratch placement without controller-local sources")
+		}
+		return &ProjectWorkspaceAccess{SSHBinding: &binding, Tier: task.AgentProjectTier, Scratch: true}, nil
+	}
+	if pinned {
+		return nil, fmt.Errorf("SSH project worker cannot execute in a different runtime")
 	}
 	return &ProjectWorkspaceAccess{ContextPath: path, Tier: task.AgentProjectTier, Scratch: scratch, FolderPath: folderPath}, nil
 }

@@ -212,5 +212,9 @@
   "launchOpenWorker": "Open worker",
   "launchUnknownHelp": "A claim with no start receipt may have already created or started a worker. Locate the existing task; reconciliation never starts a replacement.",
   "launchFirstPage": "First page",
-  "launchNextPage": "Next page"
+  "launchNextPage": "Next page",
+  "workerExecutorAllowlist": "Allowed worker executors",
+  "workerExecutorAllowlistHelp": "Optional additional executor profiles the coordinator can select. SSH is currently supported for independent Linux scratch workers only; local folders stay on their owning machine.",
+  "workerExecutor": "Worker executor",
+  "workerExecutorDefault": "Project default"
 }

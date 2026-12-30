@@ -1334,6 +1334,16 @@ func (s *Service) resolveAgentProjectWorkspace(
 			return nil, err
 		}
 	}
+	binding, pinned := models.ProjectSSHBindingFromMetadata(task.Metadata)
+	if !pinned && binding != (models.ProjectSSHBinding{}) {
+		return nil, fmt.Errorf("incomplete SSH project placement")
+	}
+	if pinned {
+		if !scratch || folderPath != "" || primaryRepositoryID != "" || task.AgentProjectTier == models.AgentProjectTierCoordinator {
+			return nil, fmt.Errorf("invalid SSH project scratch placement")
+		}
+		return &lifecycle.ProjectWorkspaceAccess{SSHBinding: &binding, Tier: task.AgentProjectTier, Scratch: true}, nil
+	}
 	return &lifecycle.ProjectWorkspaceAccess{
 		ContextPath: contextPath, PrimaryRepositoryID: primaryRepositoryID, Tier: task.AgentProjectTier, Scratch: scratch, FolderPath: folderPath,
 	}, nil

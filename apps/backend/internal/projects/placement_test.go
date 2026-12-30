@@ -89,3 +89,35 @@ func TestQueuePinsProjectWorkerPlacement(t *testing.T) {
 	require.Equal(t, LaunchIntentQueued, got.State)
 	require.Empty(t, got.WorkerTaskID)
 }
+
+func TestSSHWorkerScratchPlacementPinsVerifiedRoute(t *testing.T) {
+	f := newWorkerLifecycleFixture(t)
+	ctx := context.Background()
+	req := f.createRequest("advisory")
+	req.SourceMode = ProjectSourceScratch
+	req.RepositoryIDs, req.PrimaryRepositoryID = nil, ""
+	req.WorkerExecutorProfileIDs = []string{"ssh-executor-profile"}
+	project, err := f.service.Create(ctx, req)
+	require.NoError(t, err)
+	worker := f.createWorker(t, project.MainTaskID, CreateWorkerRequest{ExecutorProfileID: "ssh-executor-profile"})
+	task, err := f.tasks.GetTask(ctx, worker.WorkerTaskID)
+	require.NoError(t, err)
+	require.Equal(t, models.ProjectSSHBinding{ConnectionID: "connection-1", RouteStamp: "route-1"}, taskSSHBinding(task))
+	_, executorID, profileID, err := f.service.ResolveTaskLaunch(ctx, task, nil, "", "", "")
+	require.NoError(t, err)
+	require.Equal(t, "ssh-executor", executorID)
+	require.Equal(t, "ssh-executor-profile", profileID)
+	_, err = f.service.CreateWorker(ctx, project.MainTaskID, CreateWorkerRequest{
+		Tier: "economy", Title: "forged", Prompt: "work", ExecutorProfileID: "ssh-executor-profile",
+		SSHConnectionID: "other", SSHRouteStamp: "forged",
+	})
+	require.ErrorIs(t, err, ErrInvalidWorkerRequest)
+	f.tasks.sshRouteStamp = "route-2"
+	_, _, _, err = f.service.ResolveTaskLaunch(ctx, task, nil, "", "", "")
+	require.ErrorIs(t, err, taskservice.ErrAgentProjectTaskForbidden)
+	// Git-backed sources have not yet been projected into a remote workspace.
+	git := f.createRequest("advisory")
+	git.WorkerExecutorProfileIDs = []string{"ssh-executor-profile"}
+	_, err = f.service.Create(ctx, git)
+	require.ErrorIs(t, err, ErrExecutorIncompatible)
+}

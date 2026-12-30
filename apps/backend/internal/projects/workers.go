@@ -144,11 +144,15 @@ func (s *Service) CreateWorker(ctx context.Context, coordinatorTaskID string, re
 	if err := s.verifyProjectFolder(project); err != nil {
 		return nil, err
 	}
-	placement, err := s.resolveNewWorkerPlacement(ctx, project, req.ExecutorProfileID)
+	if req.SSHConnectionID != "" || req.SSHRouteStamp != "" {
+		return nil, ErrInvalidWorkerRequest
+	}
+	placement, binding, err := s.resolveNewWorkerPlacement(ctx, project, req.ExecutorProfileID)
 	if err != nil {
 		return nil, err
 	}
 	req.ExecutorProfileID = placement
+	req.SSHConnectionID, req.SSHRouteStamp = binding.ConnectionID, binding.RouteStamp
 	profileID, err := s.validateWorkerAdmission(ctx, coordinator, project, req)
 	if err != nil {
 		return nil, err
@@ -200,7 +204,7 @@ func (s *Service) createWorkerTask(
 ) (*WorkerView, error) {
 	taskRequest := &taskservice.CreateTaskRequest{
 		WorkspaceID: project.WorkspaceID, AgentProjectID: project.ID,
-		AgentProjectTier: req.Tier, AgentProjectProfileID: profileID, AgentProjectExecutorProfileID: req.ExecutorProfileID,
+		AgentProjectTier: req.Tier, AgentProjectProfileID: profileID, AgentProjectExecutorProfileID: req.ExecutorProfileID, AgentProjectSSHBinding: requestSSHBinding(req),
 		WorkflowID: "", WorkflowStepID: "", ParentID: coordinator.ID,
 		Title: req.Title, Description: req.Prompt, StartAgent: true,
 		AssigneeAgentProfileID: profileID, Repositories: repositories,

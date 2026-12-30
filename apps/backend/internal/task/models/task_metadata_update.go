@@ -17,6 +17,20 @@ const MetaKeyRequiredSubtaskCount = "kandev.office_required_subtask_count"
 // MetaKeyAgentProjectExecutorProfile is the server-selected immutable Worker
 // executor binding. It is not the caller-editable executor hint metadata.
 const MetaKeyAgentProjectExecutorProfile = "aidewell.project_executor_profile_id"
+const MetaKeyAgentProjectSSHConnection = "aidewell.project_ssh_connection_id"
+const MetaKeyAgentProjectSSHRouteStamp = "aidewell.project_ssh_route_stamp"
+
+// ProjectSSHBinding is server-created placement evidence, not a credential.
+type ProjectSSHBinding struct {
+	ConnectionID string
+	RouteStamp   string
+}
+
+func ProjectSSHBindingFromMetadata(metadata map[string]interface{}) (ProjectSSHBinding, bool) {
+	id, _ := metadata[MetaKeyAgentProjectSSHConnection].(string)
+	stamp, _ := metadata[MetaKeyAgentProjectSSHRouteStamp].(string)
+	return ProjectSSHBinding{ConnectionID: id, RouteStamp: stamp}, id != "" && stamp != ""
+}
 
 // ProtectedTaskMetadataUpdate replaces caller-owned metadata while retaining
 // the current server-owned lifecycle, handoff, causation, interruption and
@@ -32,6 +46,7 @@ func ProtectedTaskMetadataUpdate(existing, requested map[string]interface{}) map
 		MetaKeyDeferredLaunch, MetaKeyStepHandoffCarry, MetaKeyHandoffSource, MetaKeyHandoffs,
 		MetaKeyAutomationStartOwned, MetaKeyRequiredSubtaskCount, MetaKeyLastTurnError,
 		MetaKeyOfficeRequireHumanApproval, MetaKeyAgentProjectExecutorProfile,
+		MetaKeyAgentProjectSSHConnection, MetaKeyAgentProjectSSHRouteStamp,
 		MetaKeyInterruptedAt, MetaKeyInterruptedSessions, MetaKeyLegacyInterruptedAt,
 	} {
 		if value, ok := existing[key]; ok {

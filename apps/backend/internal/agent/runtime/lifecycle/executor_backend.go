@@ -825,6 +825,7 @@ type ExecutorCreateRequest struct {
 	SessionNotices             bool
 	WorkspaceSourceRoots       []string
 	ProjectWritableRoots       []string
+	ProjectSSHBinding          *models.ProjectSSHBinding // trusted project placement, not caller metadata
 	WorkspaceExcludedRoots     []string
 	TaskWorkspaceRoot          string
 	Protocol                   string

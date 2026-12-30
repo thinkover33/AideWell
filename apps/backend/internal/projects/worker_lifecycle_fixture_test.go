@@ -148,6 +148,7 @@ type lifecycleTasksStub struct {
 	pending        map[string]bool
 	createErr      error
 	createRequests map[string]taskservice.CreateTaskRequest
+	sshRouteStamp  string
 }
 
 func (s *lifecycleTasksStub) AuthorizeWorkspaceScope(context.Context, string, authz.Scope) error {
@@ -187,6 +188,14 @@ func (s *lifecycleTasksStub) ListExecutorProfiles(_ context.Context, executorID 
 }
 
 func (s *lifecycleTasksStub) GetExecutor(_ context.Context, id string) (*models.Executor, error) {
+	if id == "ssh-executor" {
+		stamp := s.sshRouteStamp
+		if stamp == "" {
+			stamp = "route-1"
+		}
+		return &models.Executor{ID: id, Type: models.ExecutorTypeSSH, Status: models.ExecutorStatusActive,
+			Config: map[string]string{"ssh_connection_id": "connection-1", "ssh_connection_stamp": stamp}}, nil
+	}
 	return &models.Executor{ID: id, Type: models.ExecutorTypeWorktree, Status: models.ExecutorStatusActive}, nil
 }
 
@@ -202,6 +211,10 @@ func (s *lifecycleTasksStub) CreateAgentProjectTask(ctx context.Context, req *ta
 		AgentProjectTier: req.AgentProjectTier, AgentProjectProfileID: req.AgentProjectProfileID, Metadata: map[string]interface{}{models.MetaKeyAgentProjectExecutorProfile: req.AgentProjectExecutorProfileID},
 		Origin: models.TaskOriginAgentProject, Autopilot: req.Autopilot, ExternalID: req.ExternalID,
 		State: v1.TaskStateCreated, UpdatedAt: time.Now().UTC(),
+	}
+	if req.AgentProjectSSHBinding.ConnectionID != "" {
+		task.Metadata[models.MetaKeyAgentProjectSSHConnection] = req.AgentProjectSSHBinding.ConnectionID
+		task.Metadata[models.MetaKeyAgentProjectSSHRouteStamp] = req.AgentProjectSSHBinding.RouteStamp
 	}
 	if s.tasks == nil {
 		s.tasks = map[string]*models.Task{}

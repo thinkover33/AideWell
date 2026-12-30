@@ -71,7 +71,7 @@ func (s *Service) reconcileLaunchIntent(ctx context.Context, project *Project, r
 	}
 	if intent.WorkerTaskID != "" {
 		task, lookupErr := s.tasks.GetTask(ctx, intent.WorkerTaskID)
-		if lookupErr != nil || task == nil || task.AgentProjectID != project.ID || task.WorkspaceID != project.WorkspaceID || task.ParentID != project.MainTaskID || task.ExternalID != launchExternalID(project.ID, requestID) {
+		if lookupErr != nil || task == nil || task.AgentProjectID != project.ID || task.WorkspaceID != project.WorkspaceID || task.ParentID != project.MainTaskID || taskSSHBinding(task) != requestSSHBinding(intent.Request) || task.ExternalID != launchExternalID(project.ID, requestID) {
 			return &LaunchManagementResult{Intent: intent, Message: "Recorded task is unavailable or identity no longer matches. No replacement was created."}, nil
 		}
 		return &LaunchManagementResult{Intent: intent, Message: "Recorded task found. Inspect its session to determine execution outcome; no start was requested."}, nil

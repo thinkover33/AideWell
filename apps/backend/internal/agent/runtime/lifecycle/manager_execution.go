@@ -1381,6 +1381,13 @@ type executionEnvironmentPreparation struct {
 }
 
 func (m *Manager) reconcileExecutionWorkspace(ctx context.Context, taskID string, info *WorkspaceInfo) error {
+	if info.ProjectWorkspace != nil && info.ProjectWorkspace.SSHBinding != nil {
+		if info.ExecutorType != string(models.ExecutorTypeSSH) || len(info.WorkspaceFolders) != 0 || len(info.WorkspaceRepositories) != 0 {
+			return fmt.Errorf("SSH project worker cannot reconcile controller-local workspace")
+		}
+		_, err := projectWritableRoots(info.ProjectWorkspace)
+		return err
+	}
 	if info.ProjectWorkspace != nil && info.ProjectWorkspace.Scratch {
 		return m.recoverProjectScratchWorkspace(taskID, info)
 	}
@@ -1532,6 +1539,7 @@ func (m *Manager) prepareExecutionCreateRequestForPurpose(
 			WorkspacePath:                    info.WorkspacePath,
 			WorkspaceSourceRoots:             workspaceSourceRoots(info.WorkspaceFolders, info.WorkspaceRepositories, info.ProjectWorkspace),
 			ProjectWritableRoots:             projectRoots,
+			ProjectSSHBinding:                projectSSHBinding(info.ProjectWorkspace),
 			WorkspaceExcludedRoots:           append([]string(nil), info.DetachedWorkspaceRoots...),
 			TaskWorkspaceRoot:                taskWorkspaceRoot,
 			Protocol:                         protocolForAgent(agentConfig),

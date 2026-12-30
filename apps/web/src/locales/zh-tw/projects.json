@@ -181,5 +181,9 @@
   "preserveLocalArtifacts": "驗收時保留報告中 Worker 自有的本機檔案（單個 ≤5 MiB、總計 ≤20 MiB；外部引用不複製）。",
   "preservedArtifacts": "已保留檔案",
   "downloadPreservedArtifact": "下載保留檔案",
-  "artifactDownloadFailed": "無法下載保留的檔案。"
+  "artifactDownloadFailed": "無法下載保留的檔案。",
+  "workerExecutorAllowlist": "允許的 Worker 執行器",
+  "workerExecutorAllowlistHelp": "可選額外執行器供管家派工。目前 SSH 僅支援獨立 Linux Scratch Worker；本機資料夾仍在原機器使用。",
+  "workerExecutor": "Worker 執行器",
+  "workerExecutorDefault": "專案預設"
 }

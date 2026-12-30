@@ -86,7 +86,8 @@ type CreateTaskRequest struct {
 	AgentProjectProfileID string `json:"-"`
 	// AgentProjectExecutorProfileID is selected by the project policy before
 	// the task insert. Public create/update metadata cannot assign it.
-	AgentProjectExecutorProfileID string `json:"-"`
+	AgentProjectExecutorProfileID string                   `json:"-"`
+	AgentProjectSSHBinding        models.ProjectSSHBinding `json:"-"`
 	agentProjectTask              bool
 	WorkflowID                    string                `json:"workflow_id"`
 	WorkflowStepID                string                `json:"workflow_step_id"`

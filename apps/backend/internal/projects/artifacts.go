@@ -105,6 +105,9 @@ func (s *Service) captureReportArtifacts(ctx context.Context, project *Project, 
 }
 
 func (s *Service) openArtifactWorkerRoot(ctx context.Context, project *Project, task *models.Task) (workspaces.DirectoryHandle, error) {
+	if taskSSHBinding(task) != (models.ProjectSSHBinding{}) {
+		return nil, errors.New("remote Worker file preservation requires an authenticated remote artifact reader")
+	}
 	if isLocalProjectSource(project.SourceMode) {
 		if s.context == nil || !filepath.IsLocal(task.ID) || filepath.Base(task.ID) != task.ID || !filepath.IsLocal(task.WorkspaceID) || filepath.Base(task.WorkspaceID) != task.WorkspaceID {
 			return nil, errors.New("worker root identity unavailable")

@@ -654,6 +654,9 @@ func workspaceSourceRoots(
 	if len(projectWorkspaces) > 0 {
 		projectWorkspace = projectWorkspaces[0]
 	}
+	if projectWorkspace != nil && projectWorkspace.SSHBinding != nil {
+		return nil
+	}
 	roots := make([]string, 0, len(folders)+len(repositories))
 	seen := make(map[string]struct{}, cap(roots))
 	add := func(path string) {
@@ -698,6 +701,13 @@ func workspaceSourceRoots(
 }
 
 func projectWritableRoots(projectWorkspace *ProjectWorkspaceAccess) ([]string, error) {
+	if projectWorkspace != nil && projectWorkspace.SSHBinding != nil {
+		if !projectWorkspace.Scratch || projectWorkspace.ContextPath != "" || projectWorkspace.FolderPath != "" ||
+			projectWorkspace.ScratchPath != "" || len(projectWorkspace.RepositoryWorktreePaths) != 0 {
+			return nil, fmt.Errorf("invalid controller paths on SSH project Worker")
+		}
+		return nil, nil
+	}
 	if projectWorkspace == nil {
 		return nil, nil
 	}

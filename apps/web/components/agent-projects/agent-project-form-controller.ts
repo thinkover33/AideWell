@@ -95,6 +95,7 @@ async function persistProjectDraft({
     coordinatorProfileId: draft.coordinatorProfileId,
     economyProfileId: effectiveEconomyProfileId(draft),
     frontierProfileId: effectiveFrontierProfileId(draft),
+    ...(draft.workerExecutorProfileIds?.length || project?.worker_executor_profile_ids?.length ? { workerExecutorProfileIds: draft.workerExecutorProfileIds ?? [] } : {}),
   };
   if (project) {
     await mutations.update(workspaceId, project.id, {

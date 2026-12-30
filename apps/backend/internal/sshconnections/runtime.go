@@ -33,6 +33,39 @@ func (s *Service) AdmitSavedRuntime(ctx context.Context, sessionID string) (Runt
 	return s.AdmitRuntime(ctx, sessionID, config[ConnectionConfigKey], "")
 }
 
+// AdmitPinnedSavedRuntime is the fresh launch admission for a project Worker.
+// It checks the exact server-pinned route and session's saved executor within
+// one transaction before acquiring the pending reference or dialing.
+func (s *Service) AdmitPinnedSavedRuntime(ctx context.Context, sessionID, id, stamp string) (RuntimeSnapshot, error) {
+	if !s.enabled {
+		return RuntimeSnapshot{}, ErrDisabled
+	}
+	if sessionID == "" || id == "" || stamp == "" {
+		return RuntimeSnapshot{}, ErrInvalidRoute
+	}
+	var snapshot RuntimeSnapshot
+	err := s.store.write(ctx, func(tx *sqlx.Tx) error {
+		route, err := routeIn(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if route.Stamp != stamp {
+			return ErrConflict
+		}
+		if err := validateRuntimeBinding(ctx, tx, sessionID, id, route); err != nil {
+			return err
+		}
+		acquired, err := acquireRuntimeReferenceIn(ctx, tx, sessionID, "", route)
+		if err != nil {
+			return err
+		}
+		snapshot, err = runtimeSnapshotIn(ctx, tx, sessionID, route)
+		snapshot.AcquiredReference = acquired
+		return err
+	})
+	return snapshot, err
+}
+
 // AdmitRuntime is an internal lifecycle capability, reached after task/session
 // authorization. The saved session binding, never caller routing fields, selects
 // credentials. A durable reference protects the route before any remote effects.

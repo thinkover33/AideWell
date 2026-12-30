@@ -3,6 +3,8 @@
 import { useMemo, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { Badge } from "@kandev/ui/badge";
 import { Button } from "@kandev/ui/button";
+import { useAppStore } from "@/components/state-provider";
+import { useSettingsData } from "@/hooks/domains/settings/use-settings-data";
 import { useRepositories } from "@/hooks/domains/workspace/use-repositories";
 import type { AgentProject, AgentProjectWorker } from "@/lib/types/http-agent-projects";
 import { useTranslation } from "react-i18next";
@@ -15,6 +17,7 @@ export type WorkerCreateDraft = {
   tier: "economy" | "frontier";
   autoArchive: boolean;
   repositoryIds: string[];
+  executorProfileId?: string;
 };
 
 export function createWorkerCreateDraft(): WorkerCreateDraft {
@@ -113,6 +116,7 @@ type WorkerCreatePayload = {
   prompt: string;
   tier: "economy" | "frontier";
   repositories?: Array<{ repositoryId: string }>;
+  executorProfileId?: string;
   autoArchive: boolean;
 };
 
@@ -126,6 +130,29 @@ type WorkerCreateFormProps = {
   showSubmitButton?: boolean;
   onCreate: (payload: WorkerCreatePayload) => Promise<boolean>;
 };
+
+function WorkerExecutorSelector({ project, value, onChange }: {
+  project: AgentProject; value: string; onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation();
+  useSettingsData(true);
+  const executors = useAppStore((state) => state.executors.items);
+  const names = new Map(executors.flatMap((executor) => (executor.profiles ?? []).map((profile) =>
+    [profile.id, `${executor.name} / ${profile.name}${executor.type === "ssh" ? " (SSH)" : ""}`] as const
+  )));
+  return (
+    <label className="block space-y-1 text-sm font-medium">
+      {t("projects:workerExecutor")}
+      <select className="h-9 w-full rounded-md border bg-background px-2 font-normal"
+        value={value} onChange={(event) => onChange(event.currentTarget.value)} data-testid="worker-executor-select">
+        <option value="">{t("projects:workerExecutorDefault")}</option>
+        {project.worker_executor_profile_ids?.filter((id) => id !== project.executor_profile_id).map((id) => (
+          <option key={id} value={id}>{names.get(id) ?? id}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 function WorkerCreateFormFields({
   workspaceId,
@@ -178,6 +205,10 @@ function WorkerCreateFormFields({
           }}
         />
       </label>
+      {!!project.worker_executor_profile_ids?.length && (
+        <WorkerExecutorSelector project={project} value={draft.executorProfileId ?? ""}
+          onChange={(executorProfileId) => setDraft((current) => ({ ...current, executorProfileId }))} />
+      )}
       <WorkerCreationOptions
         tier={draft.tier}
         autoArchive={draft.autoArchive}
@@ -214,6 +245,7 @@ export function WorkerCreateForm({
       title: draft.title.trim(),
       prompt: draft.prompt.trim(),
       tier: draft.tier,
+      ...(draft.executorProfileId ? { executorProfileId: draft.executorProfileId } : {}),
       repositories:
         project.source_mode !== "scratch" &&
         project.source_mode !== "folder" &&
@@ -243,6 +275,15 @@ export function WorkerCreateForm({
       )}
     </form>
   );
+}
+
+function WorkerExecutorLabel({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const executors = useAppStore((state) => state.executors.items);
+  const executor = executors.find((item) => item.profiles?.some((profile) => profile.id === id));
+  const profile = executor?.profiles?.find((item) => item.id === id);
+  const label = executor && profile ? `${executor.name} / ${profile.name}${executor.type === "ssh" ? " (SSH)" : ""}` : id;
+  return <p className="text-xs text-muted-foreground" title={id}>{t("projects:workerExecutor")}: {label}</p>;
 }
 
 export type WorkerAction = "accept" | "request_changes" | "cancel_cleanup" | "retry_cleanup";
@@ -438,6 +479,7 @@ export function WorkerReviewCard({
             {t(`projects:workerStatus.${worker.review_state}`)} ·{" "}
             {t("projects:revision", { generation: worker.generation })}
           </p>
+          {worker.executor_profile_id && <WorkerExecutorLabel id={worker.executor_profile_id} />}
         </div>
         <Badge variant="outline">
           {worker.auto_archive ? t("projects:autoArchive") : t("projects:archiveState.retained")}

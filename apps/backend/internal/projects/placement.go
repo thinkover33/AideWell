@@ -26,42 +26,78 @@ func normalizePlacementIDs(ids []string) []string {
 // validateProjectPlacementProfile goes through the authenticated task service,
 // including profile/parent executor ownership. A remote profile is not admitted
 // until the corresponding context/source/runtime implementation is enabled.
-func (s *Service) validateProjectPlacementProfile(ctx context.Context, id string) (string, string, error) {
+// resolvePlacementProfile returns the authorized catalogue identity. The SSH
+// connection ID and route stamp are saved by the verified SSH configuration
+// flow; both are required for an explicitly remote project worker.
+func (s *Service) resolvePlacementProfile(ctx context.Context, id string, allowSSH bool) (*models.ExecutorProfile, *models.Executor, models.ProjectSSHBinding, error) {
+	var binding models.ProjectSSHBinding
 	profile, err := s.tasks.GetExecutorProfile(ctx, id)
 	if err != nil || profile == nil || profile.ID != id {
-		return "", "", fmt.Errorf("%w: executor profile %s", ErrDependenciesMissing, id)
+		return nil, nil, binding, fmt.Errorf("%w: executor profile %s", ErrDependenciesMissing, id)
 	}
 	executor, err := s.tasks.GetExecutor(ctx, profile.ExecutorID)
-	if err != nil || executor == nil || executor.DeletedAt != nil || executor.Status != models.ExecutorStatusActive ||
-		executor.Type != models.ExecutorTypeWorktree {
-		return "", "", ErrExecutorIncompatible
+	if err != nil || executor == nil || executor.DeletedAt != nil || executor.Status != models.ExecutorStatusActive {
+		return nil, nil, binding, ErrExecutorIncompatible
+	}
+	if executor.Type == models.ExecutorTypeWorktree {
+		return profile, executor, binding, nil
+	}
+	if !allowSSH || executor.Type != models.ExecutorTypeSSH {
+		return nil, nil, binding, ErrExecutorIncompatible
+	}
+	binding = models.ProjectSSHBinding{ConnectionID: executor.Config["ssh_connection_id"], RouteStamp: executor.Config["ssh_connection_stamp"]}
+	if binding.ConnectionID == "" || binding.RouteStamp == "" {
+		return nil, nil, binding, fmt.Errorf("%w: SSH profile requires a tested managed connection", ErrExecutorIncompatible)
+	}
+	return profile, executor, binding, nil
+}
+
+func (s *Service) validateProjectPlacementProfile(ctx context.Context, id string) (string, string, error) {
+	profile, executor, _, err := s.resolvePlacementProfile(ctx, id, false)
+	if err != nil {
+		return "", "", err
 	}
 	return executor.ID, profile.ID, nil
 }
 
-func (s *Service) validateWorkerPlacementPolicy(ctx context.Context, ids []string) ([]string, error) {
+func (s *Service) validateWorkerPlacementPolicy(ctx context.Context, sourceMode string, ids []string) ([]string, error) {
 	if len(ids) > maxWorkerExecutorProfiles {
 		return nil, fmt.Errorf("%w: at most %d worker executor profiles", ErrInvalidProject, maxWorkerExecutorProfiles)
 	}
 	normalized := normalizePlacementIDs(ids)
 	for _, id := range normalized {
-		if _, _, err := s.validateProjectPlacementProfile(ctx, id); err != nil {
+		if _, _, _, err := s.resolvePlacementProfile(ctx, id, sourceMode == ProjectSourceScratch); err != nil {
 			return nil, err
 		}
 	}
 	return normalized, nil
 }
 
-func (s *Service) resolveNewWorkerPlacement(ctx context.Context, project *Project, requested string) (string, error) {
+func (s *Service) resolveNewWorkerPlacement(ctx context.Context, project *Project, requested string) (string, models.ProjectSSHBinding, error) {
 	id := strings.TrimSpace(requested)
 	if id == "" {
 		id = project.ExecutorProfileID
 	}
 	if id != project.ExecutorProfileID && !slices.Contains(project.WorkerExecutorProfileIDs, id) {
-		return "", fmt.Errorf("%w: %w: executor profile is not approved for this project", ErrInvalidWorkerRequest, taskservice.ErrAgentProjectTaskForbidden)
+		return "", models.ProjectSSHBinding{}, fmt.Errorf("%w: %w: executor profile is not approved for this project", ErrInvalidWorkerRequest, taskservice.ErrAgentProjectTaskForbidden)
 	}
-	_, profileID, err := s.validateProjectPlacementProfile(ctx, id)
-	return profileID, err
+	profile, _, binding, err := s.resolvePlacementProfile(ctx, id, project.SourceMode == ProjectSourceScratch)
+	if err != nil {
+		return "", models.ProjectSSHBinding{}, err
+	}
+	return profile.ID, binding, nil
+}
+
+func requestSSHBinding(req CreateWorkerRequest) models.ProjectSSHBinding {
+	return models.ProjectSSHBinding{ConnectionID: req.SSHConnectionID, RouteStamp: req.SSHRouteStamp}
+}
+
+func taskSSHBinding(task *models.Task) models.ProjectSSHBinding {
+	if task == nil {
+		return models.ProjectSSHBinding{}
+	}
+	binding, _ := models.ProjectSSHBindingFromMetadata(task.Metadata)
+	return binding
 }
 
 func workerPlacement(task *models.Task) string {

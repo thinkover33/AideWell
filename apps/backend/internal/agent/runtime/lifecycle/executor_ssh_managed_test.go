@@ -224,6 +224,10 @@ func (r launchWireSSHTestResolver) AdmitRuntime(ctx context.Context, sessionID, 
 	return snapshot, err
 }
 
+func (r launchWireSSHTestResolver) AdmitPinnedSavedRuntime(ctx context.Context, sessionID, id, stamp string) (sshconnections.RuntimeSnapshot, error) {
+	return r.AdmitRuntime(ctx, sessionID, id, stamp)
+}
+
 func wireSavedSSHLaunch(executor *SSHExecutor, metadata map[string]interface{}) {
 	port, _ := strconv.Atoi(getMetadataString(metadata, MetadataKeySSHPort))
 	executor.SetManagedConnections(launchWireSSHTestResolver{

@@ -96,8 +96,23 @@ launches use the pinned profile, not a changed project default or a
 caller-supplied executor hint. Removing a profile from the allowlist blocks
 new admissions and queued dispatches without migrating existing workers.
 
-The initial placement admission seam still requires a local Worktree profile.
-SSH profiles must remain rejected until the remote scratch/context boundary
-and real integration tests are added. A legacy local worker without a pin
-uses its retained session identity when available; it cannot silently start
-on a remote execution profile.
+The initial SSH project slice is deliberately limited to independent
+repository-free Scratch Workers on Linux, with a local coordinator. An SSH
+profile is admitted only when explicitly included in the project allowlist
+and configured with a managed connection ID and tested route stamp. Both
+are pinned in the admitted worker task; the runtime checks the matching
+saved session executor and route atomically before remote side effects.
+Workers use a verified task-owned directory and read project notes and
+accepted memory through scoped MCP instead of mounting controller paths.
+Remote artifact preservation is explicitly rejected until an authenticated
+remote artifact reader is available. Existing local folders and Git modes
+cannot select SSH placements in this slice. A legacy local worker without
+a pin uses its retained session identity when available; it cannot silently
+start on a remote execution profile.
+
+The source fixture `agent-project-ssh-scratch.spec.ts` is opt-in: run on Linux
+with OpenSSH, `AIDEWELL_E2E_SSH_HELPER` set to a same-source executable Linux
+agentctl, and `AIDEWELL_E2E_SSH_MOCK_AGENT` set to the test mock CLI. Do not
+treat the UI, cross-build or ordinary SSH tests as proof of project-level
+remote execution; the real controller + remote Worker integration must pass
+before delivering this functionality.

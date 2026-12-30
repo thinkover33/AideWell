@@ -44,6 +44,7 @@ export type ProjectDraft = {
   economyProfileInherited: boolean;
   frontierProfileId: string;
   frontierProfileInherited: boolean;
+  workerExecutorProfileIds?: string[];
 };
 
 export function draftFor(project?: AgentProject): ProjectDraft {
@@ -60,6 +61,7 @@ export function draftFor(project?: AgentProject): ProjectDraft {
     economyProfileInherited: !project,
     frontierProfileId: project?.frontier_profile_id ?? "",
     frontierProfileInherited: !project,
+    workerExecutorProfileIds: project?.worker_executor_profile_ids ?? [],
   };
 }
 
@@ -79,6 +81,14 @@ function projectExecutorData(
     workspaceDefaultExecutorName: workspaceDefaultProfile?.name ?? defaultExecutor?.name ?? "",
     workspaceDefaultExecutorProfileId: workspaceDefaultProfile?.id,
     workspaceDefaultExecutorReady: isReadyProjectExecutor(workspaceDefaultProfile, defaultExecutor),
+    workerExecutorChoices: executors
+      .filter((item) => item.status === "active" &&
+        (item.type === "worktree" ||
+          (item.type === "ssh" && Boolean(item.config?.ssh_connection_id && item.config?.ssh_connection_stamp))))
+      .flatMap((item) => (item.profiles ?? []).map((profile) => ({
+        id: profile.id, type: item.type, label: `${item.name} / ${profile.name}`,
+      })))
+      .filter((choice) => choice.id !== executorProfile?.id),
   };
 }
 
@@ -241,6 +251,7 @@ function ProjectRepositoryAndProfileFields({
               repositoryIds: [],
               remoteRepositories: [],
               primaryRepositoryId: "",
+              workerExecutorProfileIds: [],
             });
           }}
         >
@@ -326,6 +337,37 @@ function ProjectRepositoryAndProfileFields({
   );
 }
 
+function ProjectWorkerPlacementField({
+  draft, choices, disabled, onChange,
+}: {
+  draft: ProjectDraft;
+  choices: Array<{ id: string; label: string; type: string }>;
+  disabled: boolean;
+  onChange: (patch: Partial<ProjectDraft>) => void;
+}) {
+  const { t } = useTranslation();
+  const selected = draft.workerExecutorProfileIds ?? [];
+  const allowed = choices.filter((choice) => choice.type !== "ssh" || draft.sourceMode === "scratch");
+  const unavailable = selected.filter((id) => !allowed.some((choice) => choice.id === id));
+  if (allowed.length === 0 && unavailable.length === 0) return null;
+  const toggle = (id: string) => onChange({
+    workerExecutorProfileIds: selected.includes(id) ? selected.filter((value) => value !== id) : [...selected, id],
+  });
+  return (
+    <fieldset className="space-y-2 rounded-md border px-3 py-2 text-sm">
+      <legend className="font-medium">{t("projects:workerExecutorAllowlist")}</legend>
+      <p className="text-xs text-muted-foreground">{t("projects:workerExecutorAllowlistHelp")}</p>
+      {[...allowed, ...unavailable.map((id) => ({ id, label: id, type: "unavailable" }))].map((choice) => (
+        <label key={choice.id} className="flex min-h-9 items-center gap-2">
+          <input type="checkbox" checked={selected.includes(choice.id)} disabled={disabled}
+            onChange={() => toggle(choice.id)} data-testid={`project-worker-executor-${choice.id}`} />
+          <span>{choice.label}{choice.type === "ssh" ? " (SSH)" : ""}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 function ProjectFormFields({
   workspaceId,
   project,
@@ -407,6 +449,12 @@ function ProjectFormFields({
             applyDefaultExecutor={applyDefaultExecutor}
             disabled={fieldsDisabled}
             onApplyDefaultExecutorChange={onApplyDefaultExecutorChange}
+          />
+          <ProjectWorkerPlacementField
+            draft={draft}
+            choices={formData.workerExecutorChoices ?? []}
+            disabled={fieldsDisabled}
+            onChange={onDraftChange}
           />
         </div>
       </details>

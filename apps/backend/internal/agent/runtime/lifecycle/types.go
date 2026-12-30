@@ -2022,6 +2022,8 @@ type WorkspaceFolderSpec struct {
 // ProjectWorkspaceAccess carries the durable context root and the project
 // task's isolated repository worktrees into runtime workspace admission.
 type ProjectWorkspaceAccess struct {
+	// SSHBinding marks a remote scratch Worker; no controller paths are writable there.
+	SSHBinding *models.ProjectSSHBinding
 	// Scratch is an explicit server-owned mode, never inferred from missing Git data.
 	Scratch bool
 	// ScratchPath is established only after task-root ownership validation.
@@ -2584,3 +2586,10 @@ type PromptResult struct {
 // called in dispatch-only mode and returned after the agent acknowledged the
 // prompt instead of waiting for the turn to complete.
 const PromptStopReasonDispatched = "dispatched"
+
+func projectSSHBinding(access *ProjectWorkspaceAccess) *models.ProjectSSHBinding {
+	if access == nil {
+		return nil
+	}
+	return access.SSHBinding
+}

@@ -101,3 +101,18 @@ it("observes repositories added to the store after a closed form mounts", () => 
   expect(result.current.formData.repositories).toEqual([remoteRepository]);
   expect(result.current.formData.repositoriesLoaded).toBe(true);
 });
+
+it("only offers active, configured SSH profiles as optional worker placements", () => {
+  const { result } = renderClosedProjectFormData(WORKSPACE_ID);
+  const fixture = (id: string, type: "worktree" | "ssh", config: Record<string, string>, status = "active") => ({
+    id, name: id, type, status, config, is_system: false, created_at: FIXTURE_TIMESTAMP, updated_at: FIXTURE_TIMESTAMP,
+    profiles: [{ id: id + "-profile", executor_id: id, name: "Default", prepare_script: "", cleanup_script: "", created_at: FIXTURE_TIMESTAMP, updated_at: FIXTURE_TIMESTAMP }],
+  });
+  act(() => result.current.store.getState().setExecutors([
+    fixture("remote-ready", "ssh", { ssh_connection_id: "conn", ssh_connection_stamp: "stamp" }),
+    fixture("remote-unverified", "ssh", {}),
+    fixture("remote-disabled", "ssh", { ssh_connection_id: "conn2", ssh_connection_stamp: "stamp2" }, "inactive"),
+    fixture("local-worktree", "worktree", {}),
+  ]));
+  expect(result.current.formData.workerExecutorChoices.map((choice) => choice.id)).toEqual(["remote-ready-profile", "local-worktree-profile"]);
+});
