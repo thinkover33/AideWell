@@ -83,7 +83,9 @@ async function withPrivateControllerTunnel<T>(target: SSHServerHandle, controlle
   const dest = new URL(controllerURL);
   if (dest.hostname !== "127.0.0.1" && dest.hostname !== "localhost") throw new Error("controller fixture is not loopback");
   const tunnel = spawn("ssh", [
-    "-N", "-i", target.identityFile, "-p", String(target.port), "-o", "BatchMode=yes",
+    // Ignore host-global/client config only for this disposable fixture. All
+    // security settings and the generated host key remain explicitly pinned.
+    "-F", "/dev/null", "-N", "-i", target.identityFile, "-p", String(target.port), "-o", "BatchMode=yes",
     "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes", "-o", `UserKnownHostsFile=${knownHosts}`,
     "-o", "ExitOnForwardFailure=yes", "-L", `127.0.0.1:${port}:127.0.0.1:${dest.port}`,
     `${target.user}@${target.host}`,
