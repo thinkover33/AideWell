@@ -420,6 +420,10 @@ type Config struct {
 	// accepted only from the authenticated configure request.
 	ProjectMCPDelivery *types.ProjectMCPDelivery
 
+	// ProjectRoleInstructions are derived from the authenticated task MCP surface.
+	// Never populate this field from task text, memory or session RPCs.
+	ProjectRoleInstructions string
+
 	// AgentID is the agent identifier from the registry (e.g., "auggie", "amp", "claude-code").
 	// Used for logging and debug capture. Adapters should use this instead of hardcoded names.
 	AgentID string
@@ -514,6 +518,7 @@ func (c *Config) ToSharedConfig() *shared.Config {
 		PermissionTimeout:          c.PermissionTimeout,
 		McpServers:                 mcpServers,
 		ProjectMCPDelivery:         c.ProjectMCPDelivery.Clone(),
+		ProjectRoleInstructions:    c.ProjectRoleInstructions,
 		AgentID:                    c.AgentID,
 		UsageAccountID:             c.UsageAccountID,
 		UsageCounterEpoch:          c.UsageCounterEpoch,

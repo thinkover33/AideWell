@@ -242,6 +242,7 @@ func (a *Adapter) newSession(ctx context.Context, mcpServers []types.McpServer, 
 		Cwd:                   a.cfg.WorkDir,
 		McpServers:            toACPMcpServers(filteredServers),
 		AdditionalDirectories: directories,
+		SystemPrompt:          a.projectRoleSystemPrompt(capabilities),
 		Meta:                  a.promptSuggestionSessionMeta(),
 	})
 	if err == nil {
@@ -637,6 +638,7 @@ func (a *Adapter) LoadSessionWithAdditionalDirectories(ctx context.Context, sess
 		Cwd:                   a.cfg.WorkDir,
 		McpServers:            toACPMcpServers(filteredServers),
 		AdditionalDirectories: directories,
+		SystemPrompt:          a.projectRoleSystemPrompt(capabilities),
 		Meta:                  a.promptSuggestionSessionMeta(),
 	})
 
@@ -669,7 +671,8 @@ func (a *Adapter) ResumeSession(ctx context.Context, sessionID string, mcpServer
 		return fmt.Errorf("session was replaced during resume")
 	}
 	conn := a.acpConn
-	supportsResume := a.capabilities.SessionCapabilities.Resume != nil
+	capabilities := a.capabilities
+	supportsResume := capabilities.SessionCapabilities.Resume != nil
 	a.clearCopilotInterruptionLocked()
 	a.mu.Unlock()
 	if conn == nil {
@@ -698,8 +701,9 @@ func (a *Adapter) ResumeSession(ctx context.Context, sessionID string, mcpServer
 	previousBuiltinServers := a.replaceSessionBuiltinMCPServers(sessionID, filteredServers)
 	_, err := conn.ResumeSession(ctx, acp.ResumeSessionRequest{
 		SessionId: acp.SessionId(sessionID), Cwd: a.cfg.WorkDir,
-		McpServers: toACPMcpServers(filteredServers),
-		Meta:       a.promptSuggestionSessionMeta(),
+		McpServers:   toACPMcpServers(filteredServers),
+		SystemPrompt: a.projectRoleSystemPrompt(capabilities),
+		Meta:         a.promptSuggestionSessionMeta(),
 	})
 	if err != nil {
 		if ProjectSessionOperationFailure(err, nil) == nil {

@@ -31,6 +31,7 @@ func (a *Adapter) restoreSessionState(
 		Cwd:                   req.Cwd,
 		McpServers:            req.McpServers,
 		AdditionalDirectories: req.AdditionalDirectories,
+		SystemPrompt:          req.SystemPrompt,
 		Meta:                  req.Meta,
 	})
 	if err != nil {

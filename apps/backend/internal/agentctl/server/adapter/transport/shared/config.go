@@ -37,6 +37,10 @@ type Config struct {
 	// request payloads cannot replace it.
 	ProjectMCPDelivery *types.ProjectMCPDelivery
 
+	// ProjectRoleInstructions are derived from the authenticated task MCP surface.
+	// Never populate this field from task text, memory or session RPCs.
+	ProjectRoleInstructions string
+
 	// AgentID is the agent identifier from the registry (e.g., "auggie", "amp", "claude-code").
 	// Used for logging and debug capture. Adapters should use this instead of hardcoded names.
 	AgentID string

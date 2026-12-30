@@ -68,6 +68,42 @@ async function loopbackSSH(root: string, mock: string) {
   return { target, home, close: async () => { server.kill(); await exit; } };
 }
 
+// A client can reach the same Linux controller over a private SSH local
+// forward. Pin the generated fixture host key, never disable host checking.
+async function withPrivateControllerTunnel<T>(target: SSHServerHandle, controllerURL: string, run: (url: string) => Promise<T>): Promise<T> {
+  const knownHosts = path.join(target.workDir, "known-hosts");
+  const hostKey = (await fs.readFile(path.join(target.workDir, "host-key.pub"), "utf8")).trim().split(" ").slice(0, 2).join(" ");
+  await fs.writeFile(knownHosts, `[${target.host}]:${target.port} ${hostKey}\n`, { mode: 0o600 });
+  const listener = createServer();
+  await new Promise<void>((resolve) => listener.listen(0, "127.0.0.1", resolve));
+  const address = listener.address();
+  if (!address || typeof address === "string") throw new Error("missing local tunnel port");
+  const port = address.port;
+  await new Promise<void>((resolve, reject) => listener.close(err => err ? reject(err) : resolve()));
+  const dest = new URL(controllerURL);
+  if (dest.hostname !== "127.0.0.1" && dest.hostname !== "localhost") throw new Error("controller fixture is not loopback");
+  const tunnel = spawn("ssh", [
+    "-N", "-i", target.identityFile, "-p", String(target.port), "-o", "BatchMode=yes",
+    "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes", "-o", `UserKnownHostsFile=${knownHosts}`,
+    "-o", "ExitOnForwardFailure=yes", "-L", `127.0.0.1:${port}:127.0.0.1:${dest.port}`,
+    `${target.user}@${target.host}`,
+  ], { stdio: ["ignore", "ignore", "pipe"] });
+  let stderr = "";
+  tunnel.stderr.on("data", data => { stderr += data.toString(); });
+  const closed = new Promise<void>((resolve) => tunnel.once("close", () => resolve()));
+  const url = `http://127.0.0.1:${port}`;
+  try {
+    await expect.poll(async () => {
+      if (tunnel.exitCode !== null) throw new Error(`SSH forward exited: ${stderr}`);
+      return fetch(`${url}/health`).then(r => r.ok).catch(() => false);
+    }, { timeout: 10_000 }).toBe(true);
+    return await run(url);
+  } finally {
+    tunnel.kill();
+    await closed;
+  }
+}
+
 for (const [sourceMode, remoteCoordinator] of [["scratch",false],["remote_folder",false],["scratch",true],["remote_folder",true]] as const) {
  test(`${remoteCoordinator ? "SSH" : "local"} project coordinator dispatches a pinned SSH ${sourceMode} worker that reads project memory and reports`, async ({
   testPage, apiClient, backend, seedData,
@@ -92,7 +128,11 @@ for (const [sourceMode, remoteCoordinator] of [["scratch",false],["remote_folder
     if (sourceMode === "remote_folder") {
       await fs.mkdir(sourcePath); await fs.writeFile(path.join(sourcePath,"original.txt"),"original research");
     }
-    const remote = await apiClient.createExecutorProfile(executor.id, { name: "SSH Worker", config: {}, env_vars: [],
+    const nativeRoleTrace = path.join(ssh.home, "native-role.jsonl");
+    const remote = await apiClient.createExecutorProfile(executor.id, { name: "SSH Worker", config: {}, env_vars: [
+      { key: "E2E_MOCK_AGENT_NATIVE_ROLE_PROMPT", value: "true" },
+      { key: "E2E_MOCK_AGENT_ACP_TRACE_FILE", value: nativeRoleTrace },
+    ],
       ...(sourceMode === "remote_folder" ? {prepare_script:"cd {{workspace.path}}; if [ -L source ]; then printf linked > source/worker-result.txt; fi"} : {}), });
     let project: AgentProject;
     if (sourceMode === "remote_folder" || remoteCoordinator) {
@@ -136,6 +176,20 @@ for (const [sourceMode, remoteCoordinator] of [["scratch",false],["remote_folder
     expect(project.executor_profile_id).not.toBe(remote.id);
     expect(project.worker_executor_profile_ids).toEqual([remote.id]);
     await waitForLatestSessionDone(apiClient, project.main_task_id, 1, "coordinator starts", 90_000);
+    const expectNativeRole = async (cwd: string, role: string) => {
+      await expect.poll(async () => {
+        const trace = await fs.readFile(nativeRoleTrace, "utf8").catch(() => "");
+        return trace.split("\n").filter(Boolean).map(line => JSON.parse(line)).some(row =>
+          row.event === "session_new" && row.cwd === cwd && row.native_role === role && row.system_prompt_mode === "append");
+      }, { timeout: 15_000 }).toBe(true);
+    };
+    if (remoteCoordinator && sourceMode === "scratch") {
+      await withPrivateControllerTunnel(ssh.target, backend.baseUrl, async (url) => {
+        const response = await fetch(`${url}/api/v1/workspaces/${seedData.workspaceId}/agent-projects`);
+        expect(response.ok).toBe(true);
+        expect(await response.text()).toContain(project.id);
+      });
+    }
     if(remoteCoordinator) {
       expect(project.coordinator_placement?.executor_profile_id).toBe(remote.id);
       const env=await apiClient.getTaskEnvironment(project.main_task_id);expect(env?.executor_type).toBe("ssh");
@@ -143,6 +197,7 @@ for (const [sourceMode, remoteCoordinator] of [["scratch",false],["remote_folder
       const coordinatorCwd=row?.remote_task_dir; expect(coordinatorCwd).toBe(path.join(ssh.home,".kandev","tasks",`aidewell-project-${project.main_task_id}`));
       await expect(fs.stat(path.join(coordinatorCwd!,"context"))).rejects.toThrow();
       await expect(fs.stat(path.join(coordinatorCwd!,"source"))).rejects.toThrow();
+      await expectNativeRole(coordinatorCwd!, "coordinator");
     }
     const memory = { key: "fixture", expected_revision: 0, kind: "decision", title: "Fixture", content: "远端记忆 sentinel" };
     const memoryPath=`/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${project.id}/memory`;
@@ -189,6 +244,7 @@ for (const [sourceMode, remoteCoordinator] of [["scratch",false],["remote_folder
     expect(cwd).toBe(path.join(ssh.home, ".kandev", "tasks", `aidewell-project-${worker.worker_task_id}`));
     expect(await fs.readFile(path.join(cwd!, ".aidewell-project-owner"), "utf8")).toContain(worker.worker_task_id);
     await expect(fs.stat(path.join(cwd!, "context"))).rejects.toThrow();
+    await expectNativeRole(cwd!, "worker");
     if(sourceMode === "remote_folder") {
       expect(await fs.readlink(path.join(cwd!,"source"))).toBe(sourcePath);
       expect(await fs.readFile(path.join(sourcePath,"worker-result.txt"),"utf8")).toBe("linked");
@@ -196,6 +252,13 @@ for (const [sourceMode, remoteCoordinator] of [["scratch",false],["remote_folder
     const sessions = (await apiClient.listTaskSessions(worker.worker_task_id)).sessions;
     await expect.poll(async () => JSON.stringify(await apiClient.listSessionMessages(sessions[0]!.id)), { timeout: 30_000 }).toContain("远端记忆 sentinel");
     if(remoteCoordinator) await expect.poll(async()=>JSON.stringify(await apiClient.listSessionMessages(sessions[0]!.id)),{timeout:30_000}).toContain("远端管家 notes sentinel");
+    if (remoteCoordinator && sourceMode === "scratch") {
+      await withPrivateControllerTunnel(ssh.target, backend.baseUrl, async (url) => {
+        const response = await fetch(`${url}${memoryPath}?key=fixture`);
+        expect(response.ok).toBe(true);
+        expect((await response.json()).records[0].content).toBe(memory.content);
+      });
+    }
     await backend.restart();
     const resumed = (await readLifecycleProject(apiClient, seedData.workspaceId, project.id)).workers.find((w) => w.worker_task_id === worker.worker_task_id)!;
     expect(resumed.executor_profile_id).toBe(remote.id);

@@ -53,7 +53,7 @@ npx 安装另一份 Codex。要求 Node.js 24 和 Codex CLI 已在 PATH；
 应用并使用原启动脚本，报告 `where.exe codex` 与 `codex --version`。
 不要手动删除用户数据目录。未验证原生 Windows 实际模型会话。
 
-## 普通任务的 SSH 执行器
+## SSH 远端执行与项目
 
 包含 `bin/agentctl-linux-amd64` 和 `bin/agentctl-linux-arm64` 的试用包可使用
 同版本的 Linux SSH 会话控制服务，无需另行下载上游 Kandev helper。
@@ -61,8 +61,46 @@ npx 安装另一份 Codex。要求 Node.js 24 和 Codex CLI 已在 PATH；
 配置 SSH 密钥并测试，再创建 SSH executor profile。远端需要 SSH/SFTP、
 TCP 转发、可写 home、Git 和所选 Agent CLI（若需要，应先在远端登录）。
 普通 Git 任务在选择的目标机器上启动 Agent，文件和终端也在远端。
-先使用可丢弃测试仓库；Agent Project 的跨主机路由及关联已有远端目录
-仍是下一阶段开发内容，不能把普通 SSH 任务演示当作该功能已完成。
+先使用可丢弃测试仓库或非敏感测试文件夹。创建 Agent Project 时：
+- Scratch：选择本地或已测试的 SSH executor 作为管家，可以独立配置
+  Worker 的默认和允许执行位置；管家负责分派任务、管理知识及评审。
+- Existing remote folder (SSH)：选择已测试的 SSH executor 和远端已有的
+  Linux 绝对目录路径。Worker 任务中的 `./source` 是原目录的实时链接；
+  修改会直接作用于原文件。管家可以在本地或另一个 SSH executor，
+  不会自动挂载这份远端源目录，需派 Worker 处理源文件。
+- 创建项目后，管家与源目录所绑定的执行位置不可静默改动。远端路径缺失、
+  被替换或绑定变更时拒绝继续，而不是转为本地路径。删除项目保留原目录。
+  Remote Git source 和远端 Worker 文件的自动保存/下载尚未支持。
+
+SSH 管家、Worker 都可以通过项目工具获取相关知识，管家能够维护
+项目笔记和结构化长期记忆。在支持 ACP systemPrompt append 的 Agent
+（例如兼容版本 Codex ACP）上，角色指令由框架追加到原生系统指令，
+不替换 Agent 既有系统提示；其他 Agent 继续采用项目会话启动指导。
+项目作用域的 MCP 权限仍由服务端验证，提示词不是权限隔离。
+
+### 可选：Linux 常开控制端
+
+如果希望 Windows 休眠后仍由管家协调工作，可把 Linux x64 试用包
+放在有权限的 Linux 主机上，以普通用户在长期运行的 tmux 会话内启动：
+
+```bash
+tmux new -s aidewell
+./Start-AideWell.sh --headless --port 3000
+# Ctrl+B 再按 D：退出 tmux 界面但保留控制端
+```
+
+Windows PowerShell 中运行（替换用户名、主机名；首次连接核验主机指纹）：
+
+```powershell
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:3001:127.0.0.1:3000 user@linux-host
+```
+
+浏览器打开 http://127.0.0.1:3001，即访问 Linux 控制端；不要额外启动
+Windows 本地控制端，也不要对公网开放应用端口。Windows 断开 SSH 隧道
+不终止 Linux 控制端；重新连接后仍是同一个数据库和项目。已有任务可
+继续运行，管家能继续与 Worker 协作，但依赖队列目前仍需要明确派发，
+并非已实现自动调度。Linux 主机需保持在线，远端 Agent 的登录和执行环境
+仍由目标主机负责。Linux 与 Windows 本地数据库分别保存，不会自动同步。
 
 ## 2. 第一轮测试建议
 
@@ -79,7 +117,7 @@ TCP 转发、可写 home、Git 和所选 Agent CLI（若需要，应先在远端
   > 汇总，用验收的报告作为依赖。记录经过确认的项目目标与技术决策。
 
 - 在 **Workers** 查看独立任务；在 **Reports** 验收或要求修改。
-  若需要保留 Worker 自有的相对路径文件，验收时勾选保留选项（单文件
+  若需要保留本地 Worker 自有的相对路径文件，验收时勾选保留选项（单文件
   5 MiB、每报告总计 20 MiB、最多 20 个文件；外部引用不复制）。
 - **Launches** 可查看管家排队的依赖任务，也可手动选前置 Worker、加入队列、
   明确派发或取消。派发时重新核验当前已验收报告与必须保留的文件；
@@ -97,12 +135,12 @@ TCP 转发、可写 home、Git 和所选 Agent CLI（若需要，应先在远端
 - 本地 Agent 通常拥有其系统账户的文件访问权限。项目的任务目录和逻辑
   作用域不是操作系统沙箱。不要让未知 Agent 访问敏感目录或启用高风险
   自动审批。第三方模型服务仍可能接收你的提示词及其工具读取的内容。
-- 普通文件夹功能只面向本地文件系统。Windows NTFS junction 的实际标准用户
+- 本地文件夹模式使用本地文件系统；远端已有文件夹采用独立 SSH 项目模式。Windows NTFS junction 的实际标准用户
   行为、UNC/网络共享、原生启动、真实模型 CLI 行为，需要在 Windows 环境
   另行验证；不要假定所有 Agent 或 executor 已通过测试。
 - 当前依赖任务需要 Coordinator 或操作员显式派发；尚未实现自动调度。
   未知启动只允许查找已有任务，不会盲目重跑。大文件版本库、完整项目导出/
-  恢复、多管家协作、远程执行及独立桌面安装器还处于后续开发阶段。
+  恢复、多管家协作、远端 Git 与不可变远端产物保存、独立桌面安装器仍在后续计划中。
 
 若遇到问题，反馈：`BUILD-INFO.txt` 的版本/commit、Windows 版本、
 所用 Agent CLI/profile、复现步骤、相关脱敏错误日志及截图。不要发送

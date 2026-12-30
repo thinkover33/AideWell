@@ -115,3 +115,33 @@ func stringValue(value *string) string {
 	}
 	return strings.TrimSpace(*value)
 }
+
+// Opt-in proof of the actual native system prompt received by the mock peer.
+// Record the role and mode, not the text, and never infer role from kickoff.
+func mockNativeRoleCapability() *acp.SessionSystemPromptCapabilities {
+	if os.Getenv("E2E_MOCK_AGENT_NATIVE_ROLE_PROMPT") == "true" {
+		return &acp.SessionSystemPromptCapabilities{}
+	}
+	return nil
+}
+
+func mockNativeRoleTrace(prompt *acp.SystemPrompt, cwd string) map[string]string {
+	if mockNativeRoleCapability() == nil {
+		return nil
+	}
+	fields := map[string]string{"cwd": cwd, "native_role": "missing"}
+	if prompt == nil {
+		return fields
+	}
+	fields["system_prompt_mode"] = string(prompt.Mode)
+	text := extractPromptText(prompt.Content)
+	switch {
+	case strings.HasPrefix(text, "You are the AideWell project Coordinator"):
+		fields["native_role"] = "coordinator"
+	case strings.HasPrefix(text, "You are an AideWell project Worker"):
+		fields["native_role"] = "worker"
+	default:
+		fields["native_role"] = "unknown"
+	}
+	return fields
+}

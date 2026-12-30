@@ -47,6 +47,7 @@ import (
 	"github.com/kandev/kandev/internal/gitconfigenv"
 	"github.com/kandev/kandev/internal/githubauth"
 	mcpprofile "github.com/kandev/kandev/internal/mcp/profile"
+	"github.com/kandev/kandev/internal/sysprompt"
 	systemmetrics "github.com/kandev/kandev/internal/system/metrics"
 	tools "github.com/kandev/kandev/internal/tools/installer"
 	"github.com/kandev/kandev/pkg/agent"
@@ -2928,6 +2929,7 @@ func (m *Manager) buildAdapterConfig() error {
 		PermissionTimeout:          m.cfg.PermissionTimeout,
 		McpServers:                 mcpServers,
 		ProjectMCPDelivery:         projectDelivery.Clone(),
+		ProjectRoleInstructions:    sysprompt.AgentProjectNativeRoleInstructions(m.cfg.McpProfile),
 		AgentID:                    m.cfg.AgentType, // From registry (e.g., "auggie", "amp", "claude-code")
 		AssumeMcpSse:               m.cfg.AssumeMcpSse,
 		AssumeMcpHttp:              m.cfg.AssumeMcpHttp,

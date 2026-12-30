@@ -199,6 +199,7 @@ func (a *mockAgent) Initialize(ctx context.Context, req acp.InitializeRequest) (
 			McpCapabilities: acp.McpCapabilities{Sse: true},
 			SessionCapabilities: acp.SessionCapabilities{
 				AdditionalDirectories: &acp.SessionAdditionalDirectoriesCapabilities{},
+				SystemPrompt:          mockNativeRoleCapability(),
 				Close:                 &acp.SessionCloseCapabilities{},
 			},
 			Meta: meta,
@@ -242,7 +243,7 @@ func (a *mockAgent) NewSession(ctx context.Context, req acp.NewSessionRequest) (
 	a.mu.Lock()
 	a.nextSessionID++
 	sid := acp.SessionId(fmt.Sprintf("mock-session-%d-%d", os.Getpid(), a.nextSessionID))
-	traceACP("session_new", string(sid), nil)
+	traceACP("session_new", string(sid), mockNativeRoleTrace(req.SystemPrompt, req.Cwd))
 	a.sessions[sid] = true
 	if a.sessionModes == nil {
 		a.sessionModes = make(map[acp.SessionId]acp.SessionModeId)
@@ -452,7 +453,7 @@ func ptr(s string) *string {
 // When --fail-on-resume is set, exit before completing the load — LoadSession
 // is only reached on resume, so no resumed-guard is needed here (unlike TUI).
 func (a *mockAgent) LoadSession(ctx context.Context, req acp.LoadSessionRequest) (acp.LoadSessionResponse, error) {
-	traceACP("session_load", string(req.SessionId), nil)
+	traceACP("session_load", string(req.SessionId), mockNativeRoleTrace(req.SystemPrompt, req.Cwd))
 	traceACP("resume", string(req.SessionId), nil)
 	if err := mockContinuationRestoreFailure(req.SessionId); err != nil {
 		return acp.LoadSessionResponse{}, err

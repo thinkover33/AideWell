@@ -6,13 +6,30 @@ remain Kandev for compatibility; user-facing product copy is AideWell. The bundl
 and same-source static Linux x64 and ARM64 agentctl helpers for SSH execution.
 Third-party agent CLIs and model access are not included. Configure SSH access,
 verify the host key and install/authenticate the selected agent on the destination.
-SSH executors for ordinary tasks use the included helper; Agent Projects still
-require the local Worktree executor until project-level SSH routing is implemented.
+SSH executors use the included helper. Scratch and existing remote-folder Agent
+Projects can independently place their Coordinator and Workers on approved Linux
+SSH executors. Remote Git sources and remote artifact byte preservation are not
+yet supported.
 
 On Windows x64, unzip to a directory you own and run `Start-AideWell.cmd`.
 On Linux x64, run `./Start-AideWell.sh`. The launcher prints the local URL and
 opens the browser unless `--headless` is passed. Keep the process running while
 using the app, and shut it down with Ctrl+C.
+
+For an optional always-on Linux controller, run the Linux x64 bundle's
+launcher with `--headless --port 3000` inside a persistent terminal session
+(e.g. tmux). From Windows PowerShell, use a private SSH local forward:
+
+```powershell
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:3001:127.0.0.1:3000 user@linux-host
+```
+
+Open http://127.0.0.1:3001 in the Windows browser. Verify the SSH host key;
+keep the tunnel private and do not expose the controller publicly. Close the
+tunnel when finished: the Linux controller continues to run independently of
+the Windows client. Reconnect the same tunnel to see the same project data.
+Controller availability does not imply automatic scheduling of queued work.
+Linux controller state is separate from a Windows-local database.
 
 Both wrappers bind only to loopback (`127.0.0.1`) and use a separate AideWell data
 location; they do not change an existing Kandev database. Windows data is stored
