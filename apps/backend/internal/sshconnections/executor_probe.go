@@ -33,6 +33,29 @@ func (s *Service) OpenExecutor(ctx context.Context, executorID string) (*ssh.Cli
 	})
 }
 
+// OpenPinnedProjectExecutor acquires a short-lived verified route reference for
+// an authorized project source probe. The calling project service must resolve
+// the executor from its authenticated catalogue and pin the route before this
+// call. A changed saved binding is rejected transactionally before dialing.
+func (s *Service) OpenPinnedProjectExecutor(ctx context.Context, executorID, connectionID, stamp string) (*ssh.Client, *sshtransport.SSHTarget, func(), error) {
+	if !s.enabled {
+		return nil, nil, func() {}, ErrDisabled
+	}
+	if executorID == "" || connectionID == "" || stamp == "" {
+		return nil, nil, func() {}, ErrInvalidRoute
+	}
+	return s.openProbe(ctx, s.dialProtectedRoute, func(tx *sqlx.Tx) (Route, error) {
+		config, kind, err := executorConfigIn(ctx, tx, executorID)
+		if err != nil {
+			return Route{}, err
+		}
+		if config[ConnectionConfigKey] != connectionID || config["ssh_connection_stamp"] != stamp {
+			return Route{}, ErrConflict
+		}
+		return readyExecutorRouteIn(ctx, tx, executorID, kind, config)
+	})
+}
+
 func (s *Service) openProbe(ctx context.Context, dial func(context.Context, Route) (*ssh.Client, error), resolve func(*sqlx.Tx) (Route, error)) (*ssh.Client, *sshtransport.SSHTarget, func(), error) {
 	empty := func() {}
 	owner := uuid.NewString()

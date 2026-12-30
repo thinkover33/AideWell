@@ -52,7 +52,17 @@ func TestExecutorConnectionHoldsRouteUntilCleanup(t *testing.T) {
 	if err = s.store.write(ctx, func(tx *sqlx.Tx) error { return s.BindExecutorIn(ctx, tx, "executor", "ssh", config) }); err != nil {
 		t.Fatal(err)
 	}
-	client, target, cleanup, err := s.OpenExecutor(ctx, "executor")
+	beforePinned := host.keyCalls.Load()
+	for _, pair := range [][2]string{{route.Destination.ID, "stale"}, {"other-connection", route.Stamp}} {
+		if _, _, cleanup, err := s.OpenPinnedProjectExecutor(ctx, "executor", pair[0], pair[1]); !errors.Is(err, ErrConflict) {
+			cleanup()
+			t.Fatalf("incorrect project source route accepted: %v", err)
+		}
+	}
+	if host.keyCalls.Load() != beforePinned {
+		t.Fatal("incorrect project route attempted authentication")
+	}
+	client, target, cleanup, err := s.OpenPinnedProjectExecutor(ctx, "executor", route.Destination.ID, route.Stamp)
 	if err != nil {
 		t.Fatal(err)
 	}
