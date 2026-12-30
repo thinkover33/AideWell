@@ -177,5 +177,9 @@
     "open_question": "Open question",
     "lesson": "Lesson",
     "withdrawn": "Withdrawn"
-  }
+  },
+  "preserveLocalArtifacts": "Preserve reported worker-owned local files on acceptance (up to 5 MiB each, 20 MiB total; external references are not copied).",
+  "preservedArtifacts": "Preserved files",
+  "downloadPreservedArtifact": "Download preserved file",
+  "artifactDownloadFailed": "Could not download the preserved file."
 }

@@ -78,6 +78,14 @@ CREATE TABLE project_worker_handoffs (
 	accepted_at BIGINT NOT NULL, archive_state TEXT NOT NULL DEFAULT 'pending',
 	UNIQUE (worker_task_id, generation)
 );
+CREATE TABLE IF NOT EXISTS project_preserved_artifacts (
+			id TEXT PRIMARY KEY, project_id TEXT NOT NULL, report_id TEXT NOT NULL,
+			name TEXT NOT NULL, source_path TEXT NOT NULL, size_bytes BIGINT NOT NULL,
+			sha256 TEXT NOT NULL, content BYTEA NOT NULL,
+			UNIQUE (report_id, source_path),
+			FOREIGN KEY (project_id) REFERENCES agent_projects(id) ON DELETE CASCADE,
+			FOREIGN KEY (report_id) REFERENCES project_worker_handoffs(report_id) ON DELETE CASCADE
+		);
 CREATE TABLE IF NOT EXISTS project_memory_revisions (
 			project_id TEXT NOT NULL, memory_key TEXT NOT NULL, revision BIGINT NOT NULL,
 			kind TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL,

@@ -23,6 +23,7 @@ func RegisterRoutes(router *gin.Engine, service *Service) {
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/workers", h.createWorkerByOperator)
 	router.GET("/api/v1/workspaces/:id/agent-projects/:projectID/history", h.history)
 	router.GET("/api/v1/workspaces/:id/agent-projects/:projectID/memory", h.searchMemory)
+	router.GET("/api/v1/workspaces/:id/agent-projects/:projectID/artifacts/:artifactID", h.downloadArtifact)
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/memory", h.writeMemory)
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/workers/:workerID/accept", h.acceptWorker)
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/workers/:workerID/request-changes", h.requestWorkerChanges)
@@ -169,7 +170,7 @@ func (h *Handler) writeError(c *gin.Context, err error) {
 		status = http.StatusNotFound
 	case errors.Is(err, ErrNotFound), errors.Is(err, ErrCoordinatorRequired), errors.Is(err, ErrWorkerNotFound), errors.Is(err, ErrContextNotFound):
 		status = http.StatusNotFound
-	case errors.Is(err, ErrInvalidProject), errors.Is(err, ErrInvalidWorkerRequest), errors.Is(err, ErrInvalidContextPath):
+	case errors.Is(err, ErrInvalidProject), errors.Is(err, ErrInvalidWorkerRequest), errors.Is(err, ErrInvalidContextPath), errors.Is(err, ErrArtifactPreservation):
 		status = http.StatusUnprocessableEntity
 	case errors.Is(err, ErrRevisionConflict), errors.Is(err, ErrCoordinatorConflict), errors.Is(err, ErrRepositoryInUse), errors.Is(err, ErrProjectRunning), errors.Is(err, taskservice.ErrAgentProjectCoordinatorActionRequired),
 		errors.Is(err, ErrContextConflict), errors.Is(err, ErrStaleWorkerState), errors.Is(err, ErrActionConflict), errors.Is(err, ErrReportConflict), errors.Is(err, ErrReviewIneligible), errors.Is(err, ErrCleanupBlocked), errors.Is(err, ErrCoordinatorBusy):

@@ -85,6 +85,15 @@ func (s *Server) registerProjectReviewTool(name, description string) {
 		mcp.WithString("request_id", mcp.Required(), mcp.Description("Idempotent action request ID.")),
 		mcp.WithSchemaAdditionalProperties(false),
 	)
+	if name == "accept_agent_project_worker_kandev" {
+		tool = mcp.NewTool(name, mcp.WithDescription(description),
+			mcp.WithString("worker_task_id", mcp.Required()),
+			mcp.WithString("report_id", mcp.Required()),
+			mcp.WithNumber("generation", mcp.Required()),
+			mcp.WithString("request_id", mcp.Required()),
+			mcp.WithBoolean("preserve_local_artifacts", mcp.Description("Atomically preserve reported relative worker-owned files (max 5 MiB each, 20 MiB per report) when accepting. External references are not copied. Missing or unsafe files block acceptance.")),
+			mcp.WithSchemaAdditionalProperties(false))
+	}
 	if name == reviseProjectWorkerTool {
 		tool = mcp.NewTool(name,
 			mcp.WithDescription(description),
@@ -259,6 +268,9 @@ func (s *Server) projectReviewActionHandler(toolName string) server.ToolHandlerF
 	}[toolName]
 	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		allowed := []string{"worker_task_id", "report_id", "generation", "request_id"}
+		if toolName == "accept_agent_project_worker_kandev" {
+			allowed = append(allowed, "preserve_local_artifacts")
+		}
 		if toolName == reviseProjectWorkerTool {
 			allowed = append(allowed, "message")
 		}
@@ -284,6 +296,15 @@ func (s *Server) projectReviewActionHandler(toolName string) server.ToolHandlerF
 		payload := map[string]interface{}{
 			"worker_task_id": workerID, "report_id": reportID,
 			"generation": generation, "request_id": requestID,
+		}
+		if toolName == "accept_agent_project_worker_kandev" {
+			if v, ok := req.GetArguments()["preserve_local_artifacts"]; ok {
+				b, valid := v.(bool)
+				if !valid {
+					return mcp.NewToolResultError("preserve_local_artifacts must be boolean"), nil
+				}
+				payload["preserve_local_artifacts"] = b
+			}
 		}
 		if toolName == reviseProjectWorkerTool {
 			message, err := req.RequireString("message")

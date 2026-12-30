@@ -83,7 +83,12 @@ function useLifecycleActions(workspaceId: string, project: AgentProject) {
   const mutations = useAgentProjectMutations();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const runWorkerAction: WorkerActionHandler = async (worker, action, message) => {
+  const runWorkerAction: WorkerActionHandler = async (
+    worker,
+    action,
+    message,
+    preserveLocalArtifacts,
+  ) => {
     if (!worker.latest_report_id) return false;
     setBusy(true);
     setError(null);
@@ -94,7 +99,10 @@ function useLifecycleActions(workspaceId: string, project: AgentProject) {
     };
     try {
       if (action === "accept")
-        await mutations.acceptWorker(workspaceId, project.id, worker.worker_task_id, payload);
+        await mutations.acceptWorker(workspaceId, project.id, worker.worker_task_id, {
+          ...payload,
+          preserveLocalArtifacts,
+        });
       else if (action === "request_changes")
         await mutations.requestWorkerChanges(workspaceId, project.id, worker.worker_task_id, {
           ...payload,

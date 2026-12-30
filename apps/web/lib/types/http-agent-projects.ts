@@ -49,7 +49,17 @@ export type AgentProjectWorker = AgentProjectTaskSummary & {
   }>;
 };
 
+export type AgentProjectPreservedArtifact = {
+  id: string;
+  report_id: string;
+  name: string;
+  source_path: string;
+  size: number;
+  sha256: string;
+};
+
 export type AgentProjectHistoryItem = {
+  preserved_artifacts?: AgentProjectPreservedArtifact[];
   worker_task_id: string;
   generation: number;
   report_id: string;

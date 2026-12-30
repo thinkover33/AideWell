@@ -173,6 +173,11 @@ func projectFixtureWithProfileWorkspace(t *testing.T, enabled bool, profileWorks
 			accepted_at BIGINT NOT NULL, archive_state TEXT NOT NULL DEFAULT 'pending',
 			UNIQUE (worker_task_id, generation)
 		);
+		CREATE TABLE project_preserved_artifacts (
+			id TEXT PRIMARY KEY, project_id TEXT NOT NULL, report_id TEXT NOT NULL,
+			name TEXT NOT NULL, source_path TEXT NOT NULL, size_bytes BIGINT NOT NULL,
+			sha256 TEXT NOT NULL, content BYTEA NOT NULL, UNIQUE(report_id,source_path)
+		);
 	`)
 	if err != nil {
 		t.Fatalf("create schema: %v", err)

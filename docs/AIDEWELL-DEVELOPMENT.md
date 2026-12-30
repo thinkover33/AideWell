@@ -305,3 +305,28 @@ actual backend, searches a short Chinese term in the Memory tab and reveals
 the older revision only through history. Accepted report evidence survives
 and remains separately queryable. No live provider, Windows native execution,
 portable export, or owned artifact content preservation is claimed.
+
+### Bounded preserved report artifacts
+
+The explicit accept option stores small, worker-owned files as atomic
+SQLite snapshots with the report; see [artifact limits and ownership](AIDEWELL-PROJECT-ARTIFACTS.md).
+Unit tests accept two report revisions containing the same Unicode filename
+with different bytes, remove the synthetic worker root, reconstruct the
+service, and download both independently. They also verify cross-project
+and workspace denial, hash/size corruption detection, rejection of missing
+files without partial acceptance, traversal, source/context, link and
+size restrictions. The full project package passed (5.514s); selected MCP
+server/handler and system prompt tests passed (0.330s/2.755s/0.038s).
+Frontend lifecycle, memory and API tests passed 8/8; production Vite and
+embedded assets built (1m10s); actual Linux backend and fixtures compiled.
+
+The audited Chromium lifecycle spec passed 4/4 in 2.6m (36.3s revision,
+31.5s question, 34.2s scratch, 46.6s folder). The folder scenario now
+selects preservation in the normal Reports UI, removes the synthetic
+original reported file, restarts the actual backend and downloads exact
+snapshot bytes from the History UI, then verifies the existing memory
+retrieval and original external source preservation. The report snapshot
+is distinct from the worker's writable shared folder. Test outputs are
+synthetic; native Windows and live model/provider behavior remain open.
+Local automatic cleanup is still disabled, and larger artifact storage
+and portable export are not implemented.

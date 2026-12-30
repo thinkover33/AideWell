@@ -30,7 +30,7 @@ This is an initial direction, not a release commitment. Validate the baseline be
 - Reuse the existing task, session, executor, report, and review primitives.
 - Distinguish evidence submitted, accepted current revision, and executor outcome. Add explicit task dependencies and review gates without making review tasks wait on their own approval.
 - Persist launch intent and reconcile unknown outcomes on restart; avoid automatic duplicate execution of expensive jobs.
-- Preserve artifacts before temporary worker workspace cleanup.
+- [x] Initial explicit preservation of bounded worker-generated files at acceptance, versioned bytes and integrity-checked download. Extend to larger immutable artifacts and guard automatic cleanup of all owned outputs.
 
 ## Milestone 3 — everyday and research workflows
 

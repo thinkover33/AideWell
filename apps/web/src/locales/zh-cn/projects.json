@@ -177,5 +177,9 @@
     "open_question": "待解决问题",
     "lesson": "经验教训",
     "withdrawn": "已撤回"
-  }
+  },
+  "preserveLocalArtifacts": "验收时保留报告中 Worker 自有的本地文件（单个 ≤5 MiB、总计 ≤20 MiB；外部引用不复制）。",
+  "preservedArtifacts": "已保留文件",
+  "downloadPreservedArtifact": "下载保留文件",
+  "artifactDownloadFailed": "无法下载保留的文件。"
 }

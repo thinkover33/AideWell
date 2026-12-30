@@ -1,4 +1,4 @@
-import { fetchJson, type ApiRequestOptions } from "../client";
+import { fetchBlob, fetchJson, type ApiRequestOptions } from "../client";
 import type {
   AgentProject,
   AgentProjectContextEntry,
@@ -46,6 +46,7 @@ export type AgentProjectWorkerActionPayload = {
   generation: number;
   requestId: string;
   message?: string;
+  preserveLocalArtifacts?: boolean;
 };
 
 function projectCollectionPath(workspaceId: string): string {
@@ -199,6 +200,7 @@ async function applyAgentProjectWorkerAction(input: {
           generation: payload.generation,
           request_id: payload.requestId,
           message: payload.message,
+          preserve_local_artifacts: payload.preserveLocalArtifacts,
         }),
         ...(options?.init ?? {}),
       },
@@ -374,5 +376,16 @@ export async function searchAgentProjectMemory(
   return fetchJson<AgentProjectMemoryResult>(
     `${projectPath(workspaceId, projectId)}/memory?${params.toString()}`,
     options,
+  );
+}
+
+export async function downloadPreservedProjectArtifact(
+  workspaceId: string,
+  projectId: string,
+  artifactId: string,
+): Promise<Blob> {
+  return fetchBlob(
+    `${projectPath(workspaceId, projectId)}/artifacts/${encodeURIComponent(artifactId)}`,
+    { cache: "no-store" },
   );
 }

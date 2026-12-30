@@ -512,6 +512,16 @@ for (const sourceMode of ["scratch", "folder"] as const) {
       await surface.getByRole("tab", { name: "Reports", exact: true }).click();
       const report = surface.getByTestId(`agent-project-worker-${worker.worker_task_id}`);
       await expect(report).toContainText("The project worker report is ready for review.");
+      if (sourceMode === "folder") {
+        await fs.mkdir(path.join(workerRoot, "src"), { recursive: true });
+        await fs.writeFile(
+          path.join(workerRoot, "src", "worker-result.ts"),
+          "preserve exact synthetic bytes",
+        );
+        await report
+          .getByRole("checkbox", { name: /Preserve reported worker-owned local files/ })
+          .check();
+      }
       await report.getByRole("button", { name: "Accept report", exact: true }).click();
       await expect
         .poll(
@@ -521,6 +531,9 @@ for (const sourceMode of ["scratch", "folder"] as const) {
         )
         .toBe("accepted");
       if (sourceMode === "folder") {
+        // Remove only the synthetic original artifact; the accepted snapshot
+        // must survive independently of the worker directory.
+        await fs.rm(path.join(workerRoot, "src", "worker-result.ts"));
         const memoryPath = `/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${projectId}/memory`;
         const accepted = (await readLifecycleProject(apiClient, seedData.workspaceId, projectId))
           .workers[0]!;
@@ -599,6 +612,17 @@ for (const sourceMode of ["scratch", "folder"] as const) {
       if (sourceMode === "folder") {
         await testPage.goto("/");
         const memorySurface = await openLifecycleManager(testPage, projectId, name, false);
+        await memorySurface.getByRole("tab", { name: "Project history", exact: true }).click();
+        await expect(memorySurface.getByText("Preserved files", { exact: true })).toBeVisible();
+        const downloadPromise = testPage.waitForEvent("download");
+        await memorySurface
+          .getByRole("button", { name: "Download preserved file", exact: true })
+          .click();
+        const download = await downloadPromise;
+        expect(download.suggestedFilename()).toBe("worker-result.ts");
+        expect(await fs.readFile((await download.path())!, "utf8")).toBe(
+          "preserve exact synthetic bytes",
+        );
         await memorySurface.getByRole("tab", { name: "Memory", exact: true }).click();
         await memorySurface.getByRole("textbox", { name: "Search project memory" }).fill("夹爪");
         await memorySurface.getByRole("button", { name: "Search", exact: true }).click();

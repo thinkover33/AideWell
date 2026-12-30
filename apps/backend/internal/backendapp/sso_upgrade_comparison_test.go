@@ -20,6 +20,7 @@ var ssoMainlineAddedTables = map[string]bool{
 	"project_queue_receipts":           true,
 	"project_worker_actions":           true,
 	"project_worker_handoffs":          true,
+	"project_preserved_artifacts":      true,
 	"project_memory_revisions":         true,
 	"user_repository_recent_use":       true,
 	"usage_collection_snapshot_grants": true,

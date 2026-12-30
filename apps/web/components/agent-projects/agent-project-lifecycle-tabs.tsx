@@ -14,6 +14,7 @@ import {
   type WorkerActionHandler,
 } from "./agent-project-lifecycle-workers";
 
+import { PreservedArtifactList } from "./agent-project-preserved-artifacts";
 import { ProjectMemoryTab } from "./agent-project-memory-tab";
 
 export type LifecycleTab = "workers" | "reports" | "history" | "memory" | "settings";
@@ -122,9 +123,13 @@ function ReportsTab({
 function HistoryTab({
   history,
   workers,
+  workspaceId,
+  projectId,
 }: {
   history: ReturnType<typeof useAgentProjectHistory>;
   workers: AgentProjectWorker[];
+  workspaceId: string;
+  projectId: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -161,6 +166,11 @@ function HistoryTab({
               {artifact}
             </code>
           ))}
+          <PreservedArtifactList
+            workspaceId={workspaceId}
+            projectId={projectId}
+            artifacts={item.preserved_artifacts ?? []}
+          />
           <a
             className="inline-flex items-center text-sm text-primary underline max-md:min-h-11 [@media(pointer:coarse)]:min-h-11"
             href={item.history_link}
@@ -295,7 +305,14 @@ export function ProjectLifecycleTabContent({
         <ReportsTab reports={reports} onAction={onAction} onOpenWorker={onOpenWorker} busy={busy} />
       );
     case "history":
-      return <HistoryTab history={history} workers={workers} />;
+      return (
+        <HistoryTab
+          history={history}
+          workers={workers}
+          workspaceId={workspaceId}
+          projectId={project.id}
+        />
+      );
     case "memory":
       return <ProjectMemoryTab key={project.id} workspaceId={workspaceId} projectId={project.id} />;
     case "settings":

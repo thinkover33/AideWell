@@ -250,6 +250,7 @@ export type WorkerActionHandler = (
   worker: AgentProjectWorker,
   action: WorkerAction,
   message?: string,
+  preserveLocalArtifacts?: boolean,
 ) => Promise<boolean>;
 
 function WorkerReportPreview({ worker }: { worker: AgentProjectWorker }) {
@@ -290,6 +291,7 @@ function WorkerActionButtons({
   onRequestChanges: () => void;
 }) {
   const { t } = useTranslation();
+  const [preserveLocalArtifacts, setPreserveLocalArtifacts] = useState(false);
   const hasReport = Boolean(worker.latest_report_id);
   const canAccept = showReview && hasReport && worker.allowed_actions.includes("accept");
   const canRequest = hasReport && worker.allowed_actions.includes("request_changes");
@@ -297,12 +299,23 @@ function WorkerActionButtons({
   const canRetry = hasReport && worker.allowed_actions.includes("retry_cleanup");
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {canAccept && (worker.latest_report_artifacts?.length ?? 0) > 0 && (
+        <label className="flex w-full items-start gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={preserveLocalArtifacts}
+            onChange={(e) => setPreserveLocalArtifacts(e.target.checked)}
+            disabled={busy}
+          />
+          {t("projects:preserveLocalArtifacts")}
+        </label>
+      )}
       {canAccept && (
         <Button
           size="sm"
           className="max-md:min-h-11 [@media(pointer:coarse)]:min-h-11"
           disabled={busy}
-          onClick={() => void onAction(worker, "accept")}
+          onClick={() => void onAction(worker, "accept", undefined, preserveLocalArtifacts)}
         >
           {t("projects:acceptWorker")}
         </Button>
@@ -437,6 +450,7 @@ export function WorkerReviewCard({
         </p>
       )}
       <WorkerActionButtons
+        key={worker.latest_report_id ?? worker.worker_task_id}
         worker={worker}
         busy={busy}
         showReview={showReview}

@@ -14,10 +14,14 @@ import (
 
 // WorkerActionPayload returns a stable hash for action idempotency.
 func workerActionPayloadHash(action string, req WorkerActionRequest) string {
-	data := mustJSON(map[string]interface{}{
+	payload := map[string]interface{}{
 		"action": action, "worker": req.WorkerTaskID, "report": req.ReportID,
 		"generation": req.Generation, "message": req.Message,
-	})
+	}
+	if req.PreserveLocalArtifacts {
+		payload["preserve_local_artifacts"] = true
+	}
+	data := mustJSON(payload)
 	sum := sha256.Sum256([]byte(data))
 	return hex.EncodeToString(sum[:])
 }
@@ -197,6 +201,13 @@ func (s *Service) acceptWorkerReport(ctx context.Context, project *Project, task
 	if err != nil {
 		return nil, err
 	}
+	var snapshots []artifactSnapshot
+	if req.PreserveLocalArtifacts {
+		snapshots, err = s.captureReportArtifacts(ctx, project, task, report)
+		if err != nil {
+			return nil, err
+		}
+	}
 	archiveState := "retained"
 	if review.AutoArchive {
 		archiveState = workerArchivePendingHandoff
@@ -205,7 +216,7 @@ func (s *Service) acceptWorkerReport(ctx context.Context, project *Project, task
 		review.State = WorkerStateAccepted
 	}
 	review.BlockedReason = ""
-	if err := s.store.AcceptReport(ctx, review, report, archiveState); err != nil {
+	if err := s.store.AcceptReport(ctx, review, report, archiveState, snapshots...); err != nil {
 		return nil, err
 	}
 	s.recordAcceptedWorkerArchiveState(ctx, project, task, review, report)

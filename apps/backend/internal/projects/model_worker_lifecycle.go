@@ -77,23 +77,25 @@ type ProjectWorkerEvent struct {
 
 // HistoryItem is one accepted worker handoff exposed in project history.
 type HistoryItem struct {
-	WorkerTaskID string   `json:"worker_task_id"`
-	Generation   int64    `json:"generation"`
-	ReportID     string   `json:"report_id"`
-	Summary      string   `json:"summary"`
-	Artifacts    []string `json:"artifacts"`
-	AcceptedAt   int64    `json:"accepted_at"`
-	ArchiveState string   `json:"archive_state"`
-	HistoryLink  string   `json:"history_link"`
+	WorkerTaskID       string              `json:"worker_task_id"`
+	Generation         int64               `json:"generation"`
+	ReportID           string              `json:"report_id"`
+	Summary            string              `json:"summary"`
+	Artifacts          []string            `json:"artifacts"`
+	AcceptedAt         int64               `json:"accepted_at"`
+	ArchiveState       string              `json:"archive_state"`
+	HistoryLink        string              `json:"history_link"`
+	PreservedArtifacts []PreservedArtifact `json:"preserved_artifacts,omitempty"`
 }
 
 // WorkerActionRequest carries the optimistic identity of a review mutation.
 type WorkerActionRequest struct {
-	WorkerTaskID string `json:"worker_task_id,omitempty"`
-	ReportID     string `json:"report_id"`
-	Generation   int64  `json:"generation"`
-	RequestID    string `json:"request_id"`
-	Message      string `json:"message,omitempty"`
+	WorkerTaskID           string `json:"worker_task_id,omitempty"`
+	ReportID               string `json:"report_id"`
+	Generation             int64  `json:"generation"`
+	RequestID              string `json:"request_id"`
+	Message                string `json:"message,omitempty"`
+	PreserveLocalArtifacts bool   `json:"preserve_local_artifacts,omitempty"`
 }
 
 // WorkerReportRequest is a worker-authored report. Worker identity and turn come

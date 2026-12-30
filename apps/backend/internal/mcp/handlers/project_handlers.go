@@ -337,7 +337,7 @@ func (h *Handlers) projectError(msg *ws.Message, err error) (*ws.Message, error)
 		errors.Is(err, agentprojects.ErrContextNotFound):
 		code = ws.ErrorCodeNotFound
 	case errors.Is(err, agentprojects.ErrInvalidWorkerRequest), errors.Is(err, agentprojects.ErrDelegationUnavailable),
-		errors.Is(err, agentprojects.ErrInvalidContextPath):
+		errors.Is(err, agentprojects.ErrInvalidContextPath), errors.Is(err, agentprojects.ErrArtifactPreservation):
 		code = ws.ErrorCodeValidation
 	case errors.Is(err, agentprojects.ErrDisabled):
 		code = ws.ErrorCodeForbidden

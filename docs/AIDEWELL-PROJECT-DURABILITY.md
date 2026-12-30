@@ -1,6 +1,6 @@
 # Project durability and portable recovery (design)
 
-Status: structured project memory is implemented in the initial slice described in [project memory](AIDEWELL-PROJECT-MEMORY.md); export and complete restore remain planned.
+Status: structured project memory is implemented in the initial slice described in [project memory](AIDEWELL-PROJECT-MEMORY.md); export and complete restore remain planned. Small, explicitly retained file snapshots are described in [project artifacts](AIDEWELL-PROJECT-ARTIFACTS.md).
 
 ## Baseline and failure boundary
 

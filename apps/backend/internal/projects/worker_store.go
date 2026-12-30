@@ -594,7 +594,7 @@ func (s *Store) GetWorkerAction(ctx context.Context, workerTaskID, requestID str
 }
 
 // AcceptReport atomically records the handoff and advances the review state.
-func (s *Store) AcceptReport(ctx context.Context, review *WorkerReview, report *WorkerReport, handoffArchiveState string) error {
+func (s *Store) AcceptReport(ctx context.Context, review *WorkerReview, report *WorkerReport, handoffArchiveState string, snapshots ...artifactSnapshot) error {
 	artifacts, err := json.Marshal(report.Artifacts)
 	if err != nil {
 		return err
@@ -615,6 +615,9 @@ func (s *Store) AcceptReport(ctx context.Context, review *WorkerReview, report *
 			) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		`), report.ID, report.ProjectID, report.WorkerTaskID, report.Generation,
 			report.Summary, string(artifacts), acceptedAt, handoffArchiveState); err != nil {
+			return err
+		}
+		if err := s.insertPreservedArtifacts(ctx, tx, report, snapshots); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, s.db.Rebind(`
@@ -745,8 +748,12 @@ func (s *Store) ListHistory(ctx context.Context, projectID, cursor string, limit
 	for _, row := range rows {
 		artifacts := []string{}
 		_ = json.Unmarshal([]byte(row.Artifacts), &artifacts)
+		preserved, err := s.listPreservedArtifacts(ctx, projectID, row.ReportID)
+		if err != nil {
+			return nil, "", err
+		}
 		items = append(items, HistoryItem{
-			WorkerTaskID: row.WorkerTaskID, Generation: row.Generation,
+			PreservedArtifacts: preserved, WorkerTaskID: row.WorkerTaskID, Generation: row.Generation,
 			ReportID: row.ReportID, Summary: row.Summary, Artifacts: artifacts,
 			AcceptedAt: row.AcceptedAt, ArchiveState: row.ArchiveState,
 			HistoryLink: fmt.Sprintf("/t/%s?report=%s", row.WorkerTaskID, row.ReportID),
@@ -802,7 +809,11 @@ func (s *Store) searchAcceptedHandoffs(ctx context.Context, projectID, pattern s
 		if err := json.Unmarshal([]byte(r.Artifacts), &artifacts); err != nil {
 			return nil, false, err
 		}
-		items = append(items, HistoryItem{WorkerTaskID: r.WorkerTaskID, Generation: r.Generation, ReportID: r.ReportID, Summary: r.Summary, Artifacts: artifacts, AcceptedAt: r.AcceptedAt, ArchiveState: r.ArchiveState, HistoryLink: fmt.Sprintf("/t/%s?report=%s", r.WorkerTaskID, r.ReportID)})
+		preserved, err := s.listPreservedArtifacts(ctx, projectID, r.ReportID)
+		if err != nil {
+			return nil, false, err
+		}
+		items = append(items, HistoryItem{PreservedArtifacts: preserved, WorkerTaskID: r.WorkerTaskID, Generation: r.Generation, ReportID: r.ReportID, Summary: r.Summary, Artifacts: artifacts, AcceptedAt: r.AcceptedAt, ArchiveState: r.ArchiveState, HistoryLink: fmt.Sprintf("/t/%s?report=%s", r.WorkerTaskID, r.ReportID)})
 	}
 	return items, more, nil
 }

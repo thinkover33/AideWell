@@ -1,3 +1,4 @@
+import { PreservedArtifactList } from "./agent-project-preserved-artifacts";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -50,6 +51,11 @@ export function AgentProjectReportDialog({ task, projectId }: { task: Task; proj
         {report ? (
           <>
             <p className="whitespace-pre-wrap break-words text-sm">{report.summary}</p>
+            <PreservedArtifactList
+              workspaceId={task.workspace_id}
+              projectId={projectId}
+              artifacts={report.preserved_artifacts ?? []}
+            />
             {report.artifacts.map((artifact) => (
               <code className="break-all text-xs" key={artifact}>
                 {artifact}

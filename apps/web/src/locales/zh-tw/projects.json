@@ -177,5 +177,9 @@
     "open_question": "待解決問題",
     "lesson": "經驗教訓",
     "withdrawn": "已撤回"
-  }
+  },
+  "preserveLocalArtifacts": "驗收時保留報告中 Worker 自有的本機檔案（單個 ≤5 MiB、總計 ≤20 MiB；外部引用不複製）。",
+  "preservedArtifacts": "已保留檔案",
+  "downloadPreservedArtifact": "下載保留檔案",
+  "artifactDownloadFailed": "無法下載保留的檔案。"
 }
