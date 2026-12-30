@@ -121,6 +121,8 @@ func projectWorkerMigrations() []struct{ name, stmt string } {
             PRIMARY KEY (project_id, request_id),
             FOREIGN KEY (project_id) REFERENCES agent_projects(id) ON DELETE CASCADE
         )`},
+		{"project_launch_intents.worker_task_id", `ALTER TABLE project_launch_intents ADD COLUMN worker_task_id TEXT NOT NULL DEFAULT ''`},
+		{"project_launch_intents.start_admitted_at", `ALTER TABLE project_launch_intents ADD COLUMN start_admitted_at BIGINT NOT NULL DEFAULT 0`},
 		{"project_memory_revisions.table", `CREATE TABLE IF NOT EXISTS project_memory_revisions (
 			project_id TEXT NOT NULL, memory_key TEXT NOT NULL, revision BIGINT NOT NULL,
 			kind TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL,

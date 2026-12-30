@@ -82,6 +82,7 @@ var projectCoordinatorToolNames = []string{
 	"create_agent_project_worker_kandev",
 	"get_agent_project_kandev",
 	"list_agent_project_workers_kandev",
+	"manage_agent_project_launches_kandev",
 	"message_agent_project_worker_kandev",
 	"read_agent_project_notes_kandev",
 	"retry_agent_project_cleanup_kandev",

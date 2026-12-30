@@ -19,8 +19,10 @@ type AgentProjectMCPService interface {
 	GetCoordinatorProject(context.Context, string) (*agentprojects.ProjectView, error)
 	ListWorkers(context.Context, string) ([]agentprojects.WorkerView, error)
 	CreateWorker(context.Context, string, agentprojects.CreateWorkerRequest) (*agentprojects.WorkerView, error)
+	ManageLaunchIntents(context.Context, string, agentprojects.LaunchManagementRequest) (*agentprojects.LaunchManagementResult, error)
 	GetWorker(context.Context, string, string) (*agentprojects.WorkerView, error)
 	GetCurrentProjectTask(context.Context, string) (*agentprojects.WorkerView, error)
+	ReadLaunchInput(context.Context, string, agentprojects.LaunchInputRequest) (*agentprojects.LaunchInputResult, error)
 	SubmitWorkerReport(context.Context, string, string, agentprojects.WorkerReportRequest) (*agentprojects.WorkerReportResult, error)
 	MessageWorker(context.Context, string, agentprojects.MessageWorkerRequest) (*agentprojects.MessageWorkerResult, error)
 	AcceptWorkerByCoordinator(context.Context, string, agentprojects.WorkerActionRequest) (*agentprojects.WorkerView, error)
@@ -38,7 +40,9 @@ func (h *Handlers) registerAgentProjectHandlers(d *guardedMCPDispatcher) {
 	d.RegisterFunc(ws.ActionMCPGetAgentProject, h.handleGetAgentProject)
 	d.RegisterFunc(ws.ActionMCPListAgentProjectWorkers, h.handleListAgentProjectWorkers)
 	d.RegisterFunc(ws.ActionMCPCreateAgentProjectWorker, h.handleCreateAgentProjectWorker)
+	d.RegisterFunc(ws.ActionMCPManageAgentProjectLaunches, h.handleManageAgentProjectLaunches)
 	d.RegisterFunc(ws.ActionMCPGetAgentProjectTask, h.handleGetAgentProjectTask)
+	d.RegisterFunc(ws.ActionMCPReadAgentProjectLaunchInput, h.handleReadAgentProjectLaunchInput)
 	d.RegisterFunc(ws.ActionMCPMessageAgentProjectWorker, h.handleMessageAgentProjectWorker)
 	d.RegisterFunc(ws.ActionMCPStopAgentProjectWorker, h.handleStopAgentProjectWorker)
 	h.registerProjectReviewHandlers(d)
@@ -329,6 +333,7 @@ func (h *Handlers) projectError(msg *ws.Message, err error) (*ws.Message, error)
 	switch {
 	case errors.Is(err, agentprojects.ErrWorkerCapacity), errors.Is(err, agentprojects.ErrStaleWorkerState),
 		errors.Is(err, agentprojects.ErrActionConflict), errors.Is(err, agentprojects.ErrReportConflict),
+		errors.Is(err, agentprojects.ErrLaunchRequestConflict), errors.Is(err, agentprojects.ErrLaunchAlreadyClaimed),
 		errors.Is(err, agentprojects.ErrReviewIneligible), errors.Is(err, agentprojects.ErrCleanupBlocked),
 		errors.Is(err, agentprojects.ErrCoordinatorBusy), errors.Is(err, agentprojects.ErrContextConflict), errors.Is(err, agentprojects.ErrRevisionConflict):
 		code = ws.ErrorCodeConflict
@@ -373,6 +378,38 @@ func (h *Handlers) handleWriteAgentProjectMemory(ctx context.Context, msg *ws.Me
 		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeBadRequest, "Invalid payload: "+err.Error(), nil)
 	}
 	result, err := h.agentProjectSvc.WriteCoordinatorMemory(ctx, principal.ProjectMainTaskID, req)
+	if err != nil {
+		return h.projectError(msg, err)
+	}
+	return projectResponse(msg, result)
+}
+
+func (h *Handlers) handleManageAgentProjectLaunches(ctx context.Context, msg *ws.Message) (*ws.Message, error) {
+	principal, response := h.requireProjectCoordinator(ctx, msg)
+	if response != nil {
+		return response, nil
+	}
+	var req agentprojects.LaunchManagementRequest
+	if err := decodeProjectPayload(msg.Payload, &req); err != nil {
+		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeBadRequest, "Invalid payload: "+err.Error(), nil)
+	}
+	result, err := h.agentProjectSvc.ManageLaunchIntents(ctx, principal.ProjectMainTaskID, req)
+	if err != nil {
+		return h.projectError(msg, err)
+	}
+	return projectResponse(msg, result)
+}
+
+func (h *Handlers) handleReadAgentProjectLaunchInput(ctx context.Context, msg *ws.Message) (*ws.Message, error) {
+	principal, response := h.requireProjectWorker(ctx, msg)
+	if response != nil {
+		return response, nil
+	}
+	var req agentprojects.LaunchInputRequest
+	if err := decodeProjectPayload(msg.Payload, &req); err != nil {
+		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeBadRequest, "Invalid payload: "+err.Error(), nil)
+	}
+	result, err := h.agentProjectSvc.ReadLaunchInput(ctx, principal.CallerTaskID, req)
 	if err != nil {
 		return h.projectError(msg, err)
 	}

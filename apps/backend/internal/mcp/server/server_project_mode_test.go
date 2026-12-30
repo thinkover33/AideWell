@@ -18,6 +18,7 @@ func TestProjectCoordinatorCatalogIsRestrictedAndCannotSwitchModes(t *testing.T)
 	want := []string{
 		"get_agent_project_kandev",
 		"list_agent_project_workers_kandev",
+		"manage_agent_project_launches_kandev",
 		"create_agent_project_worker_kandev",
 		"message_agent_project_worker_kandev",
 		"stop_agent_project_worker_kandev",
@@ -46,6 +47,7 @@ func TestProjectWorkerCatalogIsRestrictedAndCannotAcquireCoordinatorTools(t *tes
 
 	want := []string{
 		"get_agent_project_task_kandev",
+		"read_agent_project_launch_input_kandev",
 		"report_agent_project_worker_kandev",
 		"ask_parent_question_kandev",
 	}

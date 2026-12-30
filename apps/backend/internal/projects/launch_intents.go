@@ -34,21 +34,25 @@ type LaunchDependency struct {
 // LaunchEvidence pins the accepted generation, report and exact artifact IDs
 // at the instant the launch intent is claimed.
 type LaunchEvidence struct {
-	WorkerTaskID string              `json:"worker_task_id"`
-	Generation   int64               `json:"generation"`
-	ReportID     string              `json:"report_id"`
-	Artifacts    []PreservedArtifact `json:"artifacts"`
+	WorkerTaskID     string              `json:"worker_task_id"`
+	Generation       int64               `json:"generation"`
+	Summary          string              `json:"summary"`
+	SummaryTruncated bool                `json:"summary_truncated,omitempty"`
+	ReportID         string              `json:"report_id"`
+	Artifacts        []PreservedArtifact `json:"artifacts"`
 }
 
 type LaunchIntent struct {
-	ProjectID    string              `json:"project_id"`
-	RequestID    string              `json:"request_id"`
-	Request      CreateWorkerRequest `json:"request"`
-	Dependencies []LaunchDependency  `json:"dependencies"`
-	Manifest     []LaunchEvidence    `json:"manifest"`
-	State        string              `json:"state"`
-	CreatedAt    int64               `json:"created_at"`
-	ClaimedAt    int64               `json:"claimed_at"`
+	ProjectID       string              `json:"project_id"`
+	RequestID       string              `json:"request_id"`
+	Request         CreateWorkerRequest `json:"request"`
+	Dependencies    []LaunchDependency  `json:"dependencies"`
+	Manifest        []LaunchEvidence    `json:"manifest"`
+	State           string              `json:"state"`
+	CreatedAt       int64               `json:"created_at"`
+	ClaimedAt       int64               `json:"claimed_at"`
+	WorkerTaskID    string              `json:"worker_task_id,omitempty"`
+	StartAdmittedAt int64               `json:"start_admitted_at,omitempty"`
 }
 
 type launchIntentRow struct {
@@ -60,15 +64,17 @@ type launchIntentRow struct {
 	State            string `db:"state"`
 	CreatedAt        int64  `db:"created_at"`
 	ClaimedAt        int64  `db:"claimed_at"`
+	WorkerTaskID     string `db:"worker_task_id"`
+	StartAdmittedAt  int64  `db:"start_admitted_at"`
 }
 
 const launchIntentSelect = `SELECT project_id, request_id, request_json,
-    dependencies_json, manifest_json, state, created_at, claimed_at
+    dependencies_json, manifest_json, state, created_at, claimed_at, worker_task_id, start_admitted_at
     FROM project_launch_intents`
 
 func decodeLaunchIntent(row launchIntentRow) (*LaunchIntent, error) {
 	intent := &LaunchIntent{ProjectID: row.ProjectID, RequestID: row.RequestID,
-		State: row.State, CreatedAt: row.CreatedAt, ClaimedAt: row.ClaimedAt}
+		State: row.State, CreatedAt: row.CreatedAt, ClaimedAt: row.ClaimedAt, WorkerTaskID: row.WorkerTaskID, StartAdmittedAt: row.StartAdmittedAt}
 	if err := json.Unmarshal([]byte(row.RequestJSON), &intent.Request); err != nil {
 		return nil, err
 	}
@@ -296,17 +302,22 @@ func (s *Store) currentLaunchEvidence(ctx context.Context, tx *sqlx.Tx, projectI
 		}
 		return evidence, err
 	}
-	var count int
-	err = tx.GetContext(ctx, &count, s.db.Rebind(`SELECT COUNT(*) FROM project_worker_handoffs
+	var summary string
+	err = tx.GetContext(ctx, &summary, s.db.Rebind(`SELECT summary FROM project_worker_handoffs
         WHERE project_id=? AND worker_task_id=? AND generation=? AND report_id=?`),
 		projectID, dep.WorkerTaskID, review.Generation, review.LatestReportID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return evidence, ErrLaunchDependenciesBlocked
+	}
 	if err != nil {
 		return evidence, err
 	}
-	if count != 1 {
-		return evidence, ErrLaunchDependenciesBlocked
+	runes := []rune(summary)
+	truncated := len(runes) > 2048
+	if truncated {
+		summary = string(runes[:2048])
 	}
-	evidence = LaunchEvidence{WorkerTaskID: dep.WorkerTaskID, Generation: review.Generation, ReportID: review.LatestReportID, Artifacts: []PreservedArtifact{}}
+	evidence = LaunchEvidence{WorkerTaskID: dep.WorkerTaskID, Generation: review.Generation, ReportID: review.LatestReportID, Summary: summary, SummaryTruncated: truncated, Artifacts: []PreservedArtifact{}}
 	for _, path := range dep.RequiredPaths {
 		var artifact PreservedArtifact
 		err := tx.GetContext(ctx, &artifact, s.db.Rebind(`SELECT id,report_id,name,source_path,size_bytes,sha256

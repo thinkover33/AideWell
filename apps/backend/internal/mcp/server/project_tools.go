@@ -61,6 +61,7 @@ func (s *Server) registerProjectCoordinatorTools() {
 	registerProjectReviewTools(s)
 	registerProjectNotesTools(s)
 	registerProjectMemoryTools(s)
+	registerProjectLaunchTools(s)
 }
 
 func registerProjectReviewTools(s *Server) {
@@ -122,6 +123,11 @@ func registerProjectNotesTools(s *Server) {
 }
 
 func (s *Server) registerProjectWorkerTools() {
+	const input = "read_agent_project_launch_input_kandev"
+	s.mcpServer.AddTool(mcp.NewTool(input,
+		mcp.WithDescription("Read the immutable accepted prerequisite manifest for this dependent worker, or read a pinned artifact ID in 32 KiB base64 chunks (small complete UTF-8 files also include text). Use offset=next_offset until eof. Superseded workers are flagged; do not silently use a newer report."),
+		mcp.WithString("artifact_id"), mcp.WithNumber("offset"), mcp.WithSchemaAdditionalProperties(false),
+	), s.wrapHandler(input, s.projectMemoryHandler(ws.ActionMCPReadAgentProjectLaunchInput, "artifact_id", "offset")))
 	s.mcpServer.AddTool(mcp.NewToolWithRawSchema(
 		"get_agent_project_task_kandev", "Read this worker's project task, session outcome, and repository branch status.",
 		json.RawMessage(`{"type":"object","properties":{},"additionalProperties":false}`),
@@ -374,4 +380,12 @@ func (s *Server) projectMemoryHandler(action string, allowed ...string) server.T
 		}
 		return s.callProjectTool(ctx, action, req.GetArguments())
 	}
+}
+
+func registerProjectLaunchTools(s *Server) {
+	const name = "manage_agent_project_launches_kandev"
+	s.mcpServer.AddTool(mcp.NewToolWithRawSchema(name,
+		"Queue a dependent worker, list persisted launch intents, explicitly dispatch one against current accepted prerequisite evidence, or cancel a queued intent. For queue use request_id, worker, dependencies; for dispatch/cancel only request_id; list with optional after_request_id. A claimed intent without start_admitted_at has an uncertain outcome: inspect and reconcile, never blindly create a replacement. Artifact paths are preserved report metadata, not filesystem paths.",
+		json.RawMessage(`{"type":"object","additionalProperties":false,"required":["action"],"properties":{"action":{"type":"string","enum":["queue","list","dispatch","cancel"]},"request_id":{"type":"string"},"after_request_id":{"type":"string"},"worker":{"type":"object","additionalProperties":false,"required":["tier","title","prompt"],"properties":{"tier":{"type":"string","enum":["economy","frontier"]},"title":{"type":"string"},"prompt":{"type":"string"},"auto_archive":{"type":"boolean"},"repositories":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["repository_id"],"properties":{"repository_id":{"type":"string"},"base_branch":{"type":"string"}}}}}},"dependencies":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["worker_task_id"],"properties":{"worker_task_id":{"type":"string"},"required_paths":{"type":"array","items":{"type":"string"}}}}}}}`),
+	), s.wrapHandler(name, s.projectMemoryHandler(ws.ActionMCPManageAgentProjectLaunches, "action", "request_id", "worker", "dependencies", "after_request_id")))
 }

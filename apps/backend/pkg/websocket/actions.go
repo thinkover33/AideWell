@@ -536,6 +536,8 @@ const (
 	ActionMCPGetAgentProject                       = "mcp.get_agent_project"
 	ActionMCPListAgentProjectWorkers               = "mcp.list_agent_project_workers"
 	ActionMCPCreateAgentProjectWorker              = "mcp.create_agent_project_worker"
+	ActionMCPManageAgentProjectLaunches            = "mcp.manage_agent_project_launches"
+	ActionMCPReadAgentProjectLaunchInput           = "mcp.read_agent_project_launch_input"
 	ActionMCPGetAgentProjectTask                   = "mcp.get_agent_project_task"
 	ActionMCPMessageAgentProjectWorker             = "mcp.message_agent_project_worker"
 	ActionMCPStopAgentProjectWorker                = "mcp.stop_agent_project_worker"

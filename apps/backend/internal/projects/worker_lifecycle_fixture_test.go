@@ -95,6 +95,8 @@ CREATE TABLE IF NOT EXISTS project_launch_intents (
             state TEXT NOT NULL DEFAULT 'queued',
             created_at BIGINT NOT NULL,
             claimed_at BIGINT NOT NULL DEFAULT 0,
+            worker_task_id TEXT NOT NULL DEFAULT '',
+            start_admitted_at BIGINT NOT NULL DEFAULT 0,
             PRIMARY KEY (project_id, request_id),
             FOREIGN KEY (project_id) REFERENCES agent_projects(id) ON DELETE CASCADE
         );
@@ -194,7 +196,7 @@ func (s *lifecycleTasksStub) CreateAgentProjectTask(ctx context.Context, req *ta
 		ID: uuid.NewString(), WorkspaceID: req.WorkspaceID, Title: req.Title,
 		ParentID: req.ParentID, AgentProjectID: req.AgentProjectID,
 		AgentProjectTier: req.AgentProjectTier, AgentProjectProfileID: req.AgentProjectProfileID,
-		Origin: models.TaskOriginAgentProject, Autopilot: req.Autopilot,
+		Origin: models.TaskOriginAgentProject, Autopilot: req.Autopilot, ExternalID: req.ExternalID,
 		State: v1.TaskStateCreated, UpdatedAt: time.Now().UTC(),
 	}
 	if s.tasks == nil {

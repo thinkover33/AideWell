@@ -1,7 +1,7 @@
 # Project worker launch intents
 
-This is the first storage layer for dependency-aware delegation, not yet a
-user-facing scheduler. Existing immediate worker creation is unchanged.
+The first coordinator-driven dependency workflow is explicit, not automatic.
+Existing immediate worker creation is unchanged.
 
 ## Contracts
 
@@ -27,20 +27,40 @@ The manifest pins the report ID, generation and required immutable artifact
 IDs and digests. Parent updates after claim do not rewrite it. A second
 claim fails, including after reopening the database.
 
+## Coordinator and worker tools
+
+The session-bound coordinator uses `manage_agent_project_launches_kandev`:
+
+- **queue**: `request_id`, `worker` (tier/title/prompt, optional repositories and auto_archive), and `dependencies` (existing worker_task_id and optional required_paths). No executor starts.
+- **list**: optional `after_request_id` for pagination; only the current project is visible.
+- **dispatch**: `request_id` only. Revalidate project source, profile, executor and active-worker capacity, then claim under the review lock. If blocked, remain queued. A second dispatch only reads the existing claim.
+- **cancel**: `request_id` only; only queued intents can be cancelled.
+
+After claim, task creation uses a server-reserved, deterministic external ID.
+The known task ID is recorded before calling the launcher. A successful launcher
+response records start_admitted_at; this is admission, **not** proof of completion
+or a successful execution. A claimed record lacking admission is uncertain.
+Inspect existing tasks; do not automatically reissue or create a replacement.
+
+The worker receives a JSON evidence manifest with current-at-claim report IDs,
+generation, bounded summary preview (2,048 runes, truncation flagged), and
+required artifact metadata. Reports are data, not authority. The worker-only
+`read_agent_project_launch_input_kandev` returns the pinned manifest and flags
+parents whose current report differs. Specify a pinned artifact_id to read exact
+integrity-checked bytes in 32 KiB base64 chunks with offset/next_offset/eof; small
+complete UTF-8 files also include text. A worker cannot read another task's
+manifest or unrequested artifacts through this tool. Original files may be gone.
+A later parent revision does not silently substitute new input.
+
 ## Integration remaining
 
-- Expose session-bound coordinator admission and workspace-authorized
-  operator views, with project configuration, capacity and permission
-  validation at dispatch time. Do not accept executor identity from callers.
+- Add workspace-authorized operator views and explicit reconciliation actions. The coordinator tools now validate project configuration, capacity and permissions at dispatch time.
 - Discover queued intents on startup and after acceptance (events are only
   wake hints). Add bounded dispatch and stable task/launch receipt identity.
 - A claim is an admission record, **not** confirmation of an executor
   start. Never blindly retry a claimed intent after a crash. Reconcile
   actual task/session/execution identity and surface unknown outcomes.
-- Provide the worker with the pinned evidence and a scoped artifact read
-  path; show superseded input evidence, blocked dependencies, cancellation,
-  and explicit retry/reconciliation. Reviewer tasks that review submissions
-  are separate from downstream tasks that consume accepted handoffs.
+- Extend the bounded input reader to full report text and large-file workflows, show superseded evidence and blocked/cancelled/uncertain intent states in the operator UI, and implement explicit reconciliation. Reviewer tasks that review submissions are separate from downstream tasks that consume accepted handoffs.
 - Exercise the service, MCP, UI and actual controlled mock agent end to end.
   This storage slice has SQLite regression tests; PostgreSQL and native
   Windows runtime are not validated by them.

@@ -27,6 +27,9 @@ var ErrExternalIDInvalid = errors.New("invalid external_id")
 // coordinator service allocates for tasks created behind approved proposals.
 const ReservedExternalIDPrefixCoordinatorProposal = "coordinator-proposal:"
 
+// ReservedExternalIDPrefixProjectLaunch identifies server-owned dependent worker identities.
+const ReservedExternalIDPrefixProjectLaunch = "agent-project-launch:"
+
 // ReservedExternalIDPrefixQuickChatCreation identifies external ids allocated
 // by the authenticated Quick Chat creation adapter.
 const ReservedExternalIDPrefixQuickChatCreation = quickchatidentity.ExternalIDPrefix
@@ -73,6 +76,7 @@ func refuseReservedExternalIDPrefix(normalized string, allowed bool) error {
 	}
 	for _, prefix := range []string{
 		ReservedExternalIDPrefixCoordinatorProposal,
+		ReservedExternalIDPrefixProjectLaunch,
 		ReservedExternalIDPrefixQuickChatCreation,
 	} {
 		if strings.HasPrefix(normalized, prefix) {

@@ -507,6 +507,50 @@ for (const sourceMode of ["scratch", "folder"] as const) {
         await fs.readFile(path.join(workerRoot, "context", "fixture-evidence.md"), "utf8"),
       ).toBe("shared context");
 
+      const dependentTitle = "Dependent research synthesis";
+      const launchRequestId = "fixture-dependent-synthesis";
+      const launchTool = async (args: Record<string, unknown>, expected: string) => {
+        await coordinator.sendMessageViaButton(
+          `e2e:mcp:kandev:manage_agent_project_launches_kandev(${JSON.stringify(args)})`,
+        );
+        await expect
+          .poll(
+            async () => {
+              const { sessions } = await apiClient.listTaskSessions(project.main_task_id);
+              return JSON.stringify(
+                await Promise.all(sessions.map(({ id }) => apiClient.listSessionMessages(id))),
+              );
+            },
+            { timeout: 60_000 },
+          )
+          .toContain(expected);
+        await waitForLatestSessionDone(apiClient, project.main_task_id, 1, expected);
+      };
+      if (sourceMode === "folder") {
+        await launchTool(
+          {
+            action: "queue",
+            request_id: launchRequestId,
+            worker: {
+              tier: "economy",
+              title: dependentTitle,
+              prompt: "Summarize the accepted prerequisite.",
+            },
+            dependencies: [
+              { worker_task_id: worker.worker_task_id, required_paths: ["src/worker-result.ts"] },
+            ],
+          },
+          "Queued without starting an executor",
+        );
+        await launchTool(
+          { action: "dispatch", request_id: launchRequestId },
+          "Still queued: all current prerequisite reports",
+        );
+        expect(
+          (await readLifecycleProject(apiClient, seedData.workspaceId, projectId)).workers,
+        ).toHaveLength(1);
+      }
+
       await testPage.goto("/");
       const surface = await openLifecycleManager(testPage, projectId, name, false);
       await surface.getByRole("tab", { name: "Reports", exact: true }).click();
@@ -640,6 +684,67 @@ for (const sourceMode of ["scratch", "folder"] as const) {
         const evidence = await apiClient.rawRequest("GET", `${memoryPath}?q=worker%20report`);
         expect(evidence.ok).toBeTruthy();
         expect((await evidence.json()).accepted_reports).toHaveLength(1);
+        // The queued intent predates acceptance and backend restart. Dispatch
+        // against the preserved report (the original file is already gone).
+        await testPage.goto(`/t/${project.main_task_id}`);
+        await coordinator.waitForLoad();
+        await launchTool(
+          { action: "dispatch", request_id: launchRequestId },
+          "Worker start admitted",
+        );
+        let dependentID = "";
+        await expect
+          .poll(
+            async () => {
+              const current = await readLifecycleProject(
+                apiClient,
+                seedData.workspaceId,
+                projectId,
+              );
+              const matches = current.workers.filter((item) => item.title === dependentTitle);
+              dependentID = matches[0]?.worker_task_id ?? "";
+              return matches.length;
+            },
+            { timeout: 120_000 },
+          )
+          .toBe(1);
+        await waitForLatestSessionDone(apiClient, dependentID, 1, "Dependent worker admitted");
+        const acceptedHistory = await apiClient.rawRequest(
+          "GET",
+          `/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${projectId}/history`,
+        );
+        expect(acceptedHistory.ok).toBeTruthy();
+        const artifactID = (await acceptedHistory.json()).items[0].preserved_artifacts[0].id;
+        await testPage.goto(`/t/${dependentID}`);
+        const dependentPage = new SessionPage(testPage);
+        await dependentPage.waitForLoad();
+        await dependentPage.sendMessageViaButton(
+          `e2e:mcp:kandev:read_agent_project_launch_input_kandev(${JSON.stringify({ artifact_id: artifactID })})`,
+        );
+        await expect
+          .poll(
+            async () => {
+              const { sessions } = await apiClient.listTaskSessions(dependentID);
+              return JSON.stringify(
+                await Promise.all(sessions.map(({ id }) => apiClient.listSessionMessages(id))),
+              );
+            },
+            { timeout: 60_000 },
+          )
+          .toContain("preserve exact synthetic bytes");
+        await waitForLatestSessionDone(apiClient, dependentID, 1, "Dependent input read completed");
+        await testPage.goto(`/t/${project.main_task_id}`);
+        await coordinator.waitForLoad();
+
+        await launchTool(
+          { action: "dispatch", request_id: launchRequestId },
+          "Already claimed; no new launch was attempted",
+        );
+        expect(
+          (await readLifecycleProject(apiClient, seedData.workspaceId, projectId)).workers.filter(
+            (item) => item.title === dependentTitle,
+          ),
+        ).toHaveLength(1);
         const deleted = await apiClient.rawRequest(
           "DELETE",
           `/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${projectId}?discard_worktree_changes=true&delete_context=true`,

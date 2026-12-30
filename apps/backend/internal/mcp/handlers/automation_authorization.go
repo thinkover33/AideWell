@@ -49,26 +49,28 @@ func (d *guardedMCPDispatcher) RegisterFunc(action string, handler ws.HandlerFun
 }
 
 var projectCoordinatorActions = map[string]struct{}{
-	ws.ActionMCPGetAgentProject:           {},
-	ws.ActionMCPListAgentProjectWorkers:   {},
-	ws.ActionMCPCreateAgentProjectWorker:  {},
-	ws.ActionMCPMessageAgentProjectWorker: {},
-	ws.ActionMCPStopAgentProjectWorker:    {},
-	ws.ActionMCPAcceptAgentProjectWorker:  {},
-	ws.ActionMCPReviseAgentProjectWorker:  {},
-	ws.ActionMCPCancelAgentProjectCleanup: {},
-	ws.ActionMCPRetryAgentProjectCleanup:  {},
-	ws.ActionMCPSearchAgentProjectMemory:  {},
-	ws.ActionMCPWriteAgentProjectMemory:   {},
-	ws.ActionMCPReadAgentProjectNotes:     {},
-	ws.ActionMCPWriteAgentProjectNotes:    {},
-	ws.ActionMCPAskUserQuestion:           {},
+	ws.ActionMCPGetAgentProject:            {},
+	ws.ActionMCPListAgentProjectWorkers:    {},
+	ws.ActionMCPCreateAgentProjectWorker:   {},
+	ws.ActionMCPManageAgentProjectLaunches: {},
+	ws.ActionMCPMessageAgentProjectWorker:  {},
+	ws.ActionMCPStopAgentProjectWorker:     {},
+	ws.ActionMCPAcceptAgentProjectWorker:   {},
+	ws.ActionMCPReviseAgentProjectWorker:   {},
+	ws.ActionMCPCancelAgentProjectCleanup:  {},
+	ws.ActionMCPRetryAgentProjectCleanup:   {},
+	ws.ActionMCPSearchAgentProjectMemory:   {},
+	ws.ActionMCPWriteAgentProjectMemory:    {},
+	ws.ActionMCPReadAgentProjectNotes:      {},
+	ws.ActionMCPWriteAgentProjectNotes:     {},
+	ws.ActionMCPAskUserQuestion:            {},
 }
 
 var projectWorkerActions = map[string]struct{}{
-	ws.ActionMCPGetAgentProjectTask:      {},
-	ws.ActionMCPAskParentQuestion:        {},
-	ws.ActionMCPReportAgentProjectWorker: {},
+	ws.ActionMCPReadAgentProjectLaunchInput: {},
+	ws.ActionMCPGetAgentProjectTask:         {},
+	ws.ActionMCPAskParentQuestion:           {},
+	ws.ActionMCPReportAgentProjectWorker:    {},
 }
 
 // authorizeProjectAction mirrors the project MCP catalogs at dispatch time.
