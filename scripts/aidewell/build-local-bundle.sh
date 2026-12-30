@@ -49,6 +49,7 @@ mkdir -p "$stage/bin"
 )
 cp "$root/LICENSE" "$root/UPSTREAM.md" "$stage/"
 cp "$root/scripts/aidewell/LOCAL-BUNDLE.md" "$stage/README.md"
+cp "$root/docs/AIDEWELL-WINDOWS-TRIAL.md" "$stage/TRIAL-GUIDE.md"
 if [[ "$goos" == windows ]]; then
   sed -e 's/\r$//' -e 's/$/\r/' "$root/scripts/aidewell/Start-AideWell.cmd" > "$stage/Start-AideWell.cmd"
 else
@@ -56,6 +57,7 @@ else
   chmod +x "$stage/Start-AideWell.sh"
 fi
 printf 'target=%s\nversion=%s\ncommit=%s\nsource_date=%s\n' "$target" "$version" "$commit" "$built_at" > "$stage/BUILD-INFO.txt"
+(cd "$stage" && sha256sum bin/* README.md TRIAL-GUIDE.md LICENSE UPSTREAM.md BUILD-INFO.txt Start-AideWell.* > SHA256SUMS.txt)
 # Keep output immutable and distinct from any prior package. Do not include
 # user data, developer credentials, caches, or unrelated upstream release files.
 mv "$stage" "$output"

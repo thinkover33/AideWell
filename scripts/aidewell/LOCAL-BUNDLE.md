@@ -1,6 +1,6 @@
 # AideWell local development bundle
 
-This is a **development build**, not an AideWell trial release. It uses the
+This is a **portable development/preview build**, not a signed installer or a claim of native Windows runtime validation. It uses the
 Kandev-derived server and its embedded web UI. Existing UI and executable names
 may say Kandev. Only the local host runtime and its matching agent helper are
 bundled; remote execution helpers, third-party agent CLIs, and model access are
@@ -17,5 +17,4 @@ under `%USERPROFILE%\.aidewell`, Linux under `$HOME/.aidewell`. The bundle is un
 artifacts from a trusted source and verify the provided checksum before running.
 
 The source and license are available at https://github.com/thinkover33/AideWell.
-See `BUILD-INFO.txt`, `LICENSE` and `UPSTREAM.md` for the build identity and
-provenance.
+See `TRIAL-GUIDE.md` for an introductory workflow in Chinese, `BUILD-INFO.txt` for build identity, `SHA256SUMS.txt` for file integrity, and `LICENSE` and `UPSTREAM.md` for provenance. The archive checksum must be obtained separately from the trusted distribution source.

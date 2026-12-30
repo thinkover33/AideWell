@@ -26,3 +26,5 @@
 - Added explicit coordinator-managed dependent worker queue/list/dispatch/cancel, server-reserved task identity and a durable start-admission receipt. A claimed intent with uncertain outcome cannot be automatically redispatched. Worker MCP reads the exact pinned input manifest and artifact chunks, with superseded parent indicators. Automatic scheduling, operator views and reconciliation remain follow-up work.
 
 - Added the Project Manager Launches tab and workspace-authorized HTTP API to inspect, queue, dispatch or cancel dependent work. Reconciliation recovers only an already-created task identity from its reserved key; uncertain start outcomes remain uncertain and no replacement is started.
+
+- Added a Windows portable preview guide, per-file bundle checksums and concrete first-run project steps; native Windows runtime remains a separate validation gate.

@@ -20,6 +20,7 @@ Our initial priorities are:
 This repository is an early development project. It starts from an attributed snapshot of [Kandev v0.111.0](https://github.com/kdlbs/kandev/tree/v0.111.0) and does **not** yet provide a tested AideWell release. Existing functionality and documentation may still use the Kandev name. Upstream installation instructions refer to Kandev, not to an AideWell distribution.
 
 - [Roadmap](ROADMAP.md)
+- [Windows portable preview guide (Chinese)](docs/AIDEWELL-WINDOWS-TRIAL.md)
 - [Developer build and verification](docs/AIDEWELL-DEVELOPMENT.md)
 - [AideWell change log](AIDEWELL-CHANGELOG.md)
 - [Upstream architecture](docs/ARCHITECTURE.md)

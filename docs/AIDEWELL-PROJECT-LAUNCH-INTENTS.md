@@ -107,3 +107,16 @@ without another task. The existing report revision, correlated worker question,
 folder source retention, project memory and scratch workspace regressions
 also passed. This is controlled mock-agent Linux evidence, not native Windows,
 live provider, or PostgreSQL validation.
+
+### Operator workflow regression
+
+The operator HTTP/UI additions passed the project package tests and focused
+MCP catalog tests. Five frontend tests passed; the production Vite UI and
+embedded assets compiled. All four actual Linux Chromium lifecycle scenarios
+passed (3.2 minutes). In the folder case the operator saw a coordinator-created
+queued request, tried dispatch before acceptance (blocked), manually queued and
+cancelled another plan, restarted the backend, dispatched the original request
+through the Launches tab and read the old preserved artifact in the actual
+dependent mock Worker. A duplicate dispatch through the resumed coordinator
+did not create another worker. A separate service/API test recovers a task
+created before its receipt, with no additional launcher invocation.
