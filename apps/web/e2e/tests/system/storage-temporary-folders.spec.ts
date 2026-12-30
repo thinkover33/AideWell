@@ -151,7 +151,7 @@ test.describe("System temporary folders", () => {
     const entries = testPage.getByTestId("storage-temporary-entries");
     await expect(entries).toContainText("build-output");
     await expect(entries).toContainText("900,000,000 B");
-    await expect(entries).toContainText("Not tracked by Kandev");
+    await expect(entries).toContainText("Not tracked by AideWell");
     await expect(entries).toContainText("active-profile");
     await expect(entries).toContainText("Ownership unknown");
     await expect(entries).toContainText("5 other observed entries");

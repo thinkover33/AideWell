@@ -1,10 +1,10 @@
 {
   "share.brandTag": "tâche partagée",
   "share.builtWith": "Créé avec",
-  "share.ctaTryKandev": "Essayez kandev sur GitHub",
+  "share.ctaTryKandev": "Essayez AideWell sur GitHub",
   "share.emptyMessage": "vide",
-  "share.gistDescription": "partage kandev : {{title}}",
-  "share.gistDescriptionUntitled": "partage de tâche kandev",
+  "share.gistDescription": "partage AideWell : {{title}}",
+  "share.gistDescriptionUntitled": "partage de tâche AideWell",
   "share.messageCount_one": "{{count}} message",
   "share.messageCount_other": "{{count}} messages",
   "share.metaAgent": "Agent",
@@ -17,8 +17,8 @@
   "share.noMetadata": "aucune métadonnée",
   "share.openRenderedView": "**[Ouvrir la vue rendue →]({{url}})** pour une conversation correctement mise en forme.",
   "share.openShareHTML": "**Ouvrez {{file}}** pour la conversation rendue.",
-  "share.pageTitle": "{{title}} ; partage kandev",
-  "share.pitch": "Partagé depuis **[kandev]({{url}})** ; l'environnement de développement agentique open source.",
+  "share.pageTitle": "{{title}} ; partage AideWell",
+  "share.pitch": "Partagé depuis **[AideWell]({{url}})** ; l'environnement de développement agentique open source.",
   "share.rawExport": "Export brut :",
   "share.redacted": "Masqué :",
   "share.redactedBeforePublish": "Masqué avant publication :",
@@ -47,8 +47,8 @@
   "startup.page.progressUnavailable": "La progression de cette étape ne peut pas être mesurée.",
   "startup.page.stalled": "Bloqué depuis {{duration}}",
   "startup.page.timings": "Durées de démarrage",
-  "startup.page.title": "Kandev démarre",
-  "startup.page.waiting": "Kandev démarre et n'est pas encore accessible.",
+  "startup.page.title": "AideWell démarre",
+  "startup.page.waiting": "AideWell démarre et n'est pas encore accessible.",
   "startup.phase.applying_migrations": "Application des migrations",
   "startup.phase.backing_up_database": "Sauvegarde de la base de données",
   "startup.phase.initializing_services": "Initialisation des services",
@@ -81,5 +81,5 @@
   "startup.unit.turns_other": "tours",
   "webapp.assetReadFailed": "Impossible de lire une ressource web.",
   "webapp.devServerUnavailable": "Le serveur de développement Vite n'est pas disponible.",
-  "webapp.shellUnavailable": "L'application web Kandev n'est pas disponible."
+  "webapp.shellUnavailable": "L'application web AideWell n'est pas disponible."
 }

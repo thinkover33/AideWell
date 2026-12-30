@@ -224,7 +224,7 @@ test.describe("Kanban workflow filter", () => {
     await expect(testPage).toHaveURL(new RegExp(`/t/${betaTaskId}`));
 
     // AppSidebar Home link = client-side nav: goto("/") re-runs SSR and re-resolves activeId, masking the bug.
-    // `exact: true` disambiguates from the brand "Kandev home" link, which also
+    // `exact: true` disambiguates from the brand "AideWell home" link, which also
     // points at "/" and would otherwise match the accessible-name substring.
     await testPage
       .getByTestId("app-sidebar")

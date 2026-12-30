@@ -29,7 +29,7 @@ test.describe("Sidebar workspace mode navigation", () => {
       { timeout: 10_000 },
     );
 
-    await expect(sidebar.root.getByRole("link", { name: "Kandev home" })).toHaveAttribute(
+    await expect(sidebar.root.getByRole("link", { name: "AideWell home" })).toHaveAttribute(
       "href",
       `/?home=overview&workspaceId=${kanbanWorkspace.id}`,
     );
@@ -44,7 +44,7 @@ test.describe("Sidebar workspace mode navigation", () => {
       { timeout: 10_000 },
     );
     await expect(testPage.getByText("Agents Enabled")).toBeVisible({ timeout: 10_000 });
-    await expect(sidebar.root.getByRole("link", { name: "Kandev home" })).toHaveAttribute(
+    await expect(sidebar.root.getByRole("link", { name: "AideWell home" })).toHaveAttribute(
       "href",
       `/office?workspaceId=${officeSeed.workspaceId}`,
     );
@@ -59,7 +59,7 @@ test.describe("Sidebar workspace mode navigation", () => {
         url.searchParams.get("workspaceId") === kanbanWorkspace.id,
       { timeout: 10_000 },
     );
-    await expect(sidebar.root.getByRole("link", { name: "Kandev home" })).toHaveAttribute(
+    await expect(sidebar.root.getByRole("link", { name: "AideWell home" })).toHaveAttribute(
       "href",
       `/?home=overview&workspaceId=${kanbanWorkspace.id}`,
     );

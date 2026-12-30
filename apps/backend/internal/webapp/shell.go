@@ -25,7 +25,7 @@ var titleCloseTag = []byte("</title>")
 
 // ProductTitle is the browser tab title when no title prefix is configured.
 // It is a product name, not translatable copy.
-const ProductTitle = "Kandev"
+const ProductTitle = "AideWell"
 
 // DefaultLocale is the source locale shipped as the message catalog.
 const DefaultLocale = i18n.DefaultLocale
@@ -60,7 +60,7 @@ func RenderShellHTML(indexHTML []byte, payload BootPayload) ([]byte, error) {
 }
 
 // ComposeTitle returns the browser tab title for prefix: a trimmed-empty prefix
-// keeps the plain product name, otherwise "<prefix> Kandev". The SPA repeats
+// keeps the plain product name, otherwise "<prefix> AideWell". The SPA repeats
 // this rule in apps/web/lib/browser/document-title.ts for the
 // /api/v1/app-state boot path, which never renders through this shell.
 func ComposeTitle(prefix string) string {

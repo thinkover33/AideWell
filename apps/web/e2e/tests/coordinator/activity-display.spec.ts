@@ -62,7 +62,7 @@ test.describe("Coordinator copilot activity display", () => {
 
     const statusLine = panel.getByTestId("activity-status-line");
     await expect(statusLine).toBeVisible({ timeout: 30_000 });
-    await expect(panel.getByText("Kandev: List Workflows")).toHaveCount(0);
+    await expect(panel.getByText("AideWell: List Workflows")).toHaveCount(0);
     await expect(panel.getByTestId("activity-chip")).toHaveCount(0);
 
     await expect(panel.getByText("activity-done", { exact: true })).toBeVisible({
@@ -73,12 +73,12 @@ test.describe("Coordinator copilot activity display", () => {
     await expect(panel.getByTestId("activity-chip")).toHaveCount(1);
     await expect(chip).toHaveText(/Checked 2 sources/);
     await expect(chip).toHaveAttribute("aria-expanded", "false");
-    await expect(panel.getByText("Kandev: List Workflows")).toHaveCount(0);
+    await expect(panel.getByText("AideWell: List Workflows")).toHaveCount(0);
 
     await chip.click();
     await expect(chip).toHaveAttribute("aria-expanded", "true");
-    await expect(panel.getByText("Kandev: List Workflows")).toBeVisible();
-    await expect(panel.getByText("Kandev: List Tasks")).toBeVisible();
+    await expect(panel.getByText("AideWell: List Workflows")).toBeVisible();
+    await expect(panel.getByText("AideWell: List Tasks")).toBeVisible();
 
     // Start-up rows are hidden once the agent booted.
     await expect(panel.getByText("Started agent", { exact: false })).toHaveCount(0);

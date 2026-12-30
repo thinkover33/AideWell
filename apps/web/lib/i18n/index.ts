@@ -2,6 +2,7 @@ import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import { writeLocaleCookie } from "./cookie";
+import { brandProductMessages } from "./product-brand";
 
 /**
  * i18n runtime for the Kandev web SPA (i18next).
@@ -188,7 +189,7 @@ function enResources(): Record<string, CatalogModule> {
   const resources: Record<string, CatalogModule> = {};
   for (const [path, messages] of Object.entries(eagerEnCatalogs)) {
     const parsed = parseCatalogPath(path);
-    if (parsed) resources[parsed.namespace] = messages;
+    if (parsed) resources[parsed.namespace] = brandProductMessages(parsed.namespace, messages);
   }
   return resources;
 }
@@ -217,7 +218,7 @@ async function fetchLocale(locale: SupportedLocale): Promise<void> {
     loaders.map(async ([namespace, load]) => [namespace, await load()] as const),
   );
   for (const [namespace, messages] of bundles) {
-    i18next.addResourceBundle(locale, namespace, messages, true, true);
+    i18next.addResourceBundle(locale, namespace, brandProductMessages(namespace, messages), true, true);
   }
 }
 

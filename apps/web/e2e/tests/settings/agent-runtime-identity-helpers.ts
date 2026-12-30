@@ -112,7 +112,7 @@ export async function expectRuntimeDetails(page: Page, native: boolean) {
   const surface = page.getByRole("dialog", { name: "Copilot runtime details" });
   await expect(surface).toBeVisible();
   const summary = surface.getByTestId("session-runtime-copilot-acp");
-  await expect(summary).toContainText(native ? "Native CLI" : "Managed by Kandev");
+  await expect(summary).toContainText(native ? "Native CLI" : "Managed by AideWell");
   if (!native) await expect(summary).toContainText("@github/copilot · 1.0.89");
   await expect(summary).not.toContainText("1.0.70");
   await expect(summary).toContainText("For new sessions");

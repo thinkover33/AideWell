@@ -24,6 +24,6 @@ test.describe("System About page", () => {
 
     const githubLink = testPage.getByTestId("system-about-github-link");
     await expect(githubLink).toBeVisible();
-    await expect(githubLink).toHaveAttribute("href", "https://github.com/kdlbs/kandev");
+    await expect(githubLink).toHaveAttribute("href", "https://github.com/thinkover33/AideWell");
   });
 });

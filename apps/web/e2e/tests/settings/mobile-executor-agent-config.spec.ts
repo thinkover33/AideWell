@@ -111,7 +111,7 @@ test.describe("remote credentials authentication mode on mobile", () => {
 
       await testPage.getByText("Use remote host credentials", { exact: true }).tap();
       await expect(
-        testPage.getByRole("status").filter({ hasText: "Kandev reuses existing logins" }),
+        testPage.getByRole("status").filter({ hasText: "AideWell reuses existing logins" }),
       ).toBeVisible();
       await expect(fileAuth).toHaveCount(0);
       await expect(secretAuth).toHaveCount(0);

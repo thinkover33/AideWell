@@ -113,7 +113,7 @@ test.describe("Mobile GitLab parity", () => {
     await expect(gitlab.mobileSidebar).toHaveAttribute("data-vaul-drawer-direction", "bottom");
     await waitForFiniteAnimations(gitlab.mobileSidebar);
     await expect(
-      testPage.getByTestId("toast-message").getByText("Kandev update available", { exact: true }),
+      testPage.getByTestId("toast-message").getByText("AideWell update available", { exact: true }),
     ).toBeHidden();
     const originalHeight = (await gitlab.mobileSidebar.boundingBox())!.height;
     const sheetId = await gitlab.mobileSidebar.getAttribute("id");

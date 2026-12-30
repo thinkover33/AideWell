@@ -23,7 +23,7 @@ test.describe("Backend restart page recovery", () => {
     const alert = testPage.getByTestId("backend-reload-required-alert");
     await expect(alert).toBeVisible();
     await expect(alert).toContainText("Reload required");
-    await expect(alert).toContainText("Kandev restarted");
+    await expect(alert).toContainText("AideWell restarted");
     await expect(testPage.getByRole("button", { name: "Reload page" })).toHaveCount(1);
     await expect(testPage).toHaveURL(/\/stats$/);
     await prCapture.screenshot("backend-restart-page-recovery-desktop", {

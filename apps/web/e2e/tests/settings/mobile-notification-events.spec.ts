@@ -56,7 +56,7 @@ test.describe("Mobile notification event settings", () => {
         name: `Agent needs an answer for ${PROVIDER_NAMES[0]}`,
       });
       const updateAvailable = testPage.getByRole("checkbox", {
-        name: `Kandev update available for ${PROVIDER_NAMES[0]}`,
+        name: `AideWell update available for ${PROVIDER_NAMES[0]}`,
       });
       const turnFinishedTarget = testPage.getByTestId(
         `notification-event-toggle-${TURN_FINISHED}-${providers[0].id}`,
@@ -85,10 +85,10 @@ test.describe("Mobile notification event settings", () => {
       await expect(needsAnswer).toBeVisible();
       await expect(updateAvailable).not.toBeChecked();
       await expect(
-        eventContainer.getByText("Kandev update available", { exact: true }),
+        eventContainer.getByText("AideWell update available", { exact: true }),
       ).toBeVisible();
       await expect(
-        eventContainer.getByText("Notify when a newer Kandev release is available."),
+        eventContainer.getByText("Notify when a newer AideWell release is available."),
       ).toBeVisible();
 
       await expectViewportContained(
@@ -104,10 +104,10 @@ test.describe("Mobile notification event settings", () => {
         eventContainer.getByText("Notify when the agent explicitly asks you a question."),
       );
       await expectViewportContained(
-        eventContainer.getByText("Kandev update available", { exact: true }),
+        eventContainer.getByText("AideWell update available", { exact: true }),
       );
       await expectViewportContained(
-        eventContainer.getByText("Notify when a newer Kandev release is available."),
+        eventContainer.getByText("Notify when a newer AideWell release is available."),
       );
       await expectViewportContained(turnFinished);
       await expectViewportContained(needsAnswer);

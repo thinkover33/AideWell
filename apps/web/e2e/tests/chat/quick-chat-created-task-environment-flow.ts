@@ -61,7 +61,7 @@ export function registerQuickChatCreatedTaskEnvironmentScenario(mobile: boolean)
       timeout: 45_000,
     });
     await expandLastActivity(dialog, mobile);
-    await expect(dialog.getByText("Kandev: Create Task", { exact: true })).toBeVisible({
+    await expect(dialog.getByText("AideWell: Create Task", { exact: true })).toBeVisible({
       timeout: 45_000,
     });
     await expect(dialog).toContainText(childTitle, { timeout: 45_000 });

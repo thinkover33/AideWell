@@ -115,7 +115,7 @@ test.describe("Settings sidebar takeover", () => {
 
     // The Kandev brand navigates Home; leaving the settings surface must close
     // the takeover (the bug left the tree up after going Home).
-    await sidebar.locator('[aria-label="Kandev home"]').first().click();
+    await sidebar.locator('[aria-label="AideWell home"]').first().click();
     await expect(testPage).not.toHaveURL(/\/settings/);
     await expect(takeover).toHaveCount(0);
   });

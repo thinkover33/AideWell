@@ -60,7 +60,7 @@ test.describe("Agent runtime availability", () => {
     await expect(testPage.getByTestId("app-status-bar")).toHaveCount(0);
     await expect(alert).toBeVisible();
 
-    await alert.getByRole("button", { name: "Restart Kandev" }).click();
+    await alert.getByRole("button", { name: "Restart AideWell" }).click();
     await expect(testPage.getByTestId("restart-progress-dialog")).toHaveAttribute(
       "data-phase",
       "restarting",

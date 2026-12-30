@@ -101,9 +101,9 @@ test.describe("Workspace GitHub App onboarding", () => {
     await settings.chooseMethod("GitHub App");
     await connection.getByRole("button", { name: "Create new App" }).click();
 
-    await connection.getByLabel("Name in Kandev").fill("Work automation");
+    await connection.getByLabel("Name in AideWell").fill("Work automation");
     await connection.getByLabel("GitHub owner login").fill("acme");
-    await connection.getByLabel("Public Kandev URL").fill("https://1.1.1.1");
+    await connection.getByLabel("Public AideWell URL").fill("https://1.1.1.1");
     await connection.getByRole("button", { name: "Review permissions" }).click();
     const policy = testPage.getByRole("dialog", { name: "Required GitHub App policy" });
     await expect(policy.getByText("Contents", { exact: true })).toBeVisible();
@@ -183,7 +183,7 @@ test.describe("Workspace GitHub App onboarding", () => {
     const connection = await settings.openConnection();
     await settings.chooseMethod("GitHub App");
     await connection.getByRole("button", { name: "Add existing App" }).click();
-    await connection.getByLabel("Public Kandev URL").fill("https://1.1.1.1");
+    await connection.getByLabel("Public AideWell URL").fill("https://1.1.1.1");
 
     const prepareResponse = testPage.waitForResponse(
       (response) =>
@@ -225,7 +225,7 @@ test.describe("Workspace GitHub App onboarding", () => {
       });
     });
 
-    await connection.getByLabel("Name in Kandev").fill("Existing company App");
+    await connection.getByLabel("Name in AideWell").fill("Existing company App");
     await connection.getByLabel("GitHub App slug").fill("company-kandev");
     await connection.getByLabel("GitHub owner login").fill("acme");
     await connection.getByRole("textbox", { name: "App ID" }).fill("404");
@@ -284,7 +284,7 @@ test.describe("Workspace GitHub App onboarding", () => {
     let connection = await settings.openConnection();
     await settings.chooseMethod("GitHub App");
     await connection.getByRole("button", { name: "Create new App" }).click();
-    await connection.getByLabel("Name in Kandev").fill("Unsaved draft");
+    await connection.getByLabel("Name in AideWell").fill("Unsaved draft");
 
     await testPage.evaluate((path) => {
       window.history.pushState({}, "", path);
@@ -302,6 +302,6 @@ test.describe("Workspace GitHub App onboarding", () => {
       "checked",
     );
     await connection.getByRole("button", { name: "Create new App" }).click();
-    await expect(connection.getByLabel("Name in Kandev")).toHaveValue("");
+    await expect(connection.getByLabel("Name in AideWell")).toHaveValue("");
   });
 });

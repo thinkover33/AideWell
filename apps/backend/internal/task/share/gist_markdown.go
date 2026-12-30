@@ -19,7 +19,7 @@ import (
 // see BuildShareHTML.
 func BuildGistREADME(snap *Snapshot, renderedURL, locale string) string {
 	if snap == nil {
-		return "# kandev share\n"
+		return "# AideWell share\n"
 	}
 	var b strings.Builder
 	writeHero(&b, snap, locale)
@@ -232,7 +232,7 @@ func writeFooter(b *strings.Builder, snap *Snapshot, locale string) {
 	// Only the two labels are copy; the filename, the anchor, the brand name
 	// and the URL are not.
 	fmt.Fprintf(b, "<sub>📦 %s [`snapshot.json`](#file-snapshot-json) · ", i18n.T(locale, "share.rawExport"))
-	fmt.Fprintf(b, "%s [kandev](%s)", i18n.T(locale, "share.builtWith"), kandevRepoURL)
+	fmt.Fprintf(b, "%s [AideWell](%s)", i18n.T(locale, "share.builtWith"), kandevRepoURL)
 	if snap.KandevVersion != "" {
 		fmt.Fprintf(b, " %s", snap.KandevVersion)
 	}

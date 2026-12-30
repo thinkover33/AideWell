@@ -479,7 +479,7 @@ async function grantWorkspaceSecret(state: CredentialDraftState): Promise<Creden
   const confirmGrant = confirmation.getByRole("button", { name: "Grant use", exact: true });
   if (state.mobile) await expectInViewport(ownerPage, confirmGrant);
   await assertControlSize(confirmGrant, state.mobile);
-  await waitForNotificationToastToClear(ownerPage, "Kandev update available");
+  await waitForNotificationToastToClear(ownerPage, "AideWell update available");
   await capture(
     ownerPage,
     state.testInfo,
@@ -494,7 +494,7 @@ async function grantWorkspaceSecret(state: CredentialDraftState): Promise<Creden
   await expect(
     ownerPage.getByTestId(`automation-workspace-credential-revoke-${REPOSITORY_SECRET_KEY}`),
   ).toBeVisible();
-  await waitForNotificationToastToClear(ownerPage, "Kandev update available");
+  await waitForNotificationToastToClear(ownerPage, "AideWell update available");
   await capture(
     ownerPage,
     state.testInfo,

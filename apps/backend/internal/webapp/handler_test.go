@@ -34,7 +34,7 @@ func TestHandlerServesWebManifestWithManifestContentType(t *testing.T) {
 
 	handler := NewHandler(fstest.MapFS{
 		"index.html":           {Data: []byte("<html><head></head><body></body></html>")},
-		"manifest.webmanifest": {Data: []byte(`{"name":"Kandev"}`)},
+		"manifest.webmanifest": {Data: []byte(`{"name":"AideWell"}`)},
 	})
 
 	resp := httptest.NewRecorder()
@@ -121,7 +121,7 @@ func TestHandlerRevalidatesManifestButKeepsAssetsImmutable(t *testing.T) {
 
 	handler := NewHandler(fstest.MapFS{
 		"index.html":             {Data: []byte("<html><head></head><body></body></html>")},
-		"manifest.webmanifest":   {Data: []byte(`{"name":"Kandev"}`)},
+		"manifest.webmanifest":   {Data: []byte(`{"name":"AideWell"}`)},
 		"assets/index-abc123.js": {Data: []byte("1")},
 	})
 

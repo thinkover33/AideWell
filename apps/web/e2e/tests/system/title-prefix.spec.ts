@@ -11,7 +11,7 @@ test.describe.serial("environment browser title prefixes", () => {
 
     try {
       await testPage.goto("/");
-      await expect(testPage).toHaveTitle("Debug Kandev");
+      await expect(testPage).toHaveTitle("Debug AideWell");
     } finally {
       await backend.restart();
     }
@@ -22,7 +22,7 @@ test.describe.serial("environment browser title prefixes", () => {
 
     try {
       await testPage.goto("/");
-      await expect(testPage).toHaveTitle("Dev Kandev");
+      await expect(testPage).toHaveTitle("Dev AideWell");
     } finally {
       await backend.restart();
     }
@@ -36,7 +36,7 @@ test.describe.serial("environment browser title prefixes", () => {
 
     try {
       await testPage.goto("/");
-      await expect(testPage).toHaveTitle("Preview Kandev");
+      await expect(testPage).toHaveTitle("Preview AideWell");
     } finally {
       await backend.restart();
     }

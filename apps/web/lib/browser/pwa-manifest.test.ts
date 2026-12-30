@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 type PwaManifest = {
+  name?: string;
+  short_name?: string;
   display?: string;
   display_override?: string[];
 };
@@ -15,5 +17,7 @@ describe("PWA manifest window controls", () => {
 
     expect(manifest.display_override).toEqual(["window-controls-overlay", "standalone"]);
     expect(manifest.display).toBe("standalone");
+    expect(manifest.name).toBe("AideWell");
+    expect(manifest.short_name).toBe("AideWell");
   });
 });

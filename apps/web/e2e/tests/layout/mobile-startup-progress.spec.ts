@@ -58,7 +58,7 @@ test("renders contained timings in the phone restart dialog and startup page", a
   });
   const alert = testPage.getByTestId("agent-runtime-alert");
   await expect(alert).toBeVisible();
-  await alert.getByRole("button", { name: "Restart Kandev" }).tap();
+  await alert.getByRole("button", { name: "Restart AideWell" }).tap();
 
   const dialog = testPage.getByTestId("restart-progress-dialog");
   await expect(dialog).toHaveAttribute("data-phase", "restarting");
@@ -184,7 +184,7 @@ test("shows readable byte progress on the phone restart dialog and startup page"
   });
   const alert = testPage.getByTestId("agent-runtime-alert");
   await expect(alert).toBeVisible();
-  await alert.getByRole("button", { name: "Restart Kandev" }).tap();
+  await alert.getByRole("button", { name: "Restart AideWell" }).tap();
 
   const dialog = testPage.getByTestId("restart-progress-dialog");
   await expect(dialog).toHaveAttribute("data-phase", "restarting");

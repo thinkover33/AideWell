@@ -25,7 +25,7 @@ test.describe("managed agent runtime updates on mobile", () => {
       testPage
         .getByTestId("runtime-manager-row-codex-app-server")
         .getByTestId("runtime-owner-codex-app-server"),
-    ).toHaveText("Managed by Kandev");
+    ).toHaveText("Managed by AideWell");
   });
 
   test("uses a touch-safe drawer to preview and stream an update without horizontal overflow", async ({

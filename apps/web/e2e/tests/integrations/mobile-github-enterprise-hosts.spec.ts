@@ -96,14 +96,14 @@ test("retains Enterprise App setup fields while switching phone and desktop over
   await surface.getByTestId("github-host").fill("git.company.example");
   await surface.getByRole("radio", { name: /^GitHub App/ }).tap();
   await surface.getByRole("button", { name: "Create new App", exact: true }).tap();
-  await surface.getByLabel("Name in Kandev", { exact: true }).fill("Enterprise automation");
+  await surface.getByLabel("Name in AideWell", { exact: true }).fill("Enterprise automation");
   await testPage.setViewportSize({ width: 1100, height: 850 });
   await expect(testPage.getByTestId("github-connection-desktop")).toHaveCount(1);
-  await expect(surface.getByLabel("Name in Kandev", { exact: true })).toHaveValue(
+  await expect(surface.getByLabel("Name in AideWell", { exact: true })).toHaveValue(
     "Enterprise automation",
   );
   await testPage.setViewportSize({ width: 393, height: 851 });
-  await expect(surface.getByLabel("Name in Kandev", { exact: true })).toHaveValue(
+  await expect(surface.getByLabel("Name in AideWell", { exact: true })).toHaveValue(
     "Enterprise automation",
   );
   await expect(surface.locator(".overflow-y-auto")).toHaveCount(1);

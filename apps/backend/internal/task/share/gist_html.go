@@ -9,11 +9,11 @@ import (
 )
 
 // kandevRepoURL is the public GitHub repo for the project — used in the
-// share page's "Try kandev" CTA and brand link. Pointing at the repo
+// share page's "Try AideWell" CTA and brand link. Pointing at the repo
 // instead of a marketing site signals "this is open source, here's the
 // code" which is the actual value proposition for the audience that
 // receives a shared task.
-const kandevRepoURL = "https://github.com/kdlbs/kandev"
+const kandevRepoURL = "https://github.com/thinkover33/AideWell"
 
 // Catalog keys the HTML and Markdown builders share. Keys used in exactly
 // one place stay inline at the call site; these are here because the same
@@ -51,7 +51,7 @@ func toolOutputKey(truncated bool) string {
 // internal/i18n.
 func BuildShareHTML(snap *Snapshot, locale string) string {
 	if snap == nil {
-		return "<!doctype html><title>kandev share</title>"
+		return "<!doctype html><title>AideWell share</title>"
 	}
 	var b strings.Builder
 	// Normalize rather than trust the caller: <html lang> and every lookup
@@ -102,7 +102,7 @@ func writeHTMLHead(b *strings.Builder, snap *Snapshot, locale string) {
 func writeHTMLHero(b *strings.Builder, snap *Snapshot, locale string) {
 	title := resolvedTitle(snap, locale)
 	b.WriteString("<header class=\"hero\">\n")
-	b.WriteString("<div class=\"brand\"><a href=\"" + kandevRepoURL + "\" target=\"_blank\" rel=\"noopener\">kandev</a>")
+	b.WriteString("<div class=\"brand\"><a href=\"" + kandevRepoURL + "\" target=\"_blank\" rel=\"noopener\">AideWell</a>")
 	fmt.Fprintf(b, "<span class=\"brand-sep\">·</span><span class=\"brand-tag\">%s</span></div>\n",
 		html.EscapeString(i18n.T(locale, "share.brandTag")))
 	fmt.Fprintf(b, "<h1>%s</h1>\n", title)
@@ -282,7 +282,7 @@ func writeHTMLFooter(b *strings.Builder, snap *Snapshot, locale string) {
 	b.WriteString("<span class=\"foot-sep\">·</span>\n")
 	b.WriteString("<a href=\"snapshot.json\" class=\"foot-link\">snapshot.json</a>\n")
 	if snap.KandevVersion != "" {
-		fmt.Fprintf(b, "<span class=\"foot-sep\">·</span>\n<span class=\"foot-version\">kandev %s</span>\n",
+		fmt.Fprintf(b, "<span class=\"foot-sep\">·</span>\n<span class=\"foot-version\">AideWell %s</span>\n",
 			html.EscapeString(snap.KandevVersion))
 	}
 	b.WriteString("</footer>\n")

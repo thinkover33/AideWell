@@ -80,7 +80,7 @@ test("inherits the Docker environment on a chat-created task", async ({
   expect(environmentState?.executor_profile_id).toBe(seedData.dockerExecutorProfileId);
   expect(environmentState?.container_id).toBeTruthy();
   await expandLastActivity(dialog, false);
-  await expect(dialog.getByText("Kandev: Create Task", { exact: true })).toBeVisible({
+  await expect(dialog.getByText("AideWell: Create Task", { exact: true })).toBeVisible({
     timeout: 45_000,
   });
   await expect(dialog).toContainText(childTitle, { timeout: 45_000 });

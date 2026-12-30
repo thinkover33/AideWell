@@ -1,10 +1,10 @@
 {
   "share.brandTag": "공유된 작업",
   "share.builtWith": "기반으로 제작",
-  "share.ctaTryKandev": "GitHub에서 kandev 사용해보기",
+  "share.ctaTryKandev": "GitHub에서 AideWell 사용해보기",
   "share.emptyMessage": "비어 있음",
-  "share.gistDescription": "kandev 공유: {{title}}",
-  "share.gistDescriptionUntitled": "kandev 작업 공유",
+  "share.gistDescription": "AideWell 공유: {{title}}",
+  "share.gistDescriptionUntitled": "AideWell 작업 공유",
   "share.messageCount_one": "{{count}}개 메시지",
   "share.messageCount_other": "{{count}}개 메시지",
   "share.metaAgent": "에이전트",
@@ -17,8 +17,8 @@
   "share.noMetadata": "메타데이터 없음",
   "share.openRenderedView": "**[렌더링된 보기 열기 →]({{url}})** 올바르게 스타일링된 대화를 보려면.",
   "share.openShareHTML": "**{{file}} 열기** 렌더링된 대화를 보려면.",
-  "share.pageTitle": "{{title}}; kandev 공유",
-  "share.pitch": "**[kandev]({{url}})**에서 공유됨; 오픈소스 에이전트형 개발 환경.",
+  "share.pageTitle": "{{title}}; AideWell 공유",
+  "share.pitch": "**[AideWell]({{url}})**에서 공유됨; 오픈소스 에이전트형 개발 환경.",
   "share.rawExport": "원시 내보내기:",
   "share.redacted": "편집됨:",
   "share.redactedBeforePublish": "게시 전 편집됨:",
@@ -47,8 +47,8 @@
   "startup.page.progressUnavailable": "이 단계의 진행률을 측정할 수 없습니다.",
   "startup.page.stalled": "{{duration}} 정체됨",
   "startup.page.timings": "시작 소요 시간",
-  "startup.page.title": "Kandev 시작 중",
-  "startup.page.waiting": "Kandev가 시작 중이며 아직 연결할 수 없습니다.",
+  "startup.page.title": "AideWell 시작 중",
+  "startup.page.waiting": "AideWell가 시작 중이며 아직 연결할 수 없습니다.",
   "startup.phase.applying_migrations": "마이그레이션 적용 중",
   "startup.phase.backing_up_database": "데이터베이스 백업 중",
   "startup.phase.initializing_services": "서비스 초기화 중",
@@ -81,5 +81,5 @@
   "startup.unit.turns_other": "턴",
   "webapp.assetReadFailed": "웹 자산을 읽을 수 없습니다.",
   "webapp.devServerUnavailable": "Vite 개발 서버를 사용할 수 없습니다.",
-  "webapp.shellUnavailable": "Kandev 웹 앱을 사용할 수 없습니다."
+  "webapp.shellUnavailable": "AideWell 웹 앱을 사용할 수 없습니다."
 }

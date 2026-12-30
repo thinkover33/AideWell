@@ -11,7 +11,7 @@ func TestRenderShellInjectsBootPayloadBeforeHeadClose(t *testing.T) {
 
 	assets := fstest.MapFS{
 		"index.html": {
-			Data: []byte("<!doctype html><html><head><title>Kandev</title></head><body></body></html>"),
+			Data: []byte("<!doctype html><html><head><title>AideWell</title></head><body></body></html>"),
 		},
 	}
 	payload := NewBootPayload(
@@ -127,7 +127,7 @@ func TestRenderShellSetsHTMLLangFromLocale(t *testing.T) {
 			t.Parallel()
 			assets := fstest.MapFS{
 				"index.html": {
-					Data: []byte(`<!doctype html><html lang="en"><head><title>Kandev</title></head><body></body></html>`),
+					Data: []byte(`<!doctype html><html lang="en"><head><title>AideWell</title></head><body></body></html>`),
 				},
 			}
 			payload := NewBootPayload(ClassifyRoute("/"), RuntimeConfig{Locale: tc.locale}, nil)
@@ -171,14 +171,14 @@ func TestRenderShellRewritesTitleFromPrefix(t *testing.T) {
 		prefix    string
 		wantTitle string
 	}{
-		{name: "prefix set", prefix: "TEST", wantTitle: "<title>TEST Kandev</title>"},
-		{name: "prefix trimmed", prefix: "  TEST  ", wantTitle: "<title>TEST Kandev</title>"},
-		{name: "empty prefix keeps shell title", prefix: "", wantTitle: "<title>Kandev</title>"},
-		{name: "blank prefix keeps shell title", prefix: "   ", wantTitle: "<title>Kandev</title>"},
+		{name: "prefix set", prefix: "TEST", wantTitle: "<title>TEST AideWell</title>"},
+		{name: "prefix trimmed", prefix: "  TEST  ", wantTitle: "<title>TEST AideWell</title>"},
+		{name: "empty prefix keeps shell title", prefix: "", wantTitle: "<title>AideWell</title>"},
+		{name: "blank prefix keeps shell title", prefix: "   ", wantTitle: "<title>AideWell</title>"},
 		{
 			name:      "html special characters are escaped",
 			prefix:    `</title><script>alert(1)</script>`,
-			wantTitle: "<title>&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt; Kandev</title>",
+			wantTitle: "<title>&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt; AideWell</title>",
 		},
 	}
 
@@ -187,7 +187,7 @@ func TestRenderShellRewritesTitleFromPrefix(t *testing.T) {
 			t.Parallel()
 			assets := fstest.MapFS{
 				"index.html": {
-					Data: []byte(`<!doctype html><html lang="en"><head><title>Kandev</title></head><body></body></html>`),
+					Data: []byte(`<!doctype html><html lang="en"><head><title>AideWell</title></head><body></body></html>`),
 				},
 			}
 			payload := NewBootPayload(ClassifyRoute("/"), RuntimeConfig{TitlePrefix: tc.prefix}, nil)
@@ -222,10 +222,10 @@ func TestComposeTitle(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct{ in, want string }{
-		{"", "Kandev"},
-		{"   ", "Kandev"},
-		{"TEST", "TEST Kandev"},
-		{"  staging  ", "staging Kandev"},
+		{"", "AideWell"},
+		{"   ", "AideWell"},
+		{"TEST", "TEST AideWell"},
+		{"  staging  ", "staging AideWell"},
 	} {
 		if got := ComposeTitle(tc.in); got != tc.want {
 			t.Fatalf("ComposeTitle(%q) = %q, want %q", tc.in, got, tc.want)

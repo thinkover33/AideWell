@@ -1,10 +1,10 @@
 {
   "share.brandTag": "tarefa partilhada",
   "share.builtWith": "Criado com",
-  "share.ctaTryKandev": "Experimente o kandev no GitHub",
+  "share.ctaTryKandev": "Experimente o AideWell no GitHub",
   "share.emptyMessage": "vazia",
-  "share.gistDescription": "partilha do kandev: {{title}}",
-  "share.gistDescriptionUntitled": "partilha de tarefa do kandev",
+  "share.gistDescription": "partilha do AideWell: {{title}}",
+  "share.gistDescriptionUntitled": "partilha de tarefa do AideWell",
   "share.messageCount_one": "{{count}} mensagem",
   "share.messageCount_other": "{{count}} mensagens",
   "share.metaAgent": "Agente",
@@ -17,8 +17,8 @@
   "share.noMetadata": "sem metadados",
   "share.openRenderedView": "**[Abrir a vista renderizada →]({{url}})** para ver a conversa devidamente formatada.",
   "share.openShareHTML": "**Abra {{file}}** para ver a conversa renderizada.",
-  "share.pageTitle": "{{title}}; partilha do kandev",
-  "share.pitch": "Partilhado a partir do **[kandev]({{url}})**; o ambiente de desenvolvimento com agentes de código aberto.",
+  "share.pageTitle": "{{title}}; partilha do AideWell",
+  "share.pitch": "Partilhado a partir do **[AideWell]({{url}})**; o ambiente de desenvolvimento com agentes de código aberto.",
   "share.rawExport": "Exportação em bruto:",
   "share.redacted": "Censurado:",
   "share.redactedBeforePublish": "Censurado antes da publicação:",
@@ -47,8 +47,8 @@
   "startup.page.progressUnavailable": "Não é possível medir o progresso deste passo.",
   "startup.page.stalled": "Parado há {{duration}}",
   "startup.page.timings": "Tempos de arranque",
-  "startup.page.title": "O Kandev está a iniciar",
-  "startup.page.waiting": "O Kandev está a iniciar e ainda não está acessível.",
+  "startup.page.title": "O AideWell está a iniciar",
+  "startup.page.waiting": "O AideWell está a iniciar e ainda não está acessível.",
   "startup.phase.applying_migrations": "A aplicar migrações",
   "startup.phase.backing_up_database": "A fazer cópia de segurança da base de dados",
   "startup.phase.initializing_services": "A inicializar serviços",
@@ -81,5 +81,5 @@
   "startup.unit.turns_other": "turnos",
   "webapp.assetReadFailed": "Não foi possível ler um recurso web.",
   "webapp.devServerUnavailable": "O servidor de desenvolvimento do Vite não está disponível.",
-  "webapp.shellUnavailable": "A aplicação web do Kandev não está disponível."
+  "webapp.shellUnavailable": "A aplicação web do AideWell não está disponível."
 }

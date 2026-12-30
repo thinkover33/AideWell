@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Kandev",
-  "short_name": "Kandev",
-  "description": "AI-powered workflow management for developers",
+  "name": "AideWell",
+  "short_name": "AideWell",
+  "description": "A local-first personal AI agent for development, research, and everyday work",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -69,7 +69,7 @@ func TestBuildGistREADME_FullConversation(t *testing.T) {
 	assertContains(t, md, "**📝 `src/x.go`**")
 	assertContains(t, md, "```diff")
 	assertContains(t, md, "snapshot.json")
-	assertContains(t, md, "github.com/kdlbs/kandev")
+	assertContains(t, md, "github.com/thinkover33/AideWell")
 }
 
 func TestBuildGistREADME_NilAndEmpty(t *testing.T) {

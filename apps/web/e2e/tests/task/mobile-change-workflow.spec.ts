@@ -127,7 +127,7 @@ test("changes workflow from phone task actions with task-local agent routing", a
   await expect(actions.trigger(task.id)).toBeVisible();
   const updateToast = testPage
     .getByTestId("toast-message")
-    .filter({ hasText: "Kandev update available" });
+    .filter({ hasText: "AideWell update available" });
   if (await updateToast.isVisible()) {
     await updateToast.getByRole("button", { name: "Dismiss notification" }).tap();
   }

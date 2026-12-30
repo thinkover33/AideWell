@@ -67,7 +67,7 @@ test("macOS Tauri overlay keeps native controls clear in both sidebar states", a
     await waitForFiniteAnimations(sidebar);
     const collapsedHeader = sidebar.getByTestId("app-sidebar-header");
     const [brandBox, expandBox, collapsedHeaderBox] = await Promise.all([
-      sidebar.getByRole("link", { name: "Kandev home" }).boundingBox(),
+      sidebar.getByRole("link", { name: "AideWell home" }).boundingBox(),
       sidebar.getByRole("button", { name: "Expand sidebar" }).boundingBox(),
       collapsedHeader.boundingBox(),
     ]);

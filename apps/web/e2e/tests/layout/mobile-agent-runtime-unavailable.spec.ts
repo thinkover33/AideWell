@@ -47,7 +47,7 @@ test.describe("Mobile agent runtime availability", () => {
     await expect(alert).toContainText("Local agent runtime stopped");
     await expect(testPage.getByTestId("mobile-task-layout")).toBeVisible();
 
-    const action = alert.getByRole("button", { name: "Restart Kandev" });
+    const action = alert.getByRole("button", { name: "Restart AideWell" });
     const actionBox = await action.boundingBox();
     expect(actionBox, "runtime recovery action has no rendered hitbox").not.toBeNull();
     expect(actionBox?.height ?? 0).toBeGreaterThanOrEqual(44);

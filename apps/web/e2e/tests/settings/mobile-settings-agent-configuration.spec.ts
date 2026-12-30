@@ -20,9 +20,9 @@ test.describe("Mobile agent-accessible settings", () => {
       await expandSettingsToolCalls(page);
       await expect(page.chat.getByText("Kandev: Search Settings")).toBeVisible();
       await expect(page.chat.getByText("Kandev: Describe Setting")).toBeVisible();
-      await expect(page.chat.getByText("Kandev: List Settings Resources")).toBeVisible();
-      await expect(page.chat.getByText("Kandev: Get Settings")).toBeVisible();
-      await expect(page.chat.getByText("Kandev: Update Settings")).toBeVisible();
+      await expect(page.chat.getByText("AideWell: List Settings Resources")).toBeVisible();
+      await expect(page.chat.getByText("AideWell: Get Settings")).toBeVisible();
+      await expect(page.chat.getByText("AideWell: Update Settings")).toBeVisible();
       expect(await testPage.evaluate(() => document.documentElement.scrollWidth)).toBe(
         await testPage.evaluate(() => document.documentElement.clientWidth),
       );

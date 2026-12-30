@@ -38,7 +38,7 @@ type PageTopbarProps = {
   icon?: ReactNode;
   /** Where the back link navigates to (default: "/") */
   backHref?: string;
-  /** Label for the parent breadcrumb (default: "Kandev") */
+  /** Label for the parent breadcrumb (default: "AideWell") */
   backLabel?: string;
   /**
    * Optional middle crumbs inserted between the back link and the title — use
@@ -565,7 +565,7 @@ export const PageTopbar = forwardRef<HTMLElement, PageTopbarProps>(function Page
     subtitle,
     icon,
     backHref = "/",
-    backLabel = "Kandev",
+    backLabel = "AideWell",
     parents,
     titleSlot,
     leading,

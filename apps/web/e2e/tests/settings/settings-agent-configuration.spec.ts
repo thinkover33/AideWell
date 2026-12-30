@@ -19,9 +19,9 @@ test.describe("Agent-accessible settings", () => {
       await expandSettingsToolCalls(page);
       await expect(page.chat.getByText("Kandev: Search Settings")).toBeVisible();
       await expect(page.chat.getByText("Kandev: Describe Setting")).toBeVisible();
-      await expect(page.chat.getByText("Kandev: List Settings Resources")).toBeVisible();
-      await expect(page.chat.getByText("Kandev: Get Settings")).toBeVisible();
-      await expect(page.chat.getByText("Kandev: Update Settings")).toBeVisible();
+      await expect(page.chat.getByText("AideWell: List Settings Resources")).toBeVisible();
+      await expect(page.chat.getByText("AideWell: Get Settings")).toBeVisible();
+      await expect(page.chat.getByText("AideWell: Update Settings")).toBeVisible();
       await expect((await apiClient.getAgentProfile(seedData.agentProfileId)).name).toBe(
         "Agent settings E2E",
       );

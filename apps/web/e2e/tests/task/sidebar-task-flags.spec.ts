@@ -18,7 +18,7 @@ test("adds, reads, edits, and removes a flag on another sidebar task", async ({
   await new SessionPage(testPage).waitForLoad();
   const updateToast = testPage
     .getByTestId("toast-message")
-    .filter({ hasText: "Kandev update available" });
+    .filter({ hasText: "AideWell update available" });
   if (await updateToast.isVisible()) {
     await updateToast.getByRole("button", { name: "Dismiss notification" }).click();
   }

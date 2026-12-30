@@ -86,7 +86,7 @@ test.describe("Agent host CLI model discovery on mobile", () => {
 
     const details = testPage.getByRole("dialog", { name: "Codex runtime details" });
     await expect(details).toContainText("ACP bridge · 2.14.0");
-    await expect(details).toContainText("Managed by Kandev");
+    await expect(details).toContainText("Managed by AideWell");
     await expect(details.getByTestId("session-runtime-package-codex-acp")).toHaveText(
       "@agentclientprotocol/codex-acp",
     );

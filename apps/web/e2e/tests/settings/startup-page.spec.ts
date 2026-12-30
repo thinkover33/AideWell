@@ -54,7 +54,7 @@ test.describe("Threads Home default", () => {
     );
     await testPage.reload();
     await expect(radio).toBeChecked();
-    await testPage.getByRole("link", { name: "Kandev home", exact: true }).click();
+    await testPage.getByRole("link", { name: "AideWell home", exact: true }).click();
     await expectThreadsHome(testPage, seedData.workspaceId);
 
     await testPage.getByTestId("view-toggle-list").click();
@@ -170,7 +170,7 @@ test.describe("Threads Home default", () => {
       .click();
     await expectThreadsHome(testPage, createdWorkspace.id);
     await testPage.goto(APPEARANCE_PATH);
-    await testPage.getByRole("link", { name: "Kandev home", exact: true }).click();
+    await testPage.getByRole("link", { name: "AideWell home", exact: true }).click();
     await expectThreadsHome(testPage, createdWorkspace.id);
     await testPage.reload();
     await expectThreadsHome(testPage, createdWorkspace.id);
@@ -204,7 +204,7 @@ test.describe("Threads Home default", () => {
     await testPage.goto(APPEARANCE_PATH);
     await testPage.getByRole("radio", { name: "Threads", exact: true }).click();
     await saveStartupChoice(testPage);
-    await testPage.getByRole("link", { name: "Kandev home", exact: true }).click();
+    await testPage.getByRole("link", { name: "AideWell home", exact: true }).click();
     await expectThreadsHome(testPage, seedData.workspaceId);
     const kanban = new KanbanPage(testPage);
     await testPage.getByTestId("view-toggle-kanban").click();

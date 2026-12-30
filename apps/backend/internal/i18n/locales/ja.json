@@ -1,10 +1,10 @@
 {
   "share.brandTag": "共有タスク",
   "share.builtWith": "構築",
-  "share.ctaTryKandev": "GitHub で kandev を試す",
+  "share.ctaTryKandev": "GitHub で AideWell を試す",
   "share.emptyMessage": "空",
-  "share.gistDescription": "kandev 共有：{{title}}",
-  "share.gistDescriptionUntitled": "kandev タスク共有",
+  "share.gistDescription": "AideWell 共有：{{title}}",
+  "share.gistDescriptionUntitled": "AideWell タスク共有",
   "share.messageCount_one": "{{count}} 件のメッセージ",
   "share.messageCount_other": "{{count}} 件のメッセージ",
   "share.metaAgent": "エージェント",
@@ -17,8 +17,8 @@
   "share.noMetadata": "メタデータなし",
   "share.openRenderedView": "**[レンダリングビューを開く →]({{url}})** で、整形された会話を確認できます。",
   "share.openShareHTML": "**{{file}} を開く** で、レンダリングされた会話を確認できます。",
-  "share.pageTitle": "{{title}}；kandev 共有",
-  "share.pitch": "**[kandev]({{url}})** から共有；オープンソースのエージェンティック開発環境。",
+  "share.pageTitle": "{{title}}；AideWell 共有",
+  "share.pitch": "**[AideWell]({{url}})** から共有；オープンソースのエージェンティック開発環境。",
   "share.rawExport": "生エクスポート：",
   "share.redacted": "編集済み：",
   "share.redactedBeforePublish": "公開前に編集済み：",
@@ -47,8 +47,8 @@
   "startup.page.progressUnavailable": "このステップの進捗は測定できません。",
   "startup.page.stalled": "{{duration}} 停滞中",
   "startup.page.timings": "起動時間の詳細",
-  "startup.page.title": "Kandev を起動しています",
-  "startup.page.waiting": "Kandev を起動中で、まだ到達できません。",
+  "startup.page.title": "AideWell を起動しています",
+  "startup.page.waiting": "AideWell を起動中で、まだ到達できません。",
   "startup.phase.applying_migrations": "マイグレーションを適用中",
   "startup.phase.backing_up_database": "データベースをバックアップ中",
   "startup.phase.initializing_services": "サービスを初期化中",
@@ -81,5 +81,5 @@
   "startup.unit.turns_other": "ターン",
   "webapp.assetReadFailed": "Web アセットを読み込めませんでした。",
   "webapp.devServerUnavailable": "Vite 開発サーバーを利用できません。",
-  "webapp.shellUnavailable": "Kandev Web アプリを利用できません。"
+  "webapp.shellUnavailable": "AideWell Web アプリを利用できません。"
 }

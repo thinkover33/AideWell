@@ -7,7 +7,7 @@ export const INTEGRATION_CHORD = "Control+Alt+g";
 
 export async function navigateHomeWithinApp(page: Page) {
   const documentOrigin = await page.evaluate(() => performance.timeOrigin);
-  await page.getByRole("link", { name: "Kandev home", exact: true }).click();
+  await page.getByRole("link", { name: "AideWell home", exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === "/");
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentOrigin);
 }

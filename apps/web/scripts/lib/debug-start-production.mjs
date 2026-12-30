@@ -534,7 +534,7 @@ export async function openObservedPage(browser, baseUrl) {
  * @param {string} reactVersion
  */
 export async function assertReactRuntime(page, reactVersion) {
-  assert.equal(await page.title(), "Debug Kandev", "the debug launcher keeps its runtime title");
+  assert.equal(await page.title(), "Debug AideWell", "the debug launcher keeps its runtime title");
   const renderers = await readReactRenderers(page);
   const reactRenderer = renderers.find(
     (renderer) => renderer.rendererPackageName === REACT_PACKAGE,

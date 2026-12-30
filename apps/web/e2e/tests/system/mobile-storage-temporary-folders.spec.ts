@@ -84,7 +84,7 @@ test.describe("Mobile system temporary folders", () => {
     await temporaryTrigger.tap();
     const entries = testPage.getByTestId("storage-temporary-entries");
     await expect(entries).toContainText("build-output");
-    await expect(entries).toContainText("Not tracked by Kandev");
+    await expect(entries).toContainText("Not tracked by AideWell");
     await expect(entries).toContainText("Unscanned usage is unknown");
     const review = testPage.getByTestId("storage-temporary-review-cleanup");
     const box = await review.boundingBox();

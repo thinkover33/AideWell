@@ -112,7 +112,7 @@ test.describe("Restart progress dialog startup detail", () => {
     });
     const alert = testPage.getByTestId("agent-runtime-alert");
     await expect(alert).toBeVisible();
-    await alert.getByRole("button", { name: "Restart Kandev" }).click();
+    await alert.getByRole("button", { name: "Restart AideWell" }).click();
 
     const dialog = testPage.getByTestId("restart-progress-dialog");
     await expect(dialog).toHaveAttribute("data-phase", "restarting");
@@ -180,7 +180,7 @@ test.describe("Restart progress dialog startup detail", () => {
     });
     const alert = testPage.getByTestId("agent-runtime-alert");
     await expect(alert).toBeVisible();
-    await alert.getByRole("button", { name: "Restart Kandev" }).click();
+    await alert.getByRole("button", { name: "Restart AideWell" }).click();
 
     const dialog = testPage.getByTestId("restart-progress-dialog");
     await expect(dialog).toHaveAttribute("data-phase", "restarting");

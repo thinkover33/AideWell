@@ -9,7 +9,7 @@ export const SIDEBAR_QUERY_PATH = /\/api\/v1\/workspaces\/[^/]+\/sidebar\/query(
 
 export async function waitForListPreview(page: Page) {
   await waitForFiniteAnimations(page.locator("body"));
-  await expect(page.getByText("Kandev update available", { exact: true })).toBeHidden({
+  await expect(page.getByText("AideWell update available", { exact: true })).toBeHidden({
     timeout: 15_000,
   });
 }

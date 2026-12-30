@@ -9,7 +9,7 @@ import (
 	"github.com/kandev/kandev/internal/common/config"
 )
 
-const startupTroubleshootingURL = "https://github.com/kdlbs/kandev/blob/main/docs/public/cli.md#startup-health-check-times-out"
+const startupTroubleshootingURL = "https://github.com/thinkover33/AideWell/blob/main/docs/AIDEWELL-WINDOWS-TRIAL.md"
 
 func formatStartupFailure(err error, endpoints backendEndpointSet, cfg *config.Config, backendLogPath string, backendStopped bool) string {
 	class, observations, healthErr, endpoints := startupFailureEvidence(err, endpoints)

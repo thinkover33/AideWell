@@ -68,7 +68,7 @@ export function AboutCard() {
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm" className="cursor-pointer">
             <a
-              href="https://github.com/kdlbs/kandev"
+              href="https://github.com/thinkover33/AideWell"
               target="_blank"
               rel="noreferrer"
               data-testid="system-about-github-link"
@@ -79,7 +79,7 @@ export function AboutCard() {
           </Button>
           <Button asChild variant="outline" size="sm" className="cursor-pointer">
             <a
-              href="https://kandev.ai/docs"
+              href="https://github.com/thinkover33/AideWell/blob/main/docs/AIDEWELL-WINDOWS-TRIAL.md"
               target="_blank"
               rel="noreferrer"
               data-testid="system-about-docs-link"
@@ -89,7 +89,7 @@ export function AboutCard() {
           </Button>
           <Button asChild variant="outline" size="sm" className="cursor-pointer">
             <a
-              href="https://github.com/kdlbs/kandev/issues/new"
+              href="https://github.com/thinkover33/AideWell/issues/new"
               target="_blank"
               rel="noreferrer"
               data-testid="system-about-issue-link"

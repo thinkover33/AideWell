@@ -23,7 +23,7 @@ export async function localizedReleaseNotice(
   });
   const toast = page.getByTestId("toast-message").filter({ hasText: "v99.0.1" });
   await expect(toast).toHaveCount(1);
-  await expect(toast).toContainText("Atualização do Kandev disponível");
+  await expect(toast).toContainText("Atualização do AideWell disponível");
   await expect(toast).toContainText(
     "O Kandev v99.0.1 está disponível. Abra Definições > Sistema > Atualizações para o rever.",
   );

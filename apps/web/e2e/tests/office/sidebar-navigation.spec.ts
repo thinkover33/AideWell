@@ -126,7 +126,7 @@ test.describe("Sidebar Home destination", () => {
 
     await testPage.goto("/settings/preferences/appearance");
     await expect(testPage.getByRole("radio", { name: "Threads", exact: true })).toBeChecked();
-    await testPage.getByRole("link", { name: "Kandev home", exact: true }).click();
+    await testPage.getByRole("link", { name: "AideWell home", exact: true }).click();
     await expect(testPage).toHaveURL(/\/office(\?|$)/);
     await expect(testPage.getByText("Agents Enabled")).toBeVisible();
   });

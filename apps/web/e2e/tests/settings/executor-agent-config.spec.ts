@@ -133,7 +133,7 @@ test.describe("remote credentials authentication mode", () => {
         "true",
       );
       await expect(
-        testPage.getByRole("status").filter({ hasText: "Kandev reuses existing logins" }),
+        testPage.getByRole("status").filter({ hasText: "AideWell reuses existing logins" }),
       ).toBeVisible();
 
       const floatingSave = testPage.getByTestId("settings-floating-save");
@@ -143,7 +143,7 @@ test.describe("remote credentials authentication mode", () => {
         "false",
       );
       await expect(
-        testPage.getByRole("status").filter({ hasText: "Kandev managed is the default" }),
+        testPage.getByRole("status").filter({ hasText: "AideWell managed is the default" }),
       ).toBeVisible();
 
       await testPage.locator("#profile-name").fill("E2E auth mode legacy renamed");
@@ -193,7 +193,7 @@ test.describe("remote credentials authentication mode", () => {
 
       await testPage.getByRole("radio", { name: EXECUTOR_MODE }).check();
       await expect(
-        testPage.getByRole("status").filter({ hasText: "Kandev reuses existing logins" }),
+        testPage.getByRole("status").filter({ hasText: "AideWell reuses existing logins" }),
       ).toBeVisible();
       await expect(testPage.getByText("Git Identity")).toBeVisible();
       await expect(fileAuth).toHaveCount(0);

@@ -137,7 +137,7 @@ export async function expectListCountSummaries(
     .click();
   const statusRow = chat.locator(`[data-activity-entry="${ids.status}"]`);
   await expect(statusRow).toHaveCount(1);
-  await expect(statusRow).toContainText("Kandev: List Workflows");
+  await expect(statusRow).toContainText("AideWell: List Workflows");
   await expect(statusRow).toContainText("Completed");
   await expect(statusRow.locator(`[title="${WORKSPACE_ID}"]`)).toBeVisible();
   await expect(statusRow).not.toContainText("0 workflows");
@@ -150,7 +150,7 @@ export async function expectListCountSummaries(
   await expect(itemsRow).toHaveCount(1);
   await expect(itemsRow).toContainText("2 workflows");
   await expect(itemsRow.locator(`[title="${WORKSPACE_ID}"]`)).toBeVisible();
-  await itemsRow.getByText("Kandev: List Workflows").click();
+  await itemsRow.getByText("AideWell: List Workflows").click();
   await expect(itemsRow).toContainText(ENTRY_NAME);
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(

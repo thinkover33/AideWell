@@ -126,7 +126,7 @@ function ProductFilter({
         onChange={(event) => onChange(event.target.value)}
       >
         <option value="">{t("system:changelogAllProducts")}</option>
-        <option value="@host">Kandev</option>
+        <option value="@host">AideWell</option>
         {plugins.map((plugin) => (
           <option key={plugin.id} value={plugin.id}>
             {plugin.name}

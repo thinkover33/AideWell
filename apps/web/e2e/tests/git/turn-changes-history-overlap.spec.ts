@@ -53,14 +53,14 @@ test.describe("turn change overlap attribution", () => {
       await session.waitForChatIdle();
       const card = session.activeChat().getByTestId("turn-changed-files-card").first();
       await expect(card).toBeVisible({ timeout: 30_000 });
-      await expect(card).toContainText("Another Kandev turn overlapped this checkout.");
+      await expect(card).toContainText("Another AideWell turn overlapped this checkout.");
 
       setTurnChangeOverlaps(dbPath, changeSetId!, []);
       await testPage.reload();
       await session.waitForLoad();
       await session.waitForChatIdle();
       const cleared = session.activeChat().getByTestId("turn-changed-files-card").first();
-      await expect(cleared).not.toContainText("Another Kandev turn overlapped this checkout.");
+      await expect(cleared).not.toContainText("Another AideWell turn overlapped this checkout.");
     } finally {
       await restorePreference();
     }

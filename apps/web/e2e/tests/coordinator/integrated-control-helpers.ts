@@ -166,7 +166,7 @@ async function workspaceOverviewPicker(
     await page.goto(`/kanban?workspace=${seedData.workspaceId}`);
     const updateToast = page
       .getByTestId("toast-message")
-      .filter({ hasText: "Kandev update available" });
+      .filter({ hasText: "AideWell update available" });
     if (await updateToast.count()) await updateToast.getByRole("button").click();
     await expect(updateToast).toHaveCount(0);
     await openPicker(page, mobile);

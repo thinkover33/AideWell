@@ -74,8 +74,8 @@ test("workflow CRUD and cross-resource setup preserve every config tool result",
         "Done listing",
       );
       await expandSettingsToolCalls(page);
-      await expect(page.chat.getByText("Kandev: List Workspaces")).toBeVisible({ timeout: 10_000 });
-      await expect(page.chat.getByText("Kandev: List Workflows")).toBeVisible({ timeout: 10_000 });
+      await expect(page.chat.getByText("AideWell: List Workspaces")).toBeVisible({ timeout: 10_000 });
+      await expect(page.chat.getByText("AideWell: List Workflows")).toBeVisible({ timeout: 10_000 });
     });
 
     // The config session already exists before any deletable workflow is created.
@@ -301,8 +301,8 @@ test("agent and profile lifecycle preserves model, name and MCP configuration", 
     );
     await expandSettingsToolCalls(page);
     await test.step("agent can list agents and profiles", async () => {
-      await expect(page.chat.getByText("Kandev: List Agents")).toBeVisible({ timeout: 10_000 });
-      await expect(page.chat.getByText("Kandev: List Agent Profiles")).toBeVisible({
+      await expect(page.chat.getByText("AideWell: List Agents")).toBeVisible({ timeout: 10_000 });
+      await expect(page.chat.getByText("AideWell: List Agent Profiles")).toBeVisible({
         timeout: 10_000,
       });
     });
@@ -322,8 +322,8 @@ test("agent and profile lifecycle preserves model, name and MCP configuration", 
       expect(profile.model).toBe("claude-sonnet-4-5-20250514");
     });
     await test.step("agent can get and update MCP config", async () => {
-      await expect(page.chat.getByText("Kandev: Get MCP Config")).toBeVisible({ timeout: 10_000 });
-      await expect(page.chat.getByText("Kandev: Update MCP Config")).toBeVisible({
+      await expect(page.chat.getByText("AideWell: Get MCP Config")).toBeVisible({ timeout: 10_000 });
+      await expect(page.chat.getByText("AideWell: Update MCP Config")).toBeVisible({
         timeout: 10_000,
       });
       const config = await apiClient.getAgentProfileMcpConfig(seedData.agentProfileId);
@@ -395,7 +395,7 @@ test("task listing, movement, archive and deletion use config-mode MCP", async (
   );
   await test.step("agent can list tasks in a workflow", async () => {
     await expandSettingsToolCalls(page);
-    await expect(page.chat.getByText("Kandev: List Tasks").first()).toBeVisible({
+    await expect(page.chat.getByText("AideWell: List Tasks").first()).toBeVisible({
       timeout: 10_000,
     });
   });
@@ -436,9 +436,9 @@ test("executor listing and profile lifecycle use config-mode MCP", async ({
     await expandSettingsToolCalls(page);
     const listing = page.chat
       .getByTestId("expandable-row")
-      .filter({ hasText: "Kandev: List Executors" });
+      .filter({ hasText: "AideWell: List Executors" });
     await expect(listing).toHaveCount(1);
-    await listing.getByText("Kandev: List Executors", { exact: true }).click();
+    await listing.getByText("AideWell: List Executors", { exact: true }).click();
     await expect(listing.locator("pre")).toContainText(executor.id);
   });
   await test.step("agent can create and delete an executor profile", async () => {

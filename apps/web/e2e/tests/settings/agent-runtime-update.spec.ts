@@ -27,7 +27,7 @@ test.describe("managed agent runtime updates", () => {
       testPage
         .getByTestId("runtime-manager-row-codex-app-server")
         .getByTestId("runtime-owner-codex-app-server"),
-    ).toHaveText("Managed by Kandev");
+    ).toHaveText("Managed by AideWell");
   });
 
   test("previews, approves, and streams an update without putting details on the card", async ({

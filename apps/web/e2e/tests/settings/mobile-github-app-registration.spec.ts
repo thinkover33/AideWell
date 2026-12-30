@@ -83,7 +83,7 @@ test.describe("Mobile workspace GitHub App onboarding", () => {
     await expectTouchTarget(drawer.getByRole("button", { name: "Add existing App" }));
 
     await drawer.getByRole("button", { name: "Add existing App" }).click();
-    await drawer.getByLabel("Public Kandev URL").fill("https://1.1.1.1");
+    await drawer.getByLabel("Public AideWell URL").fill("https://1.1.1.1");
     await drawer.getByRole("button", { name: "Generate setup instructions" }).click();
     await expect(drawer.getByText("Configure the existing App on GitHub")).toBeVisible();
     await expect(
