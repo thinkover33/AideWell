@@ -3,7 +3,7 @@
 SSH is a primary execution boundary, not a shell tool attached to a local
 model client. This is the design contract for project-level remote execution.
 The existing ordinary-task SSH executor is the foundation; the design below
-is not a declaration that Agent Projects already support SSH.
+distinguishes verified Linux SSH Scratch Worker support from future remote source and Coordinator capabilities.
 
 ## Runtime and persistence
 
@@ -114,5 +114,7 @@ The source fixture `agent-project-ssh-scratch.spec.ts` is opt-in: run on Linux
 with OpenSSH, `AIDEWELL_E2E_SSH_HELPER` set to a same-source executable Linux
 agentctl, and `AIDEWELL_E2E_SSH_MOCK_AGENT` set to the test mock CLI. Do not
 treat the UI, cross-build or ordinary SSH tests as proof of project-level
-remote execution; the real controller + remote Worker integration must pass
-before delivering this functionality.
+remote execution. The real controller + remote Worker integration passed on
+Linux with controlled mock ACP, covering scoped memory retrieval, reporting,
+remote directory identity and controller restart. Native Windows and real
+model-provider validation remain separate gates.

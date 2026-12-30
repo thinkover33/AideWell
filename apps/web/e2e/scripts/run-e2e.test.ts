@@ -341,6 +341,7 @@ describe("run-e2e.sh", () => {
     ],
     ["host", "chromium", "build-dev", false, ["tests/task/task-create-composition.spec.ts"], []],
     ["host", "chromium", "build-dev", false, ["tests/projects/agent-project-lifecycle.spec.ts"], []],
+    ["host", "chromium", "build-dev", false, ["tests/projects/agent-project-ssh-scratch.spec.ts"], []],
     [
       "host",
       "chromium",

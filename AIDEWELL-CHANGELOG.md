@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add explicit project-approved Linux SSH Scratch Worker placement with pinned executor, managed connection and verified route. The local Coordinator can delegate to an independent remote task directory, share read-only project notes and curated memory via scoped MCP, and receive a report. A real loopback OpenSSH + backend + Chromium test verifies Chinese memory retrieval, executor identity, task ownership and persistence after controller restart. Remote existing-folder/Git sources, remote Coordinator, and remote artifact preservation remain unsupported.
+
 - Rebrand product-facing UI, localized copy, icons and links while retaining upstream protocol/CLI compatibility and attribution.
 - Enable Agent Projects by default across production, development and test profiles; preserve explicit disabling. Clarify that onboarding workflow cards are informational, and guide users to Projects.
 - Add an opt-in actual OpenSSH controller fixture with same-process recovery and controlled ACP Agent turns on each side of a transport reconnect; real Windows/provider tests remain separate.

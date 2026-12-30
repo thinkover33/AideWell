@@ -40,10 +40,11 @@ This is an initial direction, not a release commitment. Validate the baseline be
 See [remote project contracts and acceptance gates](docs/AIDEWELL-SSH-PROJECTS.md).
 
 - Build same-source Linux amd64/arm64 agentctl helpers in both portable bundles, with checksums and no dependency on unrelated upstream downloads.
-- Prove ordinary SSH session launch, remote filesystem/terminal execution, reconnect to the same controller and replay, using an isolated Linux target.
-- Persist project and worker executor bindings independently. Keep exact machine/connection identity and explicit user selection; no fallback from failed SSH to the local host.
+- [x] Prove ordinary SSH session launch and reconnect to the same remote controller using isolated Linux OpenSSH and controlled ACP turns. Expand coverage to retained journal replay and interrupted project MCP calls.
+- [x] Initial local Coordinator + independently placed Linux SSH Scratch Worker, with immutable managed route and executor bindings; verify real-backend Chromium delegation, scoped Chinese project-memory retrieval, report and restart. Remote Coordinator and remote folder/Git sources remain follow-up.
 - Support remote Git and explicit existing remote folder sources, including non-Git research directories. Validate ownership and identity on the destination; never interpret a local absolute path as a remote path or reclaim a user-owned directory.
-- Deliver project context and memory to remote workers via scoped MCP; pin accepted evidence/artifacts and verify cross-host dependencies and recovery. Preserve journal/native session state where supported.
+- [x] Deliver project notes and accepted memory to remote Scratch Workers via scoped MCP.
+- Verify cross-host accepted evidence/artifact dependencies and remote artifact preservation. Preserve journal/native session state where supported.
 - Support a control plane on an always-on Linux server with a private client connection; clearly distinguish remote process survival from continued project scheduling while Windows is offline.
 - Verify native Windows-to-Linux operation with a real compatible agent separately from cross-build and mock coverage.
 
