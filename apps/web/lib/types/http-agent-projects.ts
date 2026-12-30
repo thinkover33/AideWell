@@ -61,6 +61,7 @@ export type AgentProjectHistoryItem = {
 };
 
 export type AgentProject = {
+  source_mode?: "repository" | "scratch";
   id: string;
   workspace_id: string;
   name: string;

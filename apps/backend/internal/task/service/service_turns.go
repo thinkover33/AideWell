@@ -1326,8 +1326,15 @@ func (s *Service) resolveAgentProjectWorkspace(
 	if err != nil {
 		return nil, err
 	}
+	scratch := false
+	if s.agentProjectScratchSourceResolver != nil {
+		scratch, err = s.agentProjectScratchSourceResolver(ctx, task.WorkspaceID, task.AgentProjectID)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return &lifecycle.ProjectWorkspaceAccess{
-		ContextPath: contextPath, PrimaryRepositoryID: primaryRepositoryID,
+		ContextPath: contextPath, PrimaryRepositoryID: primaryRepositoryID, Tier: task.AgentProjectTier, Scratch: scratch,
 	}, nil
 }
 
@@ -1359,6 +1366,12 @@ func (s *Service) resolveAgentProjectPrimaryRepositoryID(ctx context.Context, ta
 }
 
 func populateProjectWorkspacePaths(info *lifecycle.WorkspaceInfo, inventory []*models.TaskEnvironmentRepo) error {
+	if info.ProjectWorkspace.Scratch {
+		if len(info.WorkspaceRepositories) != 0 || len(inventory) != 0 || info.ProjectWorkspace.PrimaryRepositoryID != "" {
+			return fmt.Errorf("project scratch workspace contains unexpected repository inventory")
+		}
+		return nil
+	}
 	info.WorkspacePath = ""
 	populatePathsFromProjectRepositories(info)
 	if len(info.ProjectWorkspace.RepositoryWorktreePaths) == 0 {

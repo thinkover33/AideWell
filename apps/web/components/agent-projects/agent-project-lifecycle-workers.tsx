@@ -68,7 +68,9 @@ function WorkerCreationOptions({
   autoArchive,
   setTier,
   setAutoArchive,
+  scratch,
 }: {
+  scratch?: boolean;
   tier: "economy" | "frontier";
   autoArchive: boolean;
   setTier: (tier: "economy" | "frontier") => void;
@@ -92,12 +94,15 @@ function WorkerCreationOptions({
         <label className="flex min-h-8 items-center gap-2 text-sm max-md:min-h-11 [@media(pointer:coarse)]:min-h-11">
           <input
             type="checkbox"
-            checked={autoArchive}
+            checked={!scratch && autoArchive}
+            disabled={scratch}
             onChange={(event) => setAutoArchive(event.currentTarget.checked)}
           />
           {t("projects:autoArchive")}
         </label>
-        <p className="text-xs text-muted-foreground">{t("projects:autoArchiveHelp")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t(scratch ? "projects:scratchArchiveHelp" : "projects:autoArchiveHelp")}
+        </p>
       </div>
     </>
   );
@@ -176,15 +181,18 @@ function WorkerCreateFormFields({
       <WorkerCreationOptions
         tier={draft.tier}
         autoArchive={draft.autoArchive}
+        scratch={project.source_mode === "scratch"}
         setTier={(tier) => setDraft((current) => ({ ...current, tier }))}
         setAutoArchive={(autoArchive) => setDraft((current) => ({ ...current, autoArchive }))}
       />
-      <WorkerRepositorySelection
-        choices={choices}
-        selected={draft.repositoryIds}
-        onReset={() => setDraft((current) => ({ ...current, repositoryIds: [] }))}
-        onToggle={toggleRepository}
-      />
+      {project.source_mode !== "scratch" && (
+        <WorkerRepositorySelection
+          choices={choices}
+          selected={draft.repositoryIds}
+          onReset={() => setDraft((current) => ({ ...current, repositoryIds: [] }))}
+          onToggle={toggleRepository}
+        />
+      )}
     </>
   );
 }
@@ -206,10 +214,11 @@ export function WorkerCreateForm({
       title: draft.title.trim(),
       prompt: draft.prompt.trim(),
       tier: draft.tier,
-      repositories: draft.repositoryIds.length
-        ? draft.repositoryIds.map((repositoryId) => ({ repositoryId }))
-        : undefined,
-      autoArchive: draft.autoArchive,
+      repositories:
+        project.source_mode !== "scratch" && draft.repositoryIds.length
+          ? draft.repositoryIds.map((repositoryId) => ({ repositoryId }))
+          : undefined,
+      autoArchive: project.source_mode !== "scratch" && draft.autoArchive,
     });
   };
   return (

@@ -2353,6 +2353,12 @@ func (s *Service) SetAgentProjectLaunchResolver(resolver func(context.Context, *
 	s.agentProjectLaunchResolver = resolver
 }
 
+func (s *Service) SetAgentProjectScratchSourceResolver(resolver func(context.Context, string, string) (bool, error)) {
+	if s.executor != nil {
+		s.executor.SetAgentProjectScratchSourceResolver(resolver)
+	}
+}
+
 func (s *Service) SetAgentProjectContextPathResolver(resolver executor.AgentProjectContextPathResolver) {
 	if s.executor != nil {
 		s.executor.SetAgentProjectContextPathResolver(resolver)

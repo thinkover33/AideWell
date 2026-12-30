@@ -148,5 +148,10 @@
   "historyLoadFailed": "Ƥŕōĵēćţ ĥĩśţōŕŷ ćōũĺď ńōţ ƀē ĺōàďēď.",
   "projectWorkers": "Ŵōŕķēŕś",
   "reports": "Ŕēƥōŕţś",
-  "revision": "Ŕēvĩśĩōń {{generation}}"
+  "revision": "Ŕēvĩśĩōń {{generation}}",
+  "sourceMode": "[Přøjéçţ ŵøřķšþáçé]",
+  "sourceRepository": "[Ġîţ řéþøšîţøřý]",
+  "sourceScratch": "[Ľøçáļ ŵøřķšþáçé (ñø Ġîţ ŕéǫûîřéð)]",
+  "sourceScratchHelp": "[Éáçĥ áĝéñţ ĝéţš îţš øŵñ ţášķ ðîřéçţøřý áñð šĥářéš þřøjéçţ çøñţéxţ. Ľîñķîñĝ éxîšţîñĝ ƒøļðéřš îš ñøţ ýéţ šûþþøřţéð.]",
+  "scratchArchiveHelp": "[Áûţø ářçĥîvé îš ðîšáƀļéð ûñţîļ ţášķ øûţþûţ çáñ ƀé šáƒéļý þřéšéřvéð.]"
 }

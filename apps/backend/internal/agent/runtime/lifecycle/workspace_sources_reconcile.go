@@ -80,6 +80,10 @@ func reconcileProjectWorkspace(primaryRepositoryPath, contextPath, taskID, works
 	if err := validateProjectWorkspaceOwner(taskRoot, taskID, workspaceID, taskDirName); err != nil {
 		return "", err
 	}
+	return linkProjectContext(taskRoot, contextPath, taskID, taskDirName)
+}
+
+func linkProjectContext(taskRoot, contextPath, taskID, taskDirName string) (string, error) {
 	absContextPath, contextInfo, err := canonicalProjectContext(contextPath)
 	if err != nil {
 		return "", err
@@ -675,6 +679,9 @@ func workspaceSourceRoots(
 	}
 	if projectWorkspace != nil {
 		add(projectWorkspace.ContextPath)
+		if projectWorkspace.Scratch {
+			add(projectWorkspace.ScratchPath)
+		}
 		for _, path := range projectWorkspace.RepositoryWorktreePaths {
 			add(path)
 		}
@@ -697,12 +704,18 @@ func projectWritableRoots(projectWorkspace *ProjectWorkspaceAccess) ([]string, e
 	if projectWorkspace.ContextPath == "" {
 		return nil, fmt.Errorf("agent project context write root is unavailable")
 	}
-	if len(projectWorkspace.RepositoryWorktreePaths) == 0 {
+	paths := projectWorkspace.RepositoryWorktreePaths
+	if projectWorkspace.Scratch {
+		if len(paths) != 0 || projectWorkspace.PrimaryRepositoryID != "" || projectWorkspace.ScratchPath == "" {
+			return nil, fmt.Errorf("agent project scratch write root is unavailable or conflicts with repository mode")
+		}
+		paths = []string{projectWorkspace.ScratchPath}
+	} else if len(paths) == 0 {
 		return nil, fmt.Errorf("agent project repository write roots are unavailable")
 	}
-	roots := make([]string, 0, len(projectWorkspace.RepositoryWorktreePaths)+1)
+	roots := make([]string, 0, len(paths)+1)
 	seen := make(map[string]struct{}, cap(roots))
-	for _, path := range append([]string{projectWorkspace.ContextPath}, projectWorkspace.RepositoryWorktreePaths...) {
+	for _, path := range append([]string{projectWorkspace.ContextPath}, paths...) {
 		if path == "" {
 			return nil, fmt.Errorf("agent project repository write root is unavailable")
 		}

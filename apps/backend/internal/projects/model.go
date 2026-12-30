@@ -6,11 +6,17 @@ import (
 
 const MaxWorkerChangeRequests = 10
 
+const (
+	ProjectSourceRepository = "repository"
+	ProjectSourceScratch    = "scratch"
+)
+
 // Project is the durable workspace-level Agent Project configuration.
 type Project struct {
 	ID                   string     `json:"id"`
 	WorkspaceID          string     `json:"workspace_id"`
 	Name                 string     `json:"name"`
+	SourceMode           string     `json:"source_mode"`
 	RepositoryIDs        []string   `json:"repository_ids"`
 	PrimaryRepositoryID  string     `json:"primary_repository_id"`
 	CoordinatorProfileID string     `json:"coordinator_profile_id"`
@@ -110,6 +116,7 @@ type CreateRequest struct {
 	DelegationMode       string   `json:"delegation_mode,omitempty"`
 	WorkspaceID          string   `json:"workspace_id"`
 	Name                 string   `json:"name"`
+	SourceMode           string   `json:"source_mode,omitempty"`
 	RepositoryIDs        []string `json:"repository_ids"`
 	PrimaryRepositoryID  string   `json:"primary_repository_id"`
 	CoordinatorProfileID string   `json:"coordinator_profile_id"`

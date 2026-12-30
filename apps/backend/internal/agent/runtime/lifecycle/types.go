@@ -2022,6 +2022,10 @@ type WorkspaceFolderSpec struct {
 // ProjectWorkspaceAccess carries the durable context root and the project
 // task's isolated repository worktrees into runtime workspace admission.
 type ProjectWorkspaceAccess struct {
+	// Scratch is an explicit server-owned mode, never inferred from missing Git data.
+	Scratch bool
+	// ScratchPath is established only after task-root ownership validation.
+	ScratchPath             string
 	ContextPath             string
 	Tier                    string
 	PrimaryRepositoryID     string

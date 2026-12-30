@@ -132,6 +132,32 @@ describe("Agent Project repository selection", () => {
 });
 
 describe("Agent Project project persistence", () => {
+  it("creates scratch projects without waiting for repository inventory", async () => {
+    mocks.create.mockResolvedValue({ id: "scratch-1", source_mode: "scratch" });
+    const { result } = renderHook(() =>
+      useController({ formData: { ...formData, repositoriesLoaded: false, repositories: [] } }),
+    );
+    act(() => {
+      result.current.updateDraft({
+        name: "Research workspace",
+        sourceMode: "scratch",
+        repositoryIds: [],
+        primaryRepositoryId: "",
+        coordinatorProfileId: "coordinator",
+      });
+    });
+    expect(result.current.ready).toBe(true);
+    await act(async () => result.current.submit({ preventDefault: vi.fn() } as never));
+    expect(mocks.create).toHaveBeenCalledWith(
+      "ws-1",
+      expect.objectContaining({
+        sourceMode: "scratch",
+        repositoryIds: [],
+        primaryRepositoryId: "",
+      }),
+    );
+  });
+
   it("reuses the same create request key when retrying a draft after an error", async () => {
     mocks.create.mockRejectedValueOnce(new Error("response lost")).mockResolvedValue({ id: "p1" });
     const onOpenChange = vi.fn();

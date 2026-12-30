@@ -1,5 +1,12 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { test, expect } from "../../fixtures/test-base";
-import { waitForLatestSessionDone } from "../../helpers/session";
+import {
+  waitForLatestSessionDone,
+  waitForSessionState,
+  waitForWorkspacePath,
+} from "../../helpers/session";
+import { SessionPage } from "../../pages/session-page";
 import { setupAgentProjectFixture } from "./agent-projects-fixture";
 import {
   createLifecycleProject,
@@ -175,10 +182,315 @@ test("desktop project manager revises a report and preserves accepted history af
     });
     await openReport.click();
     const detail = testPage.getByRole("dialog", { name: workerTitle });
-    await expect(detail).toContainText("The revised project worker report is ready for review.");
+    await expect(detail).toContainText("The revised project worker report is ready for review.", {
+      timeout: 30_000,
+    });
     await expect(detail).toContainText("src/revised-result.ts");
     await testPage.keyboard.press("Escape");
     await expect(detail).toBeHidden();
+  } finally {
+    await fixture.cleanup(projectId || undefined);
+  }
+});
+
+test("project worker question waits for its coordinator and resumes into a report", async ({
+  testPage,
+  apiClient,
+  backend,
+  seedData,
+}) => {
+  test.setTimeout(240_000);
+  const fixture = await setupAgentProjectFixture(
+    apiClient,
+    backend,
+    seedData,
+    `project-question-${Date.now()}`,
+  );
+  let projectId = "";
+  try {
+    const project = await createLifecycleProject(
+      apiClient,
+      seedData,
+      fixture,
+      "Project question handoff",
+    );
+    projectId = project.id;
+    await testPage.setViewportSize({ width: 1280, height: 900 });
+    await testPage.goto(`/t/${project.main_task_id}`);
+    const coordinator = new SessionPage(testPage);
+    await coordinator.waitForLoad();
+    // The project coordinator's primary conversation receives worker events.
+    // Starting an additional session would put the queue hold on the wrong session.
+    await coordinator.sendMessageViaButton("/e2e:simple-message");
+    await waitForLatestSessionDone(
+      apiClient,
+      project.main_task_id,
+      1,
+      "Coordinator session started",
+    );
+    const parentSessions = (await apiClient.listTaskSessions(project.main_task_id)).sessions;
+    expect(parentSessions).toHaveLength(1);
+    const parentSession = parentSessions[0]!;
+    const identity = await apiClient.getQueueSessionIdentity(
+      project.main_task_id,
+      parentSession.id,
+    );
+    await apiClient.setQueueAutoRun(identity, false);
+
+    const args = JSON.stringify({
+      context: "AIDEWELL_E2E_PROJECT_QUESTION",
+      questions: [
+        {
+          id: "review",
+          title: "Review approach",
+          prompt: "Which approach should I take?",
+          options: [
+            { option_id: "a", label: "Approach A", description: "Submit evidence for review." },
+            { option_id: "b", label: "Approach B", description: "Wait for more evidence." },
+          ],
+        },
+      ],
+    });
+    const create = await apiClient.rawRequest(
+      "POST",
+      `/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${project.id}/workers`,
+      {
+        tier: "economy",
+        title: "Question worker",
+        prompt: `e2e:mcp:kandev:ask_parent_question_kandev(${args})`,
+      },
+    );
+    expect(create.ok, await create.text()).toBeTruthy();
+    const worker = (await readLifecycleProject(apiClient, seedData.workspaceId, project.id))
+      .workers[0]!;
+    let workerSessionId = "";
+    await expect
+      .poll(
+        async () => {
+          workerSessionId =
+            (await apiClient.listTaskSessions(worker.worker_task_id)).sessions[0]?.id ?? "";
+          return workerSessionId;
+        },
+        { timeout: 60_000 },
+      )
+      .not.toBe("");
+    await waitForSessionState(apiClient, {
+      taskId: worker.worker_task_id,
+      sessionId: workerSessionId,
+      expectedState: "WAITING_FOR_INPUT",
+      message: "Worker awaits its coordinator",
+      timeout: 60_000,
+    });
+    let questionId = "";
+    await expect
+      .poll(
+        async () => {
+          const { messages } = await apiClient.listSessionMessages(workerSessionId);
+          const pending = messages.filter(
+            (message) =>
+              message.metadata?.parent_question === true && message.metadata?.status === "pending",
+          );
+          questionId = String(pending[0]?.metadata?.parent_question_id ?? "");
+          return pending.length;
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(1);
+    expect(questionId).not.toBe("");
+    // Admission is durable while auto-run is held. Only the coordinator's
+    // real MCP response can resume the worker and cause its report.
+    await expect
+      .poll(
+        async () => {
+          const queue = await apiClient.getQueueStatus(identity);
+          return queue.entries.filter(
+            (entry) =>
+              entry.content.includes(questionId) &&
+              entry.content.includes("PROJECT WORKER QUESTION"),
+          ).length;
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(1);
+    await apiClient.setQueueAutoRun(identity, true);
+    await expect
+      .poll(
+        async () => {
+          const view = await readLifecycleProject(apiClient, seedData.workspaceId, project.id);
+          return view.workers.find((item) => item.worker_task_id === worker.worker_task_id)
+            ?.review_state;
+        },
+        { timeout: 120_000 },
+      )
+      .toBe("reviewable");
+    const { messages } = await apiClient.listSessionMessages(workerSessionId);
+    const answered = messages.filter(
+      (message) =>
+        message.metadata?.parent_question === true &&
+        message.metadata?.parent_question_id === questionId &&
+        message.metadata?.status === "answered",
+    );
+    expect(answered).toHaveLength(1);
+    expect(answered[0]?.metadata?.parent_question_response).toBe(
+      "/e2e:agent-project-worker-report",
+    );
+    await expect
+      .poll(
+        async () => {
+          const parentMessages = await apiClient.listSessionMessages(parentSession.id);
+          return parentMessages.messages.map((message) => message.content).join("\n");
+        },
+        { timeout: 30_000 },
+      )
+      .toContain("Answered the project worker question.");
+    await testPage.goto("/");
+    const surface = await openLifecycleManager(testPage, project.id, project.name, false);
+    await surface.getByRole("tab", { name: "Reports", exact: true }).click();
+    const report = surface.getByTestId(`agent-project-worker-${worker.worker_task_id}`);
+    await expect(report).toContainText("The project worker report is ready for review.");
+    await report.getByRole("button", { name: "Accept report", exact: true }).click();
+    await expect
+      .poll(
+        async () =>
+          (await readLifecycleProject(apiClient, seedData.workspaceId, project.id)).workers[0]
+            ?.review_state,
+      )
+      .toBe("accepted");
+  } finally {
+    await fixture.cleanup(projectId || undefined);
+  }
+});
+
+test("create a repository-free project, delegate a worker, and retain both task roots", async ({
+  testPage,
+  apiClient,
+  backend,
+  seedData,
+}) => {
+  test.setTimeout(240_000);
+  const fixture = await setupAgentProjectFixture(
+    apiClient,
+    backend,
+    seedData,
+    `scratch-project-${Date.now()}`,
+  );
+  let projectId = "";
+  const name = `Research notes ${Date.now()}`;
+  try {
+    await testPage.setViewportSize({ width: 1280, height: 900 });
+    await testPage.goto("/");
+    await testPage.getByTestId("agent-project-create-open").click();
+    const form = testPage.getByTestId("agent-project-form-desktop");
+    await form.getByTestId("agent-project-source-mode").selectOption("scratch");
+    await expect(form.getByRole("combobox", { name: "Primary repository" })).toHaveCount(0);
+    await form.getByTestId("agent-project-name").fill(name);
+    await form
+      .getByRole("combobox", { name: "Coordinator profile" })
+      .selectOption(fixture.profileId);
+    const workerArgs = {
+      tier: "economy",
+      title: "Research evidence",
+      prompt: "/e2e:agent-project-worker-report",
+    };
+    await form
+      .getByTestId("agent-project-initial-prompt")
+      .fill("Initialize the research workspace.");
+    await expect(form.getByTestId("agent-project-submit")).toBeEnabled();
+    await form.getByTestId("agent-project-submit").click();
+    const projectList = async () => {
+      const response = await apiClient.rawRequest(
+        "GET",
+        `/api/v1/workspaces/${seedData.workspaceId}/agent-projects`,
+      );
+      expect(response.ok).toBeTruthy();
+      return (await response.json()).projects as Array<{ id: string; name: string }>;
+    };
+    await expect
+      .poll(async () => {
+        projectId = (await projectList()).find((item) => item.name === name)?.id ?? "";
+        return projectId;
+      })
+      .not.toBe("");
+    const project = await readLifecycleProject(apiClient, seedData.workspaceId, projectId);
+    expect(project.source_mode).toBe("scratch");
+    expect(project.repository_ids).toEqual([]);
+    expect(project.primary_repository_id).toBe("");
+    await waitForLatestSessionDone(
+      apiClient,
+      project.main_task_id,
+      1,
+      "Scratch coordinator starts",
+    );
+    await testPage.goto(`/t/${project.main_task_id}`);
+    const coordinator = new SessionPage(testPage);
+    await coordinator.waitForLoad();
+    // Initial prompts include the server-owned coordinator task description.
+    // Use a subsequent message for the mock's line-oriented MCP script.
+    await coordinator.sendMessageViaButton(
+      `e2e:mcp:kandev:create_agent_project_worker_kandev(${JSON.stringify(workerArgs)})`,
+    );
+    await expect
+      .poll(
+        async () => {
+          const view = await readLifecycleProject(apiClient, seedData.workspaceId, projectId);
+          return view.workers.find((item) => item.title === workerArgs.title)?.review_state;
+        },
+        { timeout: 120_000 },
+      )
+      .toBe("reviewable");
+    const worker = (await readLifecycleProject(apiClient, seedData.workspaceId, projectId))
+      .workers[0]!;
+    expect(worker.repositories ?? []).toEqual([]);
+    const coordinatorSession = (await apiClient.listTaskSessions(project.main_task_id))
+      .sessions[0]!;
+    const workerSession = (await apiClient.listTaskSessions(worker.worker_task_id)).sessions[0]!;
+    const home = await fs.realpath(path.join(backend.tmpDir, ".kandev"));
+    const coordinatorRoot = await fs.realpath(
+      await waitForWorkspacePath(apiClient, project.main_task_id, coordinatorSession.id),
+    );
+    const workerRoot = await fs.realpath(
+      await waitForWorkspacePath(apiClient, worker.worker_task_id, workerSession.id),
+    );
+    expect(coordinatorRoot).toBe(
+      path.join(home, "tasks", seedData.workspaceId, project.main_task_id),
+    );
+    expect(workerRoot).toBe(path.join(home, "tasks", seedData.workspaceId, worker.worker_task_id));
+    expect(coordinatorRoot).not.toBe(workerRoot);
+    expect(await fs.realpath(path.join(coordinatorRoot, "context"))).toBe(
+      await fs.realpath(path.join(workerRoot, "context")),
+    );
+    // Synthetic marker files validate workspace persistence, not model-written artifacts.
+    await fs.writeFile(path.join(workerRoot, "实验 记录.txt"), "worker-only");
+    await fs.writeFile(
+      path.join(coordinatorRoot, "context", "fixture-evidence.md"),
+      "shared context",
+    );
+    await expect(fs.readFile(path.join(coordinatorRoot, "实验 记录.txt"))).rejects.toThrow();
+    expect(await fs.readFile(path.join(workerRoot, "context", "fixture-evidence.md"), "utf8")).toBe(
+      "shared context",
+    );
+
+    await testPage.goto("/");
+    const surface = await openLifecycleManager(testPage, projectId, name, false);
+    await surface.getByRole("tab", { name: "Reports", exact: true }).click();
+    const report = surface.getByTestId(`agent-project-worker-${worker.worker_task_id}`);
+    await expect(report).toContainText("The project worker report is ready for review.");
+    await report.getByRole("button", { name: "Accept report", exact: true }).click();
+    await expect
+      .poll(
+        async () =>
+          (await readLifecycleProject(apiClient, seedData.workspaceId, projectId)).workers[0]
+            ?.review_state,
+      )
+      .toBe("accepted");
+    await backend.restart();
+    const recovered = await readLifecycleProject(apiClient, seedData.workspaceId, projectId);
+    expect(recovered.source_mode).toBe("scratch");
+    expect(recovered.workers[0]?.review_state).toBe("accepted");
+    expect(await fs.readFile(path.join(workerRoot, "实验 记录.txt"), "utf8")).toBe("worker-only");
+    expect(
+      await fs.readFile(path.join(coordinatorRoot, "context", "fixture-evidence.md"), "utf8"),
+    ).toBe("shared context");
   } finally {
     await fixture.cleanup(projectId || undefined);
   }

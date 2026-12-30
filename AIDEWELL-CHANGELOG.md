@@ -10,3 +10,7 @@
 - Isolated the default per-user home from Kandev, disabled inherited release polling/check/apply and native service management, and separated the managed npm runtime install directory. Portable launchers use the same `.aidewell` home as direct launches.
 
 - Extended desktop mock-agent regression coverage to request a report revision, reject stale acceptance, and recover the accepted report after a backend restart. Documented the future project snapshot and portable recovery gates.
+
+- Verified the primary coordinator's held worker-question delivery, correlated MCP reply, worker continuation and report acceptance in the desktop mock ACP browser regression.
+
+- Added repository-free local project workspace foundations with independent task roots and explicit ownership checks. Runtime, focused project/form tests and the real-backend mock ACP browser lifecycle pass, including report acceptance and retained task files after restart. Existing folder links and scratch artifact preservation are not yet implemented.

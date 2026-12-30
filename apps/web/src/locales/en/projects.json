@@ -148,5 +148,10 @@
   "historyLoadFailed": "Project history could not be loaded.",
   "projectWorkers": "Workers",
   "reports": "Reports",
-  "revision": "Revision {{generation}}"
+  "revision": "Revision {{generation}}",
+  "sourceMode": "Project workspace",
+  "sourceRepository": "Git repository",
+  "sourceScratch": "Local scratch workspace (no Git required)",
+  "sourceScratchHelp": "Each agent gets its own task directory and shares project context. Linking existing folders is not yet supported.",
+  "scratchArchiveHelp": "Automatic archive is disabled until task output can be preserved safely."
 }

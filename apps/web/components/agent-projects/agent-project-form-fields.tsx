@@ -31,6 +31,7 @@ import { useTranslation } from "react-i18next";
 const EMPTY_PROJECT_REPOSITORIES: Repository[] = [];
 
 export type ProjectDraft = {
+  sourceMode?: "repository" | "scratch";
   name: string;
   initialPrompt: string;
   repositoryIds: string[];
@@ -46,6 +47,7 @@ export type ProjectDraft = {
 export function draftFor(project?: AgentProject): ProjectDraft {
   return {
     name: project?.name ?? "",
+    sourceMode: project?.source_mode ?? "repository",
     initialPrompt: "",
     repositoryIds: project?.repository_ids ?? [],
     remoteRepositories: [],
@@ -216,20 +218,47 @@ function ProjectRepositoryAndProfileFields({
     onPrimaryRepositoryChange,
     onDraftChange,
   } = formProps;
+  const { t } = useTranslation();
+  const scratch = draft.sourceMode === "scratch";
   return (
     <>
-      <ProjectRepositoriesField
-        workspaceId={workspaceId}
-        repositories={formData.repositories}
-        repositoriesLoaded={formData.repositoriesLoaded}
-        repositoryIds={draft.repositoryIds}
-        remoteRepositories={draft.remoteRepositories}
-        unavailableRepositoryIds={unavailableRepositoryIds}
-        mobile={mobile}
-        disabled={fieldsDisabled}
-        onToggle={onToggleRepository}
-        onSelectRemote={onSelectRemoteRepository}
-      />
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        {t("projects:sourceMode")}
+        <select
+          className="h-10 rounded-md border bg-background px-2"
+          value={draft.sourceMode ?? "repository"}
+          disabled={Boolean(project) || fieldsDisabled}
+          data-testid="agent-project-source-mode"
+          onChange={(event) => {
+            const sourceMode = event.currentTarget.value as "repository" | "scratch";
+            onDraftChange({
+              sourceMode,
+              repositoryIds: [],
+              remoteRepositories: [],
+              primaryRepositoryId: "",
+            });
+          }}
+        >
+          <option value="repository">{t("projects:sourceRepository")}</option>
+          <option value="scratch">{t("projects:sourceScratch")}</option>
+        </select>
+      </label>
+      {scratch ? (
+        <p className="text-xs text-muted-foreground">{t("projects:sourceScratchHelp")}</p>
+      ) : (
+        <ProjectRepositoriesField
+          workspaceId={workspaceId}
+          repositories={formData.repositories}
+          repositoriesLoaded={formData.repositoriesLoaded}
+          repositoryIds={draft.repositoryIds}
+          remoteRepositories={draft.remoteRepositories}
+          unavailableRepositoryIds={unavailableRepositoryIds}
+          mobile={mobile}
+          disabled={fieldsDisabled}
+          onToggle={onToggleRepository}
+          onSelectRemote={onSelectRemoteRepository}
+        />
+      )}
       <ProjectNameField
         name={draft.name}
         mobile={mobile}
@@ -245,15 +274,17 @@ function ProjectRepositoryAndProfileFields({
         />
       )}
       <div className="grid gap-3 md:grid-cols-2">
-        <ProjectPrimaryRepositoryField
-          project={project}
-          repositories={formData.repositories}
-          remoteRepositories={draft.remoteRepositories}
-          draft={draft}
-          mobile={mobile}
-          disabled={fieldsDisabled}
-          onChange={onPrimaryRepositoryChange}
-        />
+        {!scratch && (
+          <ProjectPrimaryRepositoryField
+            project={project}
+            repositories={formData.repositories}
+            remoteRepositories={draft.remoteRepositories}
+            draft={draft}
+            mobile={mobile}
+            disabled={fieldsDisabled}
+            onChange={onPrimaryRepositoryChange}
+          />
+        )}
         <ProjectCoordinatorField
           project={project}
           draft={draft}

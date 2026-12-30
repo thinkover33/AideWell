@@ -2855,7 +2855,17 @@ func (m *Manager) launchInternal(ctx context.Context, req *LaunchRequest) (*Agen
 	if err := validateWorkspaceFolderExecutor(req.ExecutorType, req.WorkspaceFolders); err != nil {
 		return nil, err
 	}
-	workspacePath, mainRepoGitDir, worktreeID, worktreeBranch := m.launchResolveWorkspacePath(ctx, req)
+	var workspacePath, mainRepoGitDir, worktreeID, worktreeBranch string
+	projectScratch := req.ProjectWorkspace != nil && req.ProjectWorkspace.Scratch
+	if projectScratch {
+		var err error
+		workspacePath, err = m.prepareProjectScratchLaunch(req)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		workspacePath, mainRepoGitDir, worktreeID, worktreeBranch = m.launchResolveWorkspacePath(ctx, req)
+	}
 	if err := validateLaunchWorkspaceAdmissionWithAdoption(ctx, req, workspacePath, m.worktreeMgr); err != nil {
 		return nil, err
 	}
@@ -2915,7 +2925,7 @@ func (m *Manager) launchInternal(ctx context.Context, req *LaunchRequest) (*Agen
 	// worktree resume must re-enter preparation so a missing branch can be
 	// reported and an explicit replacement action can materialize it.
 	offset := progressRecorder.Len()
-	if shouldPrepareEnvironment(req) {
+	if !projectScratch && shouldPrepareEnvironment(req) {
 		prepResult = m.runEnvironmentPreparerWithProgress(ctx, &reqWithWorktree, workspacePath, progressRecorder.Callback(offset))
 	} else {
 		m.logger.Debug("skipping environment preparation for resumed session",
@@ -2950,7 +2960,12 @@ func (m *Manager) launchInternal(ctx context.Context, req *LaunchRequest) (*Agen
 			return nil, err
 		}
 	}
-	if reqWithWorktree.ProjectWorkspace != nil {
+	if projectScratch {
+		if err := applyAgentProjectInstructions(&reqWithWorktree, workspacePath); err != nil {
+			publishPrepareCompletion(false, err)
+			return nil, err
+		}
+	} else if reqWithWorktree.ProjectWorkspace != nil {
 		if err := prepareProjectWorkspaceForLaunch(&reqWithWorktree, prepResult, &workspacePath); err != nil {
 			publishPrepareCompletion(false, err)
 			return nil, err
@@ -3170,15 +3185,14 @@ func applyAgentProjectInstructions(req *LaunchRequest, primaryWorktreePath strin
 	if tier != "coordinator" && tier != "economy" && tier != "frontier" {
 		return fmt.Errorf("agent project tier is unavailable for launch instructions")
 	}
-	req.TaskDescription = sysprompt.InjectAgentProjectInstructions(
-		req.TaskDescription,
-		sysprompt.AgentProjectInstructions(
-			tier,
-			req.ProjectWorkspace.ContextPath,
-			primaryWorktreePath,
-			req.ProjectWorkspace.RepositoryWorktreePaths,
-		),
-	)
+	var instructions string
+	if req.ProjectWorkspace.Scratch {
+		instructions = sysprompt.AgentProjectScratchInstructions(tier, req.ProjectWorkspace.ContextPath, primaryWorktreePath)
+	} else {
+		instructions = sysprompt.AgentProjectInstructions(tier, req.ProjectWorkspace.ContextPath, primaryWorktreePath,
+			req.ProjectWorkspace.RepositoryWorktreePaths)
+	}
+	req.TaskDescription = sysprompt.InjectAgentProjectInstructions(req.TaskDescription, instructions)
 	if req.Metadata == nil {
 		req.Metadata = make(map[string]interface{})
 	}

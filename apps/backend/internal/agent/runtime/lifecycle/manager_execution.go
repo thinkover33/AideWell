@@ -1381,6 +1381,9 @@ type executionEnvironmentPreparation struct {
 }
 
 func (m *Manager) reconcileExecutionWorkspace(ctx context.Context, taskID string, info *WorkspaceInfo) error {
+	if info.ProjectWorkspace != nil && info.ProjectWorkspace.Scratch {
+		return m.recoverProjectScratchWorkspace(taskID, info)
+	}
 	if err := validateWorkspaceFolderExecutor(info.ExecutorType, info.WorkspaceFolders); err != nil {
 		return err
 	}

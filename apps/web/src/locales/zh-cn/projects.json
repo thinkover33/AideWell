@@ -148,5 +148,10 @@
   "historyLoadFailed": "无法加载项目历史记录。",
   "projectWorkers": "工作者",
   "reports": "报告",
-  "revision": "第 {{generation}} 次修订"
+  "revision": "第 {{generation}} 次修订",
+  "sourceMode": "项目工作空间",
+  "sourceRepository": "Git 仓库",
+  "sourceScratch": "本地工作空间（无需 Git）",
+  "sourceScratchHelp": "每个智能体使用独立的任务目录，并共享项目上下文。暂不支持关联已有文件夹。",
+  "scratchArchiveHelp": "在实现任务成果的持久保存前，暂不支持自动归档。"
 }

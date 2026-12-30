@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"math/rand"
 	"os"
@@ -493,6 +494,47 @@ func handleAutopilotParentQuestion(e *emitter, prompt string) bool {
 	return true
 }
 
+const projectQuestionFixtureContext = "AIDEWELL_E2E_PROJECT_QUESTION"
+const projectQuestionFixtureAnswer = "/e2e:agent-project-worker-report"
+
+var projectWorkerReplyRegex = regexp.MustCompile(`worker_task_id=([0-9a-fA-F-]+), reply_to_question_id=([0-9a-fA-F-]+)`)
+
+// Only the explicit test question is answered automatically. The production
+// coordinator question envelope supplies the actual worker and question IDs.
+func handleProjectWorkerQuestion(e *emitter, prompt string) bool {
+	if !strings.Contains(prompt, "PROJECT WORKER QUESTION") || !strings.Contains(prompt, projectQuestionFixtureContext) {
+		return false
+	}
+	matches := projectWorkerReplyRegex.FindStringSubmatch(prompt)
+	if len(matches) != 3 {
+		e.text("Mock coordinator could not parse the project question reply route.")
+		return true
+	}
+	const toolName = "message_agent_project_worker_kandev"
+	args := map[string]any{
+		"worker_task_id":       matches[1],
+		"reply_to_question_id": matches[2],
+		"message":              projectQuestionFixtureAnswer,
+	}
+	toolID := nextToolID()
+	e.startTool(toolID, toolName, acp.ToolKindOther, args)
+	result, err := e.callMCPToolCtx(e.ctx, "kandev", toolName, args)
+	if err != nil {
+		e.completeTool(toolID, map[string]any{toolKeyError: err.Error()})
+		return true
+	}
+	e.completeTool(toolID, map[string]any{toolKeyResult: result})
+	var reply struct {
+		Status string `json:"status"`
+	}
+	if json.Unmarshal([]byte(result), &reply) != nil || reply.Status != "answered" {
+		e.text("Mock coordinator did not receive a successful answer receipt.")
+		return true
+	}
+	e.text("Answered the project worker question.")
+	return true
+}
+
 // handlePrompt routes a user prompt to the appropriate sequence generator.
 func handlePrompt(e *emitter, prompt, model string) {
 	prompt = strings.TrimSpace(prompt)
@@ -510,7 +552,7 @@ func handlePrompt(e *emitter, prompt, model string) {
 	} else if scenario, ok := parseOfficeScenarioDirective(prompt); ok {
 		cmd = "/e2e:" + scenario
 	}
-	if handleAutopilotParentQuestion(e, cmd) {
+	if handleProjectWorkerQuestion(e, cmd) || handleAutopilotParentQuestion(e, cmd) {
 		return
 	}
 

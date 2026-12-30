@@ -8,6 +8,7 @@ import type {
 } from "@/lib/types/http-agent-projects";
 
 export type CreateAgentProjectPayload = {
+  sourceMode?: "scratch" | "repository";
   name: string;
   repositoryIds: string[];
   primaryRepositoryId: string;
@@ -90,6 +91,7 @@ export async function createAgentProject(
       method: "POST",
       body: JSON.stringify({
         name: payload.name,
+        source_mode: payload.sourceMode,
         repository_ids: payload.repositoryIds,
         primary_repository_id: payload.primaryRepositoryId,
         coordinator_profile_id: payload.coordinatorProfileId,

@@ -586,6 +586,7 @@ func lifecycleProjectWorkspace(projectWorkspace *executor.ProjectWorkspaceAccess
 	}
 	return &lifecycle.ProjectWorkspaceAccess{
 		ContextPath:             projectWorkspace.ContextPath,
+		Scratch:                 projectWorkspace.Scratch,
 		Tier:                    projectWorkspace.Tier,
 		RepositoryWorktreePaths: append([]string(nil), projectWorkspace.RepositoryWorktreePaths...),
 	}

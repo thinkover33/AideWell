@@ -148,5 +148,10 @@
   "historyLoadFailed": "プロジェクト履歴を読み込めませんでした。",
   "projectWorkers": "ワーカー",
   "reports": "レポート",
-  "revision": "リビジョン {{generation}}"
+  "revision": "リビジョン {{generation}}",
+  "sourceMode": "プロジェクトの作業領域",
+  "sourceRepository": "Git リポジトリ",
+  "sourceScratch": "ローカル作業領域（Git 不要）",
+  "sourceScratchHelp": "各エージェントは独立したタスクディレクトリを使用し、プロジェクトのコンテキストを共有します。既存フォルダのリンクにはまだ対応していません。",
+  "scratchArchiveHelp": "タスクの成果を安全に保存できるようになるまで、自動アーカイブは無効です。"
 }

@@ -167,3 +167,73 @@ second report ID and generation (22.0s overall, test 16.8s). Focused mock
 scenario tests passed. This establishes controlled report/review and revision
 recovery; coordinator question/reply, live provider behavior and Windows
 runtime remain separate release gates.
+
+
+### Coordinator question and correlated answer
+
+The desktop regression now exercises a separate project question flow. The
+operator starts the primary coordinator conversation via the normal chat
+composer, pauses queue auto-run, and creates a mock ACP worker that asks its
+coordinator via the real parent-question MCP tool. The worker reaches
+`WAITING_FOR_INPUT`, its persisted question is pending, and the primary
+coordinator queue has exactly one matching event. Enabling auto-run delivers
+the event to the mock coordinator, which answers with the actual worker and
+question IDs via `message_agent_project_worker_kandev`. The worker resumes
+and submits a report; the test verifies the persisted answered question and
+coordinator's successful receipt, then accepts the report in the manager UI.
+
+The combined Chromium spec passed **2/2** (1.5m overall, revision/restart
+39.1s, question/reply 38.1s) using the actual Linux production backend,
+agentctl and mock ACP. The targeted Go mock/project/MCP-handler tests also
+passed, including the new correlated reply fixture. This remains synthetic
+model behavior, not validation of real model integration or Windows runtime.
+
+A diagnostic run showed that opening a new secondary coordinator session
+while a primary session is still unstarted does not change the delivery
+target: questions correctly enter the primary session's queue, not the
+secondary session. This test uses the intended primary conversation; the
+UI should make that destination explicit for users who open additional
+sessions. A cold restart run also needed more time for the report dialog
+to hydrate, so the regression waits up to 30 seconds for the actual report
+content instead of assuming a five-second load.
+
+### Repository-free project workspace foundation
+
+Scratch mode is an explicit project-level source choice (existing project
+records default to repository mode). It does not treat missing repository
+configuration as permission to enter a different workspace. The project
+service supplies an explicitly empty workspace source list to the coordinator
+and each worker, prohibits mixed repository selections, and keeps automatic
+worker archive disabled until task output can be preserved safely.
+
+The runtime creates and validates an owned per-task directory under the
+configured home, with a context link to the existing project-owned canonical
+context directory. The owned directory does not require a Git checkout.
+Recovery refuses a missing root, a mismatched ownership marker, an arbitrary
+workspace location or a context link to another project. Worker and
+coordinator output directories are distinct. The workspace instructions
+identify the scratch root and `./context` rather than implying a Git branch.
+Linked external folders are not yet supported.
+
+Focused lifecycle and sysprompt tests passed (2.111s and 0.142s respectively),
+including independent roots, shared context contents, Chinese/space path
+names, reconstruction after restart, and wrong-root / wrong-context refusal.
+Focused project tests passed (0.222s). The three focused frontend test files
+passed 24/24 tests, including scratch form readiness without loaded repository
+inventory. Production frontend build and direct Linux backend/agentctl
+build passed. The audited Chromium spec passed **3/3** in 1.3m: repository
+report revision/restart (26.2s), correlated worker question (21.7s), and
+scratch project creation, coordinator MCP dispatch, review, acceptance,
+distinct task roots and shared context, retained synthetic task output and
+accepted state after backend restart (21.3s).
+
+The first scratch test run created the project and started its coordinator
+but the mock's line-oriented MCP script was not recognized inside the
+initial prompt combined with the server task description. The corrected
+test starts the coordinator with an ordinary initial prompt, then sends the
+script as a subsequent primary-conversation message. A repository-context
+unavailable warning from the tracker and Git base capture remains a UX
+cleanup item for repo-less sessions. The test's marker files are synthetic
+fixture outputs rather than artifacts produced by a real model. Artifact
+preservation before archive, native provider behavior, linked folders and
+Windows runtime remain separate gates.

@@ -138,6 +138,9 @@ func (s *Service) CreateWorker(ctx context.Context, coordinatorTaskID string, re
 	req.Tier = strings.TrimSpace(req.Tier)
 	req.Title = strings.TrimSpace(req.Title)
 	req.Prompt = strings.TrimSpace(req.Prompt)
+	if project.SourceMode == ProjectSourceScratch && req.AutoArchive {
+		return nil, fmt.Errorf("%w: scratch worker auto-archive requires durable artifact preservation", ErrInvalidWorkerRequest)
+	}
 	profileID, err := s.validateWorkerAdmission(ctx, coordinator, project, req)
 	if err != nil {
 		return nil, err
@@ -187,14 +190,16 @@ func (s *Service) createWorkerTask(
 	profileID string,
 	repositories []taskservice.TaskRepositoryInput,
 ) (*WorkerView, error) {
-	created, err := s.tasks.CreateAgentProjectTask(ctx, &taskservice.CreateTaskRequest{
+	taskRequest := &taskservice.CreateTaskRequest{
 		WorkspaceID: project.WorkspaceID, AgentProjectID: project.ID,
 		AgentProjectTier: req.Tier, AgentProjectProfileID: profileID,
 		WorkflowID: "", WorkflowStepID: "", ParentID: coordinator.ID,
 		Title: req.Title, Description: req.Prompt, StartAgent: true,
 		AssigneeAgentProfileID: profileID, Repositories: repositories,
 		WorkspacePolicy: &taskservice.WorkspacePolicy{Mode: "new_workspace"},
-	})
+	}
+	applyProjectTaskSources(project, taskRequest)
+	created, err := s.tasks.CreateAgentProjectTask(ctx, taskRequest)
 	if err != nil {
 		return nil, fmt.Errorf("create project worker: %w", err)
 	}
@@ -254,6 +259,12 @@ func (s *Service) getWorkerByParent(
 func (s *Service) resolveWorkerRepositories(
 	ctx context.Context, project *Project, requested []WorkerRepositoryInput,
 ) ([]taskservice.TaskRepositoryInput, error) {
+	if project.SourceMode == ProjectSourceScratch {
+		if len(requested) != 0 {
+			return nil, fmt.Errorf("%w: scratch project cannot select repositories", ErrInvalidWorkerRequest)
+		}
+		return nil, nil
+	}
 	selected := selectedWorkerRepositories(project, requested)
 	if len(selected) == 0 {
 		return nil, fmt.Errorf("%w: project has no repositories", ErrInvalidWorkerRequest)

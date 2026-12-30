@@ -32,24 +32,24 @@ func (s *Store) CreateOrGet(ctx context.Context, project *Project, requestKey st
 	}
 	query := s.db.Rebind(`
 		INSERT INTO agent_projects (
-			id, workspace_id, name, repository_ids, primary_repository_id,
+			id, workspace_id, name, repository_ids, primary_repository_id, source_mode,
 			coordinator_profile_id, economy_profile_id, frontier_profile_id,
 			executor_profile_id, request_key, delegation_mode, revision, created_at, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
 		ON CONFLICT (workspace_id, request_key) WHERE request_key != '' DO NOTHING
 	`)
 	if requestKey == "" {
 		query = s.db.Rebind(`
 			INSERT INTO agent_projects (
-				id, workspace_id, name, repository_ids, primary_repository_id,
+				id, workspace_id, name, repository_ids, primary_repository_id, source_mode,
 				coordinator_profile_id, economy_profile_id, frontier_profile_id,
 				executor_profile_id, request_key, delegation_mode, revision, created_at, updated_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
 		`)
 	}
 	now := time.Now().UTC()
 	if _, err := s.db.ExecContext(ctx, query,
-		project.ID, project.WorkspaceID, project.Name, string(encodedRepos), project.PrimaryRepositoryID,
+		project.ID, project.WorkspaceID, project.Name, string(encodedRepos), project.PrimaryRepositoryID, normalizedProjectSourceMode(project.SourceMode),
 		project.CoordinatorProfileID, project.EconomyProfileID, project.FrontierProfileID,
 		project.ExecutorProfileID, requestKey, normalizedDelegationMode(project.DelegationMode), now, now,
 	); err != nil {
@@ -316,7 +316,7 @@ func (s *Store) Delete(ctx context.Context, workspaceID, projectID string) error
 }
 
 const projectSelect = `
-	SELECT id, workspace_id, name, repository_ids, primary_repository_id,
+	SELECT id, workspace_id, name, repository_ids, primary_repository_id, source_mode,
 		coordinator_profile_id, economy_profile_id, frontier_profile_id,
 		executor_profile_id, main_task_id, delegation_mode, next_event_seq,
 		revision, archived_at, created_at, updated_at
@@ -331,7 +331,7 @@ func scanProject(row rowScanner) (*Project, error) {
 	var project Project
 	var repositories string
 	if err := row.Scan(
-		&project.ID, &project.WorkspaceID, &project.Name, &repositories, &project.PrimaryRepositoryID,
+		&project.ID, &project.WorkspaceID, &project.Name, &repositories, &project.PrimaryRepositoryID, &project.SourceMode,
 		&project.CoordinatorProfileID, &project.EconomyProfileID, &project.FrontierProfileID,
 		&project.ExecutorProfileID, &project.MainTaskID, &project.DelegationMode, &project.NextEventSeq,
 		&project.Revision, &project.ArchivedAt,

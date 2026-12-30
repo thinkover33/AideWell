@@ -148,5 +148,10 @@
   "historyLoadFailed": "Impossible de charger l’historique du projet.",
   "projectWorkers": "Agents",
   "reports": "Rapports",
-  "revision": "Révision {{generation}}"
+  "revision": "Révision {{generation}}",
+  "sourceMode": "Espace de travail du projet",
+  "sourceRepository": "Dépôt Git",
+  "sourceScratch": "Espace de travail local (sans Git)",
+  "sourceScratchHelp": "Chaque agent dispose de son propre dossier de tâche et partage le contexte du projet. Le lien vers des dossiers existants n’est pas encore pris en charge.",
+  "scratchArchiveHelp": "L’archivage automatique est désactivé tant que les résultats des tâches ne peuvent pas être conservés en toute sécurité."
 }

@@ -3462,14 +3462,11 @@ func (e *Executor) buildLaunchAgentRequest(ctx context.Context, task *v1.Task, s
 		return nil, execConfig, err
 	}
 	if task.AgentProjectID != "" {
-		contextPath, pathErr := e.resolveAgentProjectContextPath(ctx, task.AgentProjectID)
+		access, pathErr := e.resolveAgentProjectWorkspaceAccess(ctx, task)
 		if pathErr != nil {
 			return nil, execConfig, pathErr
 		}
-		if contextPath == "" {
-			return nil, execConfig, fmt.Errorf("agent project context path is unavailable")
-		}
-		req.ProjectWorkspace = &ProjectWorkspaceAccess{ContextPath: contextPath, Tier: task.AgentProjectTier}
+		req.ProjectWorkspace = access
 	}
 
 	// Activate config-mode MCP tools when config_mode is set in session metadata.

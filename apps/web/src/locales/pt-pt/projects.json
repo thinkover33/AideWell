@@ -148,5 +148,10 @@
   "historyLoadFailed": "Não foi possível carregar o histórico do projeto.",
   "projectWorkers": "Agentes",
   "reports": "Relatórios",
-  "revision": "Revisão {{generation}}"
+  "revision": "Revisão {{generation}}",
+  "sourceMode": "Espaço de trabalho do projeto",
+  "sourceRepository": "Repositório Git",
+  "sourceScratch": "Espaço de trabalho local (sem Git)",
+  "sourceScratchHelp": "Cada agente tem a sua própria pasta de tarefas e partilha o contexto do projeto. Ainda não é possível associar pastas existentes.",
+  "scratchArchiveHelp": "O arquivo automático está desativado até que os resultados das tarefas possam ser preservados em segurança."
 }

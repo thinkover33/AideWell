@@ -9,12 +9,15 @@ This is an initial direction, not a release commitment. Validate the baseline be
 - [ ] Validate the supervisor launcher and Windows runtime; the cloud sandbox currently blocks UNIX IPC used by the Linux launcher and Wine.
 - [x] Verify the local Agent Project worker → report → acceptance → history flow in Chromium against the actual backend and a controlled mock ACP agent.
 - [x] Verify a worker report revision, stale-report rejection and accepted-revision history after a backend restart with the controlled mock ACP agent.
-- Verify a coordinator question/reply round trip; run an actual compatible agent when credentials are available.
+- [x] Verify the primary coordinator conversation receives a held worker question, sends a correlated MCP answer, and the worker resumes into an accepted report with a controlled mock ACP agent.
+- Verify real compatible agents and make the primary coordinator conversation clear when additional sessions exist.
 - Isolate defaults, disable upstream self-updates and native service management for the portable trial; review inherited desktop and remote installer identities separately.
 - Audit product-specific integrations, disabled experimental features and upstream-specific publishing configuration before activating them.
 
 ## Milestone 1 — durable project workspace
 
+- [x] Verify explicitly selected repository-free task roots, shared context, isolation, fail-closed ownership and recovery in lifecycle tests.
+- [x] Validate the complete scratch-project creation, delegation, report and restart flow in Chromium with controlled mock ACP. The local scratch source requires no configured Git repository; linked existing folders are a separate next capability.
 - Support both repository-backed projects and ordinary local-folder/research projects, while retaining isolated Git worktrees where appropriate.
 - Keep dedicated project context separate from transient worker conversations. Store human-visible decisions, evidence, artifacts, current state, and open questions with provenance and revision information.
 - Provide project-scoped retrieval and deterministic recovery on a new session after restart. Include short Chinese queries and mixed mathematical notation in retrieval tests; exclude unaccepted worker proposals and other projects' data from accepted-state results.

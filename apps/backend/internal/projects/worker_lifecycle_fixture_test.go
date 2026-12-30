@@ -27,6 +27,7 @@ const lifecycleSchema = `
 CREATE TABLE agent_projects (
 	id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, name TEXT NOT NULL,
 	repository_ids TEXT NOT NULL, primary_repository_id TEXT NOT NULL,
+		source_mode TEXT NOT NULL DEFAULT 'repository',
 	coordinator_profile_id TEXT NOT NULL, economy_profile_id TEXT NOT NULL,
 	frontier_profile_id TEXT NOT NULL, executor_profile_id TEXT NOT NULL,
 	main_task_id TEXT NOT NULL DEFAULT '', request_key TEXT NOT NULL DEFAULT '',
@@ -107,15 +108,16 @@ func (r *lifecycleProfileReader) set(profile *settingsmodels.AgentProfile) {
 }
 
 type lifecycleTasksStub struct {
-	mu         sync.Mutex
-	db         *sqlx.DB
-	tasks      map[string]*models.Task
-	sessions   map[string]*models.TaskSession
-	turns      map[string]*models.Turn
-	messages   map[string]*models.Message
-	workspaces map[string][]taskservice.ProjectWorkerArchiveWorkspace
-	pending    map[string]bool
-	createErr  error
+	mu             sync.Mutex
+	db             *sqlx.DB
+	tasks          map[string]*models.Task
+	sessions       map[string]*models.TaskSession
+	turns          map[string]*models.Turn
+	messages       map[string]*models.Message
+	workspaces     map[string][]taskservice.ProjectWorkerArchiveWorkspace
+	pending        map[string]bool
+	createErr      error
+	createRequests map[string]taskservice.CreateTaskRequest
 }
 
 func (s *lifecycleTasksStub) AuthorizeWorkspaceScope(context.Context, string, authz.Scope) error {
@@ -172,6 +174,10 @@ func (s *lifecycleTasksStub) CreateAgentProjectTask(ctx context.Context, req *ta
 		s.tasks = map[string]*models.Task{}
 	}
 	s.tasks[task.ID] = task
+	if s.createRequests == nil {
+		s.createRequests = map[string]taskservice.CreateTaskRequest{}
+	}
+	s.createRequests[task.ID] = *req
 	if s.db != nil {
 		_, err := s.db.ExecContext(ctx, `
 			INSERT INTO tasks (id, workspace_id, workflow_id, workflow_step_id, title, parent_id, origin,

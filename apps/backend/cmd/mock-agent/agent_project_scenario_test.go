@@ -95,3 +95,45 @@ func TestAgentProjectWorkerReportScenarioSubmitsThroughMCP(t *testing.T) {
 		t.Fatalf("agent messages = %v, want report submission success", messages)
 	}
 }
+
+func TestAgentProjectQuestionReplyUsesCorrelatedMCPRoute(t *testing.T) {
+	var received map[string]interface{}
+	server := mcpserver.NewMCPServer("test", "1.0", mcpserver.WithToolCapabilities(true))
+	server.AddTool(mcp.NewTool("message_agent_project_worker_kandev"), func(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		received = req.GetArguments()
+		return mcp.NewToolResultText(`{"status":"answered"}`), nil
+	})
+	testServer := mcpserver.NewTestServer(server)
+	previousServers, previousClients, previousCancels := mcpServers, mcpClients, mcpClientCancels
+	mcpServers = map[string]mcpServerDef{"kandev": {URL: testServer.URL + "/sse", Type: "sse"}}
+	mcpClients = make(map[string]*mcpclient.Client)
+	mcpClientCancels = make(map[string]context.CancelFunc)
+	t.Cleanup(func() {
+		closeMCPClients()
+		testServer.Close()
+		mcpServers, mcpClients, mcpClientCancels = previousServers, previousClients, previousCancels
+	})
+	emitter, updates := newTestEmitter()
+	if handleProjectWorkerQuestion(emitter, "PROJECT WORKER QUESTION without fixture context") {
+		t.Fatal("ordinary project questions must not activate the fixture")
+	}
+	const workerID = "450680f0-19d2-4104-9a34-34d92f679c0a"
+	const questionID = "05aa0971-d8b5-43be-b8e9-1028f022f4dc"
+	prompt := "PROJECT WORKER QUESTION\nContext: " + projectQuestionFixtureContext +
+		"\nReply with message_agent_project_worker_kandev using worker_task_id=" + workerID +
+		", reply_to_question_id=" + questionID + " and message=<answer>."
+	handlePrompt(emitter, prompt, "mock-fast")
+	if received["worker_task_id"] != workerID || received["reply_to_question_id"] != questionID ||
+		received["message"] != projectQuestionFixtureAnswer {
+		t.Fatalf("uncorrelated question reply: %v", received)
+	}
+	var messages []string
+	for _, update := range updates.getUpdates() {
+		if update.notification.Update.AgentMessageChunk != nil {
+			messages = append(messages, getTextContent(update))
+		}
+	}
+	if len(messages) == 0 || messages[len(messages)-1] != "Answered the project worker question." {
+		t.Fatalf("missing successful reply receipt: %v", messages)
+	}
+}

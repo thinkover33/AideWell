@@ -59,12 +59,14 @@ function isProjectFormReady(
   );
   return (
     draft.name.trim().length > 0 &&
-    draft.repositoryIds.length > 0 &&
-    draft.repositoryIds.includes(draft.primaryRepositoryId) &&
+    (draft.sourceMode === "scratch"
+      ? draft.repositoryIds.length === 0 && !draft.primaryRepositoryId
+      : draft.repositoryIds.length > 0 &&
+        draft.repositoryIds.includes(draft.primaryRepositoryId) &&
+        formData.repositoriesLoaded &&
+        repositoryIdsAvailable) &&
     profileIds.every(Boolean) &&
     (Boolean(project) || formData.executorReady) &&
-    formData.repositoriesLoaded &&
-    repositoryIdsAvailable &&
     profileIdsAvailable
   );
 }
@@ -100,7 +102,11 @@ async function persistProjectDraft({
     });
     return undefined;
   }
-  return mutations.create(workspaceId, { ...payload, requestKey });
+  return mutations.create(workspaceId, {
+    ...payload,
+    ...(draft.sourceMode === "scratch" ? { sourceMode: "scratch" as const } : {}),
+    requestKey,
+  });
 }
 
 type PendingProjectStart = {

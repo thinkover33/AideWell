@@ -2002,9 +2002,11 @@ func registerTaskRoutes(
 	}
 	p.taskSvc.SetAgentProjectContextPathResolver(projectService.ContextPath)
 	p.taskSvc.SetAgentProjectPrimaryRepositoryIDResolver(projectService.PrimaryRepositoryID)
+	p.taskSvc.SetAgentProjectScratchSourceResolver(projectService.ScratchSourceMode)
 	if p.orchestratorSvc != nil {
 		p.orchestratorSvc.SetAgentProjectsEnabled(p.features.AgentProjects)
 		p.orchestratorSvc.SetAgentProjectLaunchResolver(projectService.ResolveTaskLaunch)
+		p.orchestratorSvc.SetAgentProjectScratchSourceResolver(projectService.ScratchSourceMode)
 		p.orchestratorSvc.SetAgentProjectContextPathResolver(func(_ context.Context, projectID string) (string, error) {
 			return projectService.ContextPath(projectID)
 		})

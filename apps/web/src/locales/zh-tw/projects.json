@@ -148,5 +148,10 @@
   "historyLoadFailed": "無法載入專案歷史記錄。",
   "projectWorkers": "工作者",
   "reports": "報告",
-  "revision": "第 {{generation}} 次修訂"
+  "revision": "第 {{generation}} 次修訂",
+  "sourceMode": "專案工作空間",
+  "sourceRepository": "Git 儲存庫",
+  "sourceScratch": "本機工作空間（無需 Git）",
+  "sourceScratchHelp": "每個代理程式使用獨立的任務目錄，並共用專案脈絡。暫不支援連結現有資料夾。",
+  "scratchArchiveHelp": "在實現任務成果的持久保存前，暫不支援自動封存。"
 }
