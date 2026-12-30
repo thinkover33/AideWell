@@ -40,7 +40,7 @@ CREATE TABLE tasks (
 	id TEXT PRIMARY KEY, workspace_id TEXT, workflow_id TEXT, workflow_step_id TEXT,
 	title TEXT, parent_id TEXT, origin TEXT, agent_project_id TEXT,
 	agent_project_tier TEXT, agent_project_profile_id TEXT,
-	state TEXT, archived_at TIMESTAMP, created_at TIMESTAMP, updated_at TIMESTAMP
+	state TEXT, archived_at TIMESTAMP, created_at TIMESTAMP, updated_at TIMESTAMP, external_id TEXT
 );
 CREATE TABLE task_sessions (id TEXT PRIMARY KEY, task_id TEXT NOT NULL, state TEXT NOT NULL);
 CREATE TABLE project_worker_reviews (
@@ -210,11 +210,11 @@ func (s *lifecycleTasksStub) CreateAgentProjectTask(ctx context.Context, req *ta
 	if s.db != nil {
 		_, err := s.db.ExecContext(ctx, `
 			INSERT INTO tasks (id, workspace_id, workflow_id, workflow_step_id, title, parent_id, origin,
-				agent_project_id, agent_project_tier, agent_project_profile_id, state, created_at, updated_at)
-			VALUES (?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+				agent_project_id, agent_project_tier, agent_project_profile_id, state, created_at, updated_at, external_id)
+			VALUES (?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		`, task.ID, task.WorkspaceID, task.Title, task.ParentID, task.Origin,
 			task.AgentProjectID, task.AgentProjectTier, task.AgentProjectProfileID,
-			string(task.State), time.Now().UTC(), task.UpdatedAt)
+			string(task.State), time.Now().UTC(), task.UpdatedAt, task.ExternalID)
 		if err != nil {
 			return taskservice.CreateTaskResult{}, err
 		}

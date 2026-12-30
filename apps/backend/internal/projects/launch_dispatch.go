@@ -150,6 +150,11 @@ func (s *Service) ManageLaunchIntents(ctx context.Context, coordinatorID string,
 			return nil, err
 		}
 		return &LaunchManagementResult{Intent: intent, Message: "Queued without starting an executor. Dispatch explicitly once all prerequisites are accepted."}, nil
+	case "reconcile":
+		if req.Worker != nil || len(req.Dependencies) > 0 {
+			return nil, ErrInvalidWorkerRequest
+		}
+		return s.reconcileLaunchIntent(ctx, project, req.RequestID)
 	case "cancel":
 		if req.Worker != nil || len(req.Dependencies) > 0 {
 			return nil, ErrInvalidWorkerRequest

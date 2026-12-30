@@ -24,3 +24,5 @@
 - Added the internal project launch-intent store and transactional accepted-prerequisite claims. Immutable manifests pin current report generations and required preserved artifact identities; a duplicate claim cannot launch again. Coordinator admission, runtime dispatch, recovery reconciliation and UI are still to be integrated.
 
 - Added explicit coordinator-managed dependent worker queue/list/dispatch/cancel, server-reserved task identity and a durable start-admission receipt. A claimed intent with uncertain outcome cannot be automatically redispatched. Worker MCP reads the exact pinned input manifest and artifact chunks, with superseded parent indicators. Automatic scheduling, operator views and reconciliation remain follow-up work.
+
+- Added the Project Manager Launches tab and workspace-authorized HTTP API to inspect, queue, dispatch or cancel dependent work. Reconciliation recovers only an already-created task identity from its reserved key; uncertain start outcomes remain uncertain and no replacement is started.

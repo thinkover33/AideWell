@@ -553,6 +553,30 @@ for (const sourceMode of ["scratch", "folder"] as const) {
 
       await testPage.goto("/");
       const surface = await openLifecycleManager(testPage, projectId, name, false);
+      if (sourceMode === "folder") {
+        await surface.getByRole("tab", { name: "Launches", exact: true }).click();
+        const queued = surface.getByTestId(`project-launch-${launchRequestId}`);
+        await expect(queued).toContainText("Queued");
+        await expect(queued).toContainText("src/worker-result.ts");
+        await queued.getByRole("button", { name: "Dispatch", exact: true }).click();
+        await expect(
+          surface.getByText(
+            "Still queued: all current prerequisite reports and required preserved files must be accepted.",
+            { exact: true },
+          ),
+        ).toBeVisible();
+        await surface.getByRole("button", { name: "Queue dependent worker", exact: true }).click();
+        await surface.getByLabel("Dependent worker title").fill("Cancelled research plan");
+        await surface.getByLabel("Worker instructions").fill("Do not execute this fixture.");
+        await surface.getByRole("checkbox", { name: /Research evidence/ }).check();
+        await surface.getByRole("button", { name: "Queue without starting", exact: true }).click();
+        const cancelled = surface.locator("article").filter({ hasText: "Cancelled research plan" });
+        await cancelled.getByRole("button", { name: "Cancel queued launch", exact: true }).click();
+        await expect(cancelled).toContainText("Cancelled");
+        expect(
+          (await readLifecycleProject(apiClient, seedData.workspaceId, projectId)).workers,
+        ).toHaveLength(1);
+      }
       await surface.getByRole("tab", { name: "Reports", exact: true }).click();
       const report = surface.getByTestId(`agent-project-worker-${worker.worker_task_id}`);
       await expect(report).toContainText("The project worker report is ready for review.");
@@ -686,12 +710,13 @@ for (const sourceMode of ["scratch", "folder"] as const) {
         expect((await evidence.json()).accepted_reports).toHaveLength(1);
         // The queued intent predates acceptance and backend restart. Dispatch
         // against the preserved report (the original file is already gone).
-        await testPage.goto(`/t/${project.main_task_id}`);
-        await coordinator.waitForLoad();
-        await launchTool(
-          { action: "dispatch", request_id: launchRequestId },
-          "Worker start admitted",
-        );
+        await memorySurface.getByRole("tab", { name: "Launches", exact: true }).click();
+        const launchCard = memorySurface.getByTestId(`project-launch-${launchRequestId}`);
+        await expect(launchCard).toContainText("Queued");
+        await launchCard.getByRole("button", { name: "Dispatch", exact: true }).click();
+        await expect(launchCard).toContainText("Start admitted", { timeout: 120_000 });
+        await expect(launchCard).toContainText("Pinned accepted evidence");
+        await expect(launchCard).toContainText("SHA256");
         let dependentID = "";
         await expect
           .poll(

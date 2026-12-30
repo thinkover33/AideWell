@@ -22,6 +22,8 @@ func RegisterRoutes(router *gin.Engine, service *Service) {
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/open", h.openCoordinator)
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/workers", h.createWorkerByOperator)
 	router.GET("/api/v1/workspaces/:id/agent-projects/:projectID/history", h.history)
+	router.GET("/api/v1/workspaces/:id/agent-projects/:projectID/launches", h.listLaunches)
+	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/launches", h.manageLaunches)
 	router.GET("/api/v1/workspaces/:id/agent-projects/:projectID/memory", h.searchMemory)
 	router.GET("/api/v1/workspaces/:id/agent-projects/:projectID/artifacts/:artifactID", h.downloadArtifact)
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/memory", h.writeMemory)
@@ -173,7 +175,7 @@ func (h *Handler) writeError(c *gin.Context, err error) {
 	case errors.Is(err, ErrInvalidProject), errors.Is(err, ErrInvalidWorkerRequest), errors.Is(err, ErrInvalidContextPath), errors.Is(err, ErrArtifactPreservation):
 		status = http.StatusUnprocessableEntity
 	case errors.Is(err, ErrRevisionConflict), errors.Is(err, ErrCoordinatorConflict), errors.Is(err, ErrRepositoryInUse), errors.Is(err, ErrProjectRunning), errors.Is(err, taskservice.ErrAgentProjectCoordinatorActionRequired),
-		errors.Is(err, ErrContextConflict), errors.Is(err, ErrStaleWorkerState), errors.Is(err, ErrActionConflict), errors.Is(err, ErrReportConflict), errors.Is(err, ErrReviewIneligible), errors.Is(err, ErrCleanupBlocked), errors.Is(err, ErrCoordinatorBusy):
+		errors.Is(err, ErrContextConflict), errors.Is(err, ErrStaleWorkerState), errors.Is(err, ErrActionConflict), errors.Is(err, ErrReportConflict), errors.Is(err, ErrReviewIneligible), errors.Is(err, ErrCleanupBlocked), errors.Is(err, ErrCoordinatorBusy), errors.Is(err, ErrLaunchRequestConflict), errors.Is(err, ErrLaunchAlreadyClaimed), errors.Is(err, ErrWorkerCapacity), errors.Is(err, ErrLaunchBlocked):
 		status = http.StatusConflict
 	case errors.Is(err, ErrDelegationUnavailable), errors.Is(err, ErrExecutorIncompatible), errors.Is(err, ErrDependenciesMissing), errors.Is(err, ErrUnsupportedProjectAgentProfile):
 		status = http.StatusUnprocessableEntity

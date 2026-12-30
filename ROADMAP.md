@@ -31,7 +31,8 @@ This is an initial direction, not a release commitment. Validate the baseline be
 - Distinguish evidence submitted, accepted current revision, and executor outcome. Add explicit task dependencies and review gates without making review tasks wait on their own approval.
 - [x] Foundation: persist logical launch intent and atomically claim it against all current accepted prerequisite reports and required preserved artifacts. See [launch intent contracts](docs/AIDEWELL-PROJECT-LAUNCH-INTENTS.md).
 - [x] Coordinator MCP explicit queue/list/dispatch/cancel with durable task identity and admission receipt; worker scoped pinned evidence/artifact reads.
-- Wire automatic queued-intent discovery and dispatch, operator views and reconciliation of unknown executor outcomes; avoid automatic duplicate execution of expensive jobs.
+- [x] Operator Launches tab with explicit queue/dispatch/cancel, pinned input visibility, and recovery of an already-created task identity without triggering another start.
+- Wire opt-in automatic queued-intent discovery and dispatch, and explicit execution-outcome reconciliation; avoid automatic duplicate execution of expensive jobs.
 - [x] Initial explicit preservation of bounded worker-generated files at acceptance, versioned bytes and integrity-checked download. Extend to larger immutable artifacts and guard automatic cleanup of all owned outputs.
 
 ## Milestone 3 — everyday and research workflows

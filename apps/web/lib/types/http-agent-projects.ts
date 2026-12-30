@@ -125,3 +125,49 @@ export type AgentProjectMemoryResult = {
   more_records: boolean;
   more_reports: boolean;
 };
+
+export type AgentProjectLaunchDependency = {
+  worker_task_id: string;
+  required_paths?: string[];
+};
+
+export type AgentProjectLaunchIntent = {
+  project_id: string;
+  request_id: string;
+  request: {
+    title: string;
+    prompt: string;
+    tier: "economy" | "frontier";
+    auto_archive?: boolean;
+  };
+  dependencies: AgentProjectLaunchDependency[];
+  manifest: Array<{
+    worker_task_id: string;
+    generation: number;
+    report_id: string;
+    summary?: string;
+    summary_truncated?: boolean;
+    artifacts: AgentProjectPreservedArtifact[];
+  }>;
+  state: "queued" | "claimed" | "cancelled";
+  created_at: number;
+  claimed_at: number;
+  worker_task_id?: string;
+  start_admitted_at?: number;
+};
+
+export type AgentProjectLaunchResult = {
+  intent?: AgentProjectLaunchIntent;
+  intents?: AgentProjectLaunchIntent[];
+  next_cursor?: string;
+  message?: string;
+};
+
+export type AgentProjectLaunchAction =
+  | {
+      action: "queue";
+      request_id: string;
+      worker: AgentProjectLaunchIntent["request"];
+      dependencies: AgentProjectLaunchDependency[];
+    }
+  | { action: "dispatch" | "cancel" | "reconcile"; request_id: string };

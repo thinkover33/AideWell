@@ -5,6 +5,8 @@ import type {
   AgentProjectContextFile,
   AgentProjectHistoryItem,
   AgentProjectMemoryResult,
+  AgentProjectLaunchAction,
+  AgentProjectLaunchResult,
   AgentProjectWorker,
 } from "@/lib/types/http-agent-projects";
 
@@ -388,4 +390,27 @@ export async function downloadPreservedProjectArtifact(
     `${projectPath(workspaceId, projectId)}/artifacts/${encodeURIComponent(artifactId)}`,
     { cache: "no-store" },
   );
+}
+
+export function listAgentProjectLaunches(
+  workspaceId: string,
+  projectId: string,
+  cursor?: string,
+  options?: ApiRequestOptions,
+) {
+  const suffix = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  return fetchJson<AgentProjectLaunchResult>(
+    `${projectPath(workspaceId, projectId)}/launches${suffix}`,
+    options,
+  );
+}
+
+export function manageAgentProjectLaunch(
+  workspaceId: string,
+  projectId: string,
+  payload: AgentProjectLaunchAction,
+) {
+  return fetchJson<AgentProjectLaunchResult>(`${projectPath(workspaceId, projectId)}/launches`, {
+    init: { method: "POST", body: JSON.stringify(payload) },
+  });
 }

@@ -52,15 +52,34 @@ complete UTF-8 files also include text. A worker cannot read another task's
 manifest or unrequested artifacts through this tool. Original files may be gone.
 A later parent revision does not silently substitute new input.
 
+## Operator view and uncertain claims
+
+The Project Manager **Launches** tab lists the project's durable intents.
+Operators may queue dependent workers with multiple existing worker IDs and
+optional required preserved file paths, dispatch explicitly, cancel an
+unclaimed intent, and inspect the pinned report generations and artifact
+digests. A start receipt is labelled admission, not completion. A newer
+visible prerequisite revision is flagged rather than silently substituted.
+GET is read-only; every mutation requires workspace task-write authorization.
+
+A claim without a start receipt stays uncertain even after restart. The
+operator or coordinator may request **reconcile**: look up the existing task
+by the server-reserved external identity and verify workspace, project,
+parent and tier, then recover a missing worker-ID receipt if found. This
+never invokes a launcher, declares start success, resets a claim or creates
+a replacement. If no matching task exists, the outcome remains uncertain.
+An explicit later recovery workflow may inspect execution/turn identity;
+there is deliberately no unsafe one-click replay.
+
 ## Integration remaining
 
-- Add workspace-authorized operator views and explicit reconciliation actions. The coordinator tools now validate project configuration, capacity and permissions at dispatch time.
+- Automatic discovery and dispatch remain pending; the coordinator and operator tools validate project configuration, capacity and permissions at dispatch time.
 - Discover queued intents on startup and after acceptance (events are only
   wake hints). Add bounded dispatch and stable task/launch receipt identity.
 - A claim is an admission record, **not** confirmation of an executor
   start. Never blindly retry a claimed intent after a crash. Reconcile
   actual task/session/execution identity and surface unknown outcomes.
-- Extend the bounded input reader to full report text and large-file workflows, show superseded evidence and blocked/cancelled/uncertain intent states in the operator UI, and implement explicit reconciliation. Reviewer tasks that review submissions are separate from downstream tasks that consume accepted handoffs.
+- Extend the bounded input reader to full report text and large-file workflows. Reviewer tasks that review submissions are separate from downstream tasks that consume accepted handoffs.
 - Exercise the service, MCP, UI and actual controlled mock agent end to end.
   This storage slice has SQLite regression tests; PostgreSQL and native
   Windows runtime are not validated by them.

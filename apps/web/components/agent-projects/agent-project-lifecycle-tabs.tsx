@@ -15,9 +15,10 @@ import {
 } from "./agent-project-lifecycle-workers";
 
 import { PreservedArtifactList } from "./agent-project-preserved-artifacts";
+import { ProjectLaunchTab } from "./agent-project-launch-tab";
 import { ProjectMemoryTab } from "./agent-project-memory-tab";
 
-export type LifecycleTab = "workers" | "reports" | "history" | "memory" | "settings";
+export type LifecycleTab = "workers" | "reports" | "launches" | "history" | "memory" | "settings";
 
 function WorkerListTab({
   workspaceId,
@@ -311,6 +312,15 @@ export function ProjectLifecycleTabContent({
           workers={workers}
           workspaceId={workspaceId}
           projectId={project.id}
+        />
+      );
+    case "launches":
+      return (
+        <ProjectLaunchTab
+          key={project.id}
+          workspaceId={workspaceId}
+          project={project}
+          onOpenWorker={onOpenWorker}
         />
       );
     case "memory":
