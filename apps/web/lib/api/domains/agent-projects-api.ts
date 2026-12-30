@@ -4,6 +4,7 @@ import type {
   AgentProjectContextEntry,
   AgentProjectContextFile,
   AgentProjectHistoryItem,
+  AgentProjectMemoryResult,
   AgentProjectWorker,
 } from "@/lib/types/http-agent-projects";
 
@@ -358,4 +359,20 @@ export async function writeAgentProjectContextFile(
       ...(options?.init ?? {}),
     },
   });
+}
+
+export async function searchAgentProjectMemory(
+  workspaceId: string,
+  projectId: string,
+  query: { q?: string; key?: string; before_revision?: number },
+  options?: ApiRequestOptions,
+): Promise<AgentProjectMemoryResult> {
+  const params = new URLSearchParams();
+  if (query.q) params.set("q", query.q);
+  if (query.key) params.set("key", query.key);
+  if (query.before_revision) params.set("before_revision", String(query.before_revision));
+  return fetchJson<AgentProjectMemoryResult>(
+    `${projectPath(workspaceId, projectId)}/memory?${params.toString()}`,
+    options,
+  );
 }

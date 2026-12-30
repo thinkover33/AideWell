@@ -277,3 +277,31 @@ then deletes the test project and verifies both original source files remain.
 These are controlled mock and synthetic-file tests, not actual model
 performance or Windows-native filesystem/runtime validation. The linked
 folder is not yet portable or automatically relinkable on a different host.
+
+### Structured project memory
+
+Project memory uses additive SQLite task-store migrations and immutable
+curated revisions, separate from draft notes and accepted report history.
+See [initial memory interfaces and boundaries](AIDEWELL-PROJECT-MEMORY.md).
+
+Focused project memory and policy tests passed (0.229s), including denied
+unaccepted/foreign report provenance, worker identity denial, current-only
+retrieval and revision history, Chinese and mathematical notation, literal
+wildcard escaping, stale writes, withdrawal, and fresh service retrieval.
+Coordinator MCP catalog tests passed (0.297s), full MCP profile and system
+prompt packages passed (0.021s and 0.055s), and selected project-related MCP
+handler tests passed (2.756s). The lifecycle/API tests passed 6/6 and memory
+tab tests 2/2, including late-response fencing. Production Vite and embedded
+assets built successfully (1m56s); the actual Linux backend/agentctl and
+controlled mock fixture compiled.
+
+The exact Chromium lifecycle spec passed **4/4** in 2.8m: revision/restart
+36.6s, worker question 37.1s, scratch project 35.4s, and linked-folder
+project with the added memory flow 49.6s. The latter writes a synthetic
+assertion via a real coordinator-scoped MCP call bound to the accepted
+report, replaces it through HTTP, rejects a stale write, retrieves the current
+assertion through MCP (verified in stored session messages), restarts the
+actual backend, searches a short Chinese term in the Memory tab and reveals
+the older revision only through history. Accepted report evidence survives
+and remains separately queryable. No live provider, Windows native execution,
+portable export, or owned artifact content preservation is claimed.

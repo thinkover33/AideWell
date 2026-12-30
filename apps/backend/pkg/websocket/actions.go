@@ -544,6 +544,8 @@ const (
 	ActionMCPReviseAgentProjectWorker              = "mcp.revise_agent_project_worker"
 	ActionMCPCancelAgentProjectCleanup             = "mcp.cancel_agent_project_cleanup"
 	ActionMCPRetryAgentProjectCleanup              = "mcp.retry_agent_project_cleanup"
+	ActionMCPSearchAgentProjectMemory              = "mcp.search_agent_project_memory"
+	ActionMCPWriteAgentProjectMemory               = "mcp.write_agent_project_memory"
 	ActionMCPReadAgentProjectNotes                 = "mcp.read_agent_project_notes"
 	ActionMCPWriteAgentProjectNotes                = "mcp.write_agent_project_notes"
 	ActionAgentProjectChanged                      = "agent_project.changed"

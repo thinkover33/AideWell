@@ -22,6 +22,8 @@ func RegisterRoutes(router *gin.Engine, service *Service) {
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/open", h.openCoordinator)
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/workers", h.createWorkerByOperator)
 	router.GET("/api/v1/workspaces/:id/agent-projects/:projectID/history", h.history)
+	router.GET("/api/v1/workspaces/:id/agent-projects/:projectID/memory", h.searchMemory)
+	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/memory", h.writeMemory)
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/workers/:workerID/accept", h.acceptWorker)
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/workers/:workerID/request-changes", h.requestWorkerChanges)
 	router.POST("/api/v1/workspaces/:id/agent-projects/:projectID/workers/:workerID/cancel-cleanup", h.cancelWorkerCleanup)

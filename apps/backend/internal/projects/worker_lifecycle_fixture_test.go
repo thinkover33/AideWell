@@ -77,7 +77,14 @@ CREATE TABLE project_worker_handoffs (
 	generation BIGINT NOT NULL, summary TEXT NOT NULL, artifacts_json TEXT NOT NULL DEFAULT '[]',
 	accepted_at BIGINT NOT NULL, archive_state TEXT NOT NULL DEFAULT 'pending',
 	UNIQUE (worker_task_id, generation)
-);`
+);
+CREATE TABLE IF NOT EXISTS project_memory_revisions (
+			project_id TEXT NOT NULL, memory_key TEXT NOT NULL, revision BIGINT NOT NULL,
+			kind TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL,
+			source_report_id TEXT NOT NULL DEFAULT '', author TEXT NOT NULL, created_at BIGINT NOT NULL,
+			PRIMARY KEY (project_id, memory_key, revision),
+			FOREIGN KEY (project_id) REFERENCES agent_projects(id) ON DELETE CASCADE
+		);`
 
 type lifecycleProfileReader struct {
 	mu       sync.Mutex

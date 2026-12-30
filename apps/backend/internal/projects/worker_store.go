@@ -773,3 +773,36 @@ func (s *Store) projectRowLockClause() string {
 	}
 	return " FOR UPDATE"
 }
+
+// searchAcceptedHandoffs is a bounded literal search of accepted evidence,
+// including old accepted revisions as history (never submitted-only reports).
+func (s *Store) searchAcceptedHandoffs(ctx context.Context, projectID, pattern string, limit int) ([]HistoryItem, bool, error) {
+	var rows []struct {
+		WorkerTaskID string `db:"worker_task_id"`
+		Generation   int64  `db:"generation"`
+		ReportID     string `db:"report_id"`
+		Summary      string `db:"summary"`
+		Artifacts    string `db:"artifacts_json"`
+		AcceptedAt   int64  `db:"accepted_at"`
+		ArchiveState string `db:"archive_state"`
+	}
+	err := s.db.SelectContext(ctx, &rows, s.db.Rebind(`SELECT worker_task_id,generation,report_id,summary,artifacts_json,accepted_at,archive_state
+	FROM project_worker_handoffs WHERE project_id=? AND LOWER(summary) LIKE LOWER(?) ESCAPE '!'
+	ORDER BY accepted_at DESC, report_id DESC LIMIT ?`), projectID, pattern, limit+1)
+	if err != nil {
+		return nil, false, err
+	}
+	more := len(rows) > limit
+	if more {
+		rows = rows[:limit]
+	}
+	items := make([]HistoryItem, 0, len(rows))
+	for _, r := range rows {
+		artifacts := []string{}
+		if err := json.Unmarshal([]byte(r.Artifacts), &artifacts); err != nil {
+			return nil, false, err
+		}
+		items = append(items, HistoryItem{WorkerTaskID: r.WorkerTaskID, Generation: r.Generation, ReportID: r.ReportID, Summary: r.Summary, Artifacts: artifacts, AcceptedAt: r.AcceptedAt, ArchiveState: r.ArchiveState, HistoryLink: fmt.Sprintf("/t/%s?report=%s", r.WorkerTaskID, r.ReportID)})
+	}
+	return items, more, nil
+}

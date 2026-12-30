@@ -71,6 +71,8 @@ function tabLabelKey(tab: LifecycleTab): string {
       return "reports";
     case "history":
       return "projectHistory";
+    case "memory":
+      return "projectMemory";
     case "settings":
       return "settings";
   }
@@ -219,7 +221,7 @@ function ProjectLifecycleBody({
   const history = useAgentProjectHistory(workspaceId, project.id, tab === "history");
   const workers = project.workers ?? [];
   const reports = workers.filter((worker) => worker.review_state === "reviewable");
-  const tabs: LifecycleTab[] = ["workers", "reports", "history", "settings"];
+  const tabs: LifecycleTab[] = ["workers", "reports", "history", "memory", "settings"];
   const openTab = (next: LifecycleTab) => {
     setTab(next);
     actions.clearError();

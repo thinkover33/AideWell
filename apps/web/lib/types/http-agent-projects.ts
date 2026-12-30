@@ -97,3 +97,21 @@ export type AgentProjectContextFile = {
   content: string;
   hash: string;
 };
+
+export type AgentProjectMemoryRecord = {
+  key: string;
+  revision: number;
+  kind: "fact" | "decision" | "goal" | "open_question" | "lesson" | "withdrawn";
+  title: string;
+  content: string;
+  source_report_id?: string;
+  author: string;
+  created_at: number;
+};
+
+export type AgentProjectMemoryResult = {
+  records: AgentProjectMemoryRecord[];
+  accepted_reports: AgentProjectHistoryItem[];
+  more_records: boolean;
+  more_reports: boolean;
+};

@@ -157,5 +157,25 @@
   "sourceFolder": "連結現有本機資料夾",
   "sourceFolderPath": "資料夾絕對路徑",
   "sourceFolderBrowse": "瀏覽資料夾",
-  "sourceFolderHelp": "所選資料夾透過 ./source 開放給專案代理程式，可直接修改原始檔案。每個代理程式仍有獨立任務目錄。建立後暫不支援變更連結路徑。"
+  "sourceFolderHelp": "所選資料夾透過 ./source 開放給專案代理程式，可直接修改原始檔案。每個代理程式仍有獨立任務目錄。建立後暫不支援變更連結路徑。",
+  "projectMemory": "專案記憶",
+  "memoryExplanation": "專案管家整理的知識與已驗收報告獨立於草稿筆記儲存。支援中文短詞等原文搜尋；歷史報告是證據，不等於目前結論。",
+  "memoryQuery": "搜尋專案記憶",
+  "memorySearch": "搜尋",
+  "memoryBack": "返回搜尋",
+  "memoryLoadFailed": "無法載入專案記憶。",
+  "memoryRevisionHistory": "修訂歷史",
+  "memoryCurrent": "目前知識",
+  "memoryEmpty": "沒有符合的記錄。",
+  "memorySourceReport": "已驗收的來源報告",
+  "memoryNarrowSearch": "還有更多結果，請縮小搜尋範圍。",
+  "memoryAcceptedReports": "已驗收報告證據",
+  "memoryKinds": {
+    "fact": "事實",
+    "decision": "決策",
+    "goal": "目標",
+    "open_question": "待解決問題",
+    "lesson": "經驗教訓",
+    "withdrawn": "已撤回"
+  }
 }

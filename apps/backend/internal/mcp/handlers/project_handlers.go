@@ -27,6 +27,8 @@ type AgentProjectMCPService interface {
 	RequestChangesByCoordinator(context.Context, string, agentprojects.WorkerActionRequest) (*agentprojects.WorkerView, error)
 	CancelCleanupByCoordinator(context.Context, string, agentprojects.WorkerActionRequest) (*agentprojects.WorkerView, error)
 	RetryCleanupByCoordinator(context.Context, string, agentprojects.WorkerActionRequest) (*agentprojects.WorkerView, error)
+	SearchCoordinatorMemory(context.Context, string, agentprojects.MemoryQuery) (*agentprojects.MemoryResult, error)
+	WriteCoordinatorMemory(context.Context, string, agentprojects.MemoryWrite) (*agentprojects.MemoryRecord, error)
 	ReadNotes(context.Context, string) (string, string, error)
 	WriteNotes(context.Context, string, string, string) (string, error)
 	QueueWorkerQuestion(context.Context, string, string, string, map[string]interface{}) (string, error)
@@ -48,6 +50,8 @@ func (h *Handlers) registerProjectReviewHandlers(d *guardedMCPDispatcher) {
 	d.RegisterFunc(ws.ActionMCPReviseAgentProjectWorker, h.handleReviseAgentProjectWorker)
 	d.RegisterFunc(ws.ActionMCPCancelAgentProjectCleanup, h.handleCancelAgentProjectCleanup)
 	d.RegisterFunc(ws.ActionMCPRetryAgentProjectCleanup, h.handleRetryAgentProjectCleanup)
+	d.RegisterFunc(ws.ActionMCPSearchAgentProjectMemory, h.handleSearchAgentProjectMemory)
+	d.RegisterFunc(ws.ActionMCPWriteAgentProjectMemory, h.handleWriteAgentProjectMemory)
 	d.RegisterFunc(ws.ActionMCPReadAgentProjectNotes, h.handleReadAgentProjectNotes)
 	d.RegisterFunc(ws.ActionMCPWriteAgentProjectNotes, h.handleWriteAgentProjectNotes)
 }
@@ -326,7 +330,7 @@ func (h *Handlers) projectError(msg *ws.Message, err error) (*ws.Message, error)
 	case errors.Is(err, agentprojects.ErrWorkerCapacity), errors.Is(err, agentprojects.ErrStaleWorkerState),
 		errors.Is(err, agentprojects.ErrActionConflict), errors.Is(err, agentprojects.ErrReportConflict),
 		errors.Is(err, agentprojects.ErrReviewIneligible), errors.Is(err, agentprojects.ErrCleanupBlocked),
-		errors.Is(err, agentprojects.ErrCoordinatorBusy), errors.Is(err, agentprojects.ErrContextConflict):
+		errors.Is(err, agentprojects.ErrCoordinatorBusy), errors.Is(err, agentprojects.ErrContextConflict), errors.Is(err, agentprojects.ErrRevisionConflict):
 		code = ws.ErrorCodeConflict
 	case errors.Is(err, agentprojects.ErrInvalidProject), errors.Is(err, agentprojects.ErrCoordinatorRequired),
 		errors.Is(err, agentprojects.ErrWorkerNotFound), errors.Is(err, agentprojects.ErrNotFound),
@@ -342,4 +346,35 @@ func (h *Handlers) projectError(msg *ws.Message, err error) (*ws.Message, error)
 		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeInternalError, "project operation failed", nil)
 	}
 	return ws.NewError(msg.ID, msg.Action, code, err.Error(), nil)
+}
+
+func (h *Handlers) handleSearchAgentProjectMemory(ctx context.Context, msg *ws.Message) (*ws.Message, error) {
+	principal, response := h.requireProjectCoordinator(ctx, msg)
+	if response != nil {
+		return response, nil
+	}
+	var req agentprojects.MemoryQuery
+	if err := decodeProjectPayload(msg.Payload, &req); err != nil {
+		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeBadRequest, "Invalid payload: "+err.Error(), nil)
+	}
+	result, err := h.agentProjectSvc.SearchCoordinatorMemory(ctx, principal.ProjectMainTaskID, req)
+	if err != nil {
+		return h.projectError(msg, err)
+	}
+	return projectResponse(msg, result)
+}
+func (h *Handlers) handleWriteAgentProjectMemory(ctx context.Context, msg *ws.Message) (*ws.Message, error) {
+	principal, response := h.requireProjectCoordinator(ctx, msg)
+	if response != nil {
+		return response, nil
+	}
+	var req agentprojects.MemoryWrite
+	if err := decodeProjectPayload(msg.Payload, &req); err != nil {
+		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeBadRequest, "Invalid payload: "+err.Error(), nil)
+	}
+	result, err := h.agentProjectSvc.WriteCoordinatorMemory(ctx, principal.ProjectMainTaskID, req)
+	if err != nil {
+		return h.projectError(msg, err)
+	}
+	return projectResponse(msg, result)
 }

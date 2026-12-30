@@ -1,6 +1,6 @@
 # Project durability and portable recovery (design)
 
-Status: planned for milestone 1; not a description of a working export feature.
+Status: structured project memory is implemented in the initial slice described in [project memory](AIDEWELL-PROJECT-MEMORY.md); export and complete restore remain planned.
 
 ## Baseline and failure boundary
 

@@ -157,5 +157,25 @@
   "sourceFolder": "关联已有本地文件夹",
   "sourceFolderPath": "文件夹绝对路径",
   "sourceFolderBrowse": "浏览文件夹",
-  "sourceFolderHelp": "所选文件夹通过 ./source 向项目智能体开放，智能体可直接修改其中的原始文件。每个智能体仍拥有独立任务目录。创建后暂不支持更换关联路径。"
+  "sourceFolderHelp": "所选文件夹通过 ./source 向项目智能体开放，智能体可直接修改其中的原始文件。每个智能体仍拥有独立任务目录。创建后暂不支持更换关联路径。",
+  "projectMemory": "项目记忆",
+  "memoryExplanation": "项目管家整理的知识与已验收报告独立于草稿笔记存储。支持中文短词等原文检索；历史报告是证据，不等于当前结论。",
+  "memoryQuery": "搜索项目记忆",
+  "memorySearch": "搜索",
+  "memoryBack": "返回搜索",
+  "memoryLoadFailed": "无法加载项目记忆。",
+  "memoryRevisionHistory": "修订历史",
+  "memoryCurrent": "当前知识",
+  "memoryEmpty": "没有匹配的记录。",
+  "memorySourceReport": "已验收的来源报告",
+  "memoryNarrowSearch": "还有更多结果，请缩小搜索范围。",
+  "memoryAcceptedReports": "已验收报告证据",
+  "memoryKinds": {
+    "fact": "事实",
+    "decision": "决策",
+    "goal": "目标",
+    "open_question": "待解决问题",
+    "lesson": "经验教训",
+    "withdrawn": "已撤回"
+  }
 }

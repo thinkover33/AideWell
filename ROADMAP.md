@@ -20,8 +20,9 @@ This is an initial direction, not a release commitment. Validate the baseline be
 - [x] Validate the complete scratch-project creation, delegation, report and restart flow in Chromium with controlled mock ACP. The local scratch source requires no configured Git repository; linked existing folders are a separate next capability.
 - [x] Support repository-backed, repository-free scratch, and linked local-folder/research projects while retaining isolated task roots. Verify a live folder link, no alternate per-task source, and source retention after deleting a test project.
 - Add explicit relinking of a missing/moved folder through revision-checked project settings, with no automatic substitution of an unrelated directory.
-- Keep dedicated project context separate from transient worker conversations. Store human-visible decisions, evidence, artifacts, current state, and open questions with provenance and revision information.
-- Provide project-scoped retrieval and deterministic recovery on a new session after restart. Include short Chinese queries and mixed mathematical notation in retrieval tests; exclude unaccepted worker proposals and other projects' data from accepted-state results.
+- [x] Initial structured memory: project-scoped curated assertions, immutable revisions, source report references, separate accepted evidence search, steward MCP and operator API/Memory tab. Preserve owned artifact bytes, richer memory management and portable export in subsequent work.
+- [x] Verify project-scoped retrieval of current curated assertions and separate accepted reports (including CJK and mixed notation, rejecting unaccepted/cross-project sources); browser retrieval after real backend restart.
+- Validate steward retrieval and curation with live model providers and renewed sessions, and provide richer operator memory editing and artifact provenance.
 - Support complete backup and restore of project records and context. See [project durability design and acceptance gates](docs/AIDEWELL-PROJECT-DURABILITY.md).
 
 ## Milestone 2 — reliable delegation

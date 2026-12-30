@@ -60,6 +60,7 @@ func (s *Server) registerProjectCoordinatorTools() {
 	)
 	registerProjectReviewTools(s)
 	registerProjectNotesTools(s)
+	registerProjectMemoryTools(s)
 }
 
 func registerProjectReviewTools(s *Server) {
@@ -320,5 +321,36 @@ func (s *Server) writeProjectNotesHandler() server.ToolHandlerFunc {
 		return s.callProjectTool(ctx, ws.ActionMCPWriteAgentProjectNotes, map[string]interface{}{
 			"content": content, "expected_revision": revision,
 		})
+	}
+}
+
+func registerProjectMemoryTools(s *Server) {
+	const search = "search_agent_project_memory_kandev"
+	const write = "write_agent_project_memory_kandev"
+	s.mcpServer.AddTool(mcp.NewTool(search,
+		mcp.WithDescription("Retrieve the current project's curated memory and accepted report evidence by literal query, including short CJK queries. Empty query returns recent entries. Supply key alone for immutable revision history (optional before_revision for older revisions). Reports are historical evidence, not current assertions."),
+		mcp.WithString("query"),
+		mcp.WithString("key"),
+		mcp.WithNumber("before_revision"),
+		mcp.WithSchemaAdditionalProperties(false),
+	), s.wrapHandler(search, s.projectMemoryHandler(ws.ActionMCPSearchAgentProjectMemory, "query", "key", "before_revision")))
+	s.mcpServer.AddTool(mcp.NewTool(write,
+		mcp.WithDescription("Explicitly curate a verified assertion for this project. Use lowercase stable key and expected_revision=0 to create, or the current revision to replace. Preserve provenance with source_report_id when derived from an accepted report. Use withdrawn to retire a record while preserving history. Do not promote unreviewed worker proposals."),
+		mcp.WithString("key", mcp.Required()),
+		mcp.WithNumber("expected_revision", mcp.Required()),
+		mcp.WithString("kind", mcp.Required(), mcp.Enum("fact", "decision", "goal", "open_question", "lesson", "withdrawn")),
+		mcp.WithString("title", mcp.Required()),
+		mcp.WithString("content", mcp.Required()),
+		mcp.WithString("source_report_id"),
+		mcp.WithSchemaAdditionalProperties(false),
+	), s.wrapHandler(write, s.projectMemoryHandler(ws.ActionMCPWriteAgentProjectMemory, "key", "expected_revision", "kind", "title", "content", "source_report_id")))
+}
+
+func (s *Server) projectMemoryHandler(action string, allowed ...string) server.ToolHandlerFunc {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		if err := rejectUnknownToolArguments(req, allowed...); err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		return s.callProjectTool(ctx, action, req.GetArguments())
 	}
 }

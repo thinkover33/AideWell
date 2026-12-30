@@ -157,5 +157,25 @@
   "sourceFolder": "既存のローカルフォルダをリンク",
   "sourceFolderPath": "フォルダの絶対パス",
   "sourceFolderBrowse": "フォルダを参照",
-  "sourceFolderHelp": "選択したフォルダは ./source から書き込み可能で、変更は元のファイルに反映されます。各エージェントは独立したタスクディレクトリを持ちます。作成後はリンク先を変更できません。"
+  "sourceFolderHelp": "選択したフォルダは ./source から書き込み可能で、変更は元のファイルに反映されます。各エージェントは独立したタスクディレクトリを持ちます。作成後はリンク先を変更できません。",
+  "projectMemory": "Memory",
+  "memoryExplanation": "Curated project knowledge and accepted report evidence are stored separately from draft notes. Search literal text, including short Chinese terms. Reports are historical evidence, not current assertions.",
+  "memoryQuery": "Search project memory",
+  "memorySearch": "Search",
+  "memoryBack": "Back to search",
+  "memoryLoadFailed": "Could not load project memory.",
+  "memoryRevisionHistory": "Revision history",
+  "memoryCurrent": "Current knowledge",
+  "memoryEmpty": "No matching entries.",
+  "memorySourceReport": "Accepted source report",
+  "memoryNarrowSearch": "More matches exist. Narrow your search.",
+  "memoryAcceptedReports": "Accepted report evidence",
+  "memoryKinds": {
+    "fact": "Fact",
+    "decision": "Decision",
+    "goal": "Goal",
+    "open_question": "Open question",
+    "lesson": "Lesson",
+    "withdrawn": "Withdrawn"
+  }
 }

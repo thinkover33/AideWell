@@ -14,7 +14,9 @@ import {
   type WorkerActionHandler,
 } from "./agent-project-lifecycle-workers";
 
-export type LifecycleTab = "workers" | "reports" | "history" | "settings";
+import { ProjectMemoryTab } from "./agent-project-memory-tab";
+
+export type LifecycleTab = "workers" | "reports" | "history" | "memory" | "settings";
 
 function WorkerListTab({
   workspaceId,
@@ -294,6 +296,8 @@ export function ProjectLifecycleTabContent({
       );
     case "history":
       return <HistoryTab history={history} workers={workers} />;
+    case "memory":
+      return <ProjectMemoryTab key={project.id} workspaceId={workspaceId} projectId={project.id} />;
     case "settings":
       return <DelegationTab project={project} busy={busy} onSave={onSaveDelegation} />;
   }

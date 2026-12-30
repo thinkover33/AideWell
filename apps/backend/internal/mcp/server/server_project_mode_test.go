@@ -26,6 +26,8 @@ func TestProjectCoordinatorCatalogIsRestrictedAndCannotSwitchModes(t *testing.T)
 		"cancel_agent_project_cleanup_kandev",
 		"retry_agent_project_cleanup_kandev",
 		"read_agent_project_notes_kandev",
+		"search_agent_project_memory_kandev",
+		"write_agent_project_memory_kandev",
 		"write_agent_project_notes_kandev",
 		"ask_user_question_kandev",
 	}

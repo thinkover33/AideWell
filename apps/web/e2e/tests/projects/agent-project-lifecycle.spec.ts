@@ -520,6 +520,68 @@ for (const sourceMode of ["scratch", "folder"] as const) {
               ?.review_state,
         )
         .toBe("accepted");
+      if (sourceMode === "folder") {
+        const memoryPath = `/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${projectId}/memory`;
+        const accepted = (await readLifecycleProject(apiClient, seedData.workspaceId, projectId))
+          .workers[0]!;
+        const input = {
+          key: "fixture-gripper",
+          expected_revision: 0,
+          kind: "fact",
+          title: "夹爪 π₀.₅",
+          content: "old synthetic assertion",
+          source_report_id: accepted.latest_report_id,
+        };
+        await testPage.goto(`/t/${project.main_task_id}`);
+        await coordinator.waitForLoad();
+        await coordinator.sendMessageViaButton(
+          `e2e:mcp:kandev:write_agent_project_memory_kandev(${JSON.stringify(input)})`,
+        );
+        await expect
+          .poll(
+            async () => {
+              const response = await apiClient.rawRequest(
+                "GET",
+                `${memoryPath}?key=fixture-gripper`,
+              );
+              expect(response.ok).toBeTruthy();
+              return (await response.json()).records[0]?.revision;
+            },
+            { timeout: 60_000 },
+          )
+          .toBe(1);
+        const revisedMemory = {
+          ...input,
+          expected_revision: 1,
+          content: "current synthetic assertion",
+        };
+        const update = await apiClient.rawRequest("POST", memoryPath, revisedMemory);
+        expect(update.status, await update.text()).toBe(201);
+        const stale = await apiClient.rawRequest("POST", memoryPath, input);
+        expect(stale.status).toBe(409);
+        await waitForLatestSessionDone(
+          apiClient,
+          project.main_task_id,
+          1,
+          "Memory write completed",
+        );
+        await coordinator.sendMessageViaButton(
+          'e2e:mcp:kandev:search_agent_project_memory_kandev({"query":"夹爪"})',
+        );
+        await expect
+          .poll(
+            async () => {
+              const { sessions } = await apiClient.listTaskSessions(project.main_task_id);
+              const messages = await Promise.all(
+                sessions.map(({ id }) => apiClient.listSessionMessages(id)),
+              );
+              return JSON.stringify(messages);
+            },
+            { timeout: 60_000 },
+          )
+          .toContain("current synthetic assertion");
+        await waitForLatestSessionDone(apiClient, project.main_task_id, 1, "Memory read completed");
+      }
       await backend.restart();
       const recovered = await readLifecycleProject(apiClient, seedData.workspaceId, projectId);
       expect(recovered.source_mode).toBe(sourceMode);
@@ -535,6 +597,25 @@ for (const sourceMode of ["scratch", "folder"] as const) {
         await fs.readFile(path.join(coordinatorRoot, "context", "fixture-evidence.md"), "utf8"),
       ).toBe("shared context");
       if (sourceMode === "folder") {
+        await testPage.goto("/");
+        const memorySurface = await openLifecycleManager(testPage, projectId, name, false);
+        await memorySurface.getByRole("tab", { name: "Memory", exact: true }).click();
+        await memorySurface.getByRole("textbox", { name: "Search project memory" }).fill("夹爪");
+        await memorySurface.getByRole("button", { name: "Search", exact: true }).click();
+        await expect(
+          memorySurface.getByText("current synthetic assertion", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          memorySurface.getByText("old synthetic assertion", { exact: true }),
+        ).toHaveCount(0);
+        await memorySurface.getByRole("button", { name: "Revision history", exact: true }).click();
+        await expect(
+          memorySurface.getByText("old synthetic assertion", { exact: true }),
+        ).toBeVisible();
+        const memoryPath = `/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${projectId}/memory`;
+        const evidence = await apiClient.rawRequest("GET", `${memoryPath}?q=worker%20report`);
+        expect(evidence.ok).toBeTruthy();
+        expect((await evidence.json()).accepted_reports).toHaveLength(1);
         const deleted = await apiClient.rawRequest(
           "DELETE",
           `/api/v1/workspaces/${seedData.workspaceId}/agent-projects/${projectId}?discard_worktree_changes=true&delete_context=true`,

@@ -101,6 +101,13 @@ func projectWorkerMigrations() []struct{ name, stmt string } {
 			UNIQUE (worker_task_id, generation),
 			FOREIGN KEY (project_id) REFERENCES agent_projects(id) ON DELETE CASCADE
 		)`},
+		{"project_memory_revisions.table", `CREATE TABLE IF NOT EXISTS project_memory_revisions (
+			project_id TEXT NOT NULL, memory_key TEXT NOT NULL, revision BIGINT NOT NULL,
+			kind TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL,
+			source_report_id TEXT NOT NULL DEFAULT '', author TEXT NOT NULL, created_at BIGINT NOT NULL,
+			PRIMARY KEY (project_id, memory_key, revision),
+			FOREIGN KEY (project_id) REFERENCES agent_projects(id) ON DELETE CASCADE
+		)`},
 		{"idx_project_worker_events_pending", `CREATE INDEX IF NOT EXISTS idx_project_worker_events_pending ON project_worker_events(project_id, delivery, seq)`},
 		{"idx_project_worker_reviews_cleanup", `CREATE INDEX IF NOT EXISTS idx_project_worker_reviews_cleanup ON project_worker_reviews(project_id, state)`},
 		{"idx_project_worker_handoffs_history", `CREATE INDEX IF NOT EXISTS idx_project_worker_handoffs_history ON project_worker_handoffs(project_id, accepted_at, report_id)`},
