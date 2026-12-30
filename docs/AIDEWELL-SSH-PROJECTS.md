@@ -3,7 +3,7 @@
 SSH is a primary execution boundary, not a shell tool attached to a local
 model client. This is the design contract for project-level remote execution.
 The existing ordinary-task SSH executor is the foundation; the design below
-distinguishes verified Linux SSH Scratch Worker support from future remote source and Coordinator capabilities.
+distinguishes verified Linux SSH project execution from remaining capabilities.
 
 ## Runtime and persistence
 
@@ -135,7 +135,7 @@ an additional directory. Controller-local context stays local; Worker knowledge
 is available through role-scoped MCP. A missing/replaced/redirected source or
 changed route is rejected rather than silently repaired or moved. Archive and
 delete must preserve the user-owned original. Remote artifact byte preservation,
-explicit relinking, remote Coordinator, and Git worktree support remain next
+explicit relinking and remote Git worktree support remain next
 steps.
 
 Verified using real OpenSSH and the actual backend: all three loopback lifecycle
@@ -146,3 +146,23 @@ creates the project in the UI, writes a synthetic file to the live source, reads
 Chinese project memory via MCP, receives a report, restarts the backend and
 deletes the project while preserving original and generated source files.
 
+
+### Independent Coordinator placement
+
+Scratch and existing remote-folder projects can select a previously tested
+SSH profile for their Coordinator independently of Worker placement. The
+Coordinator profile and managed route are pinned at project creation. Its
+remote task root has neither controller-local context mounts nor a live source
+link, even when the source is on that same host. It reads and writes project
+notes and revisioned memory through role-scoped MCP and delegates source work
+to Workers. Scratch Workers can run locally or on approved SSH profiles;
+remote-folder Workers remain bound to the verified live source host.
+
+The real OpenSSH / backend / Chromium fixture now passes all four combinations
+of local or SSH Coordinator and Scratch or remote-folder project. The SSH
+Scratch case writes canonical notes and Chinese memory, delegates a local
+Worker and a remote Worker, and observes their reports; the SSH remote-folder
+case verifies the separate Coordinator root, live Worker source write, report,
+restart and source retention on deletion. The original four local browser
+lifecycle cases also pass. This is controlled mock ACP validation, not a
+claim of native Windows or real-model provider execution.

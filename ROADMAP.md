@@ -41,8 +41,9 @@ See [remote project contracts and acceptance gates](docs/AIDEWELL-SSH-PROJECTS.m
 
 - [x] Build same-source Linux amd64/arm64 agentctl helpers in both portable bundles, with checksums and no dependency on unrelated upstream downloads.
 - [x] Prove ordinary SSH session launch and reconnect to the same remote controller using isolated Linux OpenSSH and controlled ACP turns. Expand coverage to retained journal replay and interrupted project MCP calls.
-- [x] Initial local Coordinator + independently placed Linux SSH Scratch Worker, with immutable managed route and executor bindings; verify real-backend Chromium delegation, scoped Chinese project-memory retrieval, report and restart. Remote Coordinator and remote Git sources remain follow-up.
+- [x] Initial local Coordinator + independently placed Linux SSH Scratch Worker, with immutable managed route and executor bindings; verify real-backend Chromium delegation, scoped Chinese project-memory retrieval, report and restart. Remote Git sources remain follow-up.
 - [x] Explicit existing Linux SSH folder sources, including non-Git research directories; real Chromium creation, Worker live source write, scoped memory/report, restart and source retention after project deletion. Refuse replacement directory identity on recovery.
+- [x] Independently pinned local or SSH Coordinator for Scratch and remote-folder projects, with role-scoped memory/notes writes, delegation across approved executor profiles, and restart regression. Real OpenSSH + Chromium 4/4; local lifecycle 4/4.
 - Support remote Git sources and explicit revision-checked relinking of a changed remote folder. Never interpret a local absolute path as a remote path or reclaim a user-owned directory.
 - [x] Deliver project notes and accepted memory to remote Scratch Workers via scoped MCP.
 - Verify cross-host accepted evidence/artifact dependencies and remote artifact preservation. Preserve journal/native session state where supported.
