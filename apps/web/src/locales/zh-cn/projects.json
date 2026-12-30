@@ -216,5 +216,10 @@
   "workerExecutorAllowlist": "允许的 Worker 执行器",
   "workerExecutorAllowlistHelp": "可选额外执行器供管家派活。目前 SSH 仅支持独立 Linux Scratch Worker；本地文件夹仍在原机器使用。",
   "workerExecutor": "Worker 执行器",
-  "workerExecutorDefault": "项目默认"
+  "workerExecutorDefault": "项目默认",
+  "sourceRemoteFolder": "已有远端目录（SSH）",
+  "sourceRemoteExecutor": "源目录的 SSH 执行器",
+  "sourceRemoteExecutorSelect": "选择已验证的 SSH 配置",
+  "sourceRemoteFolderPath": "远端 Linux 主机上的绝对路径",
+  "sourceRemoteFolderHelp": "本地管家将源文件相关工作委派给此 SSH 主机上的 Worker。直接访问已有目录，不复制或删除原目录，并验证主机与目录身份。"
 }

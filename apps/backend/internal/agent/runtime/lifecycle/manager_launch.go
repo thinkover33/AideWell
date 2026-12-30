@@ -1846,6 +1846,7 @@ func (m *Manager) launchBuildExecutorRequest(ctx context.Context, executionID st
 		WorkspaceSourceRoots:             workspaceSourceRoots(reqWithWorktree.WorkspaceFolders, workspaceRepositorySpecsFromLaunch(reqWithWorktree), reqWithWorktree.ProjectWorkspace),
 		ProjectWritableRoots:             projectRoots,
 		ProjectSSHBinding:                projectSSHBinding(reqWithWorktree.ProjectWorkspace),
+		ProjectSSHRemoteFolder:           projectSSHRemoteFolder(reqWithWorktree.ProjectWorkspace),
 		WorkspaceExcludedRoots:           append([]string(nil), reqWithWorktree.DetachedWorkspaceRoots...),
 		TaskWorkspaceRoot:                m.taskWorkspaceRootForLaunch(reqWithWorktree),
 		Protocol:                         string(agentConfig.Runtime().Protocol),
@@ -3193,7 +3194,9 @@ func applyAgentProjectInstructions(req *LaunchRequest, primaryWorktreePath strin
 		return fmt.Errorf("agent project tier is unavailable for launch instructions")
 	}
 	var instructions string
-	if req.ProjectWorkspace.SSHBinding != nil {
+	if req.ProjectWorkspace.RemoteFolder != nil {
+		instructions = sysprompt.AgentProjectRemoteFolderInstructions(tier, req.ProjectWorkspace.ContextPath, primaryWorktreePath)
+	} else if req.ProjectWorkspace.SSHBinding != nil {
 		instructions = sysprompt.AgentProjectRemoteScratchInstructions(tier)
 	} else if req.ProjectWorkspace.FolderPath != "" {
 		instructions = sysprompt.AgentProjectFolderInstructions(tier, req.ProjectWorkspace.ContextPath, primaryWorktreePath)

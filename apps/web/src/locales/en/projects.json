@@ -216,5 +216,10 @@
   "workerExecutorAllowlist": "Allowed worker executors",
   "workerExecutorAllowlistHelp": "Optional additional executor profiles the coordinator can select. SSH is currently supported for independent Linux scratch workers only; local folders stay on their owning machine.",
   "workerExecutor": "Worker executor",
-  "workerExecutorDefault": "Project default"
+  "workerExecutorDefault": "Project default",
+  "sourceRemoteFolder": "Existing remote folder (SSH)",
+  "sourceRemoteExecutor": "SSH executor for source",
+  "sourceRemoteExecutorSelect": "Choose a tested SSH profile",
+  "sourceRemoteFolderPath": "Absolute path on the remote Linux host",
+  "sourceRemoteFolderHelp": "The local Coordinator delegates source work to Workers on this SSH host. The existing folder is accessed live, not copied or deleted; the host and folder identity are verified."
 }

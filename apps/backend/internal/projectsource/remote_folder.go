@@ -72,3 +72,21 @@ func VerifyRemoteFolderIdentity(expected, observed RemoteFolderIdentity) error {
 	}
 	return nil
 }
+
+// RemoteFolderBinding combines read-only observations with the server-selected
+// route and executor profile. The source belongs to this host, not the client.
+type RemoteFolderBinding struct {
+	ExecutorProfileID string               `json:"executor_profile_id"`
+	ConnectionID      string               `json:"connection_id"`
+	RouteStamp        string               `json:"route_stamp"`
+	ManagedRoot       string               `json:"managed_root"`
+	Identity          RemoteFolderIdentity `json:"identity"`
+}
+
+func (b RemoteFolderBinding) Valid() bool {
+	if b.ExecutorProfileID == "" || b.ConnectionID == "" || b.RouteStamp == "" || b.Identity.Inode == 0 {
+		return false
+	}
+	_, err := RemoteFolderProbeCommand(b.Identity.Path, b.ManagedRoot)
+	return err == nil
+}

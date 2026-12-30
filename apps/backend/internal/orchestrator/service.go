@@ -15,6 +15,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/kandev/kandev/internal/projectsource"
 	"hash/fnv"
 	"io"
 	"strings"
@@ -2356,6 +2357,12 @@ func (s *Service) SetAgentProjectLaunchResolver(resolver func(context.Context, *
 func (s *Service) SetAgentProjectLocalSourceResolver(resolver func(context.Context, string, string) (bool, string, error)) {
 	if s.executor != nil {
 		s.executor.SetAgentProjectLocalSourceResolver(resolver)
+	}
+}
+
+func (s *Service) SetAgentProjectRemoteFolderResolver(resolver func(context.Context, string, string) (*projectsource.RemoteFolderBinding, error)) {
+	if s.executor != nil {
+		s.executor.SetAgentProjectRemoteFolderResolver(resolver)
 	}
 }
 

@@ -706,6 +706,15 @@ func projectWritableRoots(projectWorkspace *ProjectWorkspaceAccess) ([]string, e
 			projectWorkspace.ScratchPath != "" || len(projectWorkspace.RepositoryWorktreePaths) != 0 {
 			return nil, fmt.Errorf("invalid controller paths on SSH project Worker")
 		}
+		if source := projectWorkspace.RemoteFolder; source != nil {
+			if !source.Valid() || source.ConnectionID != projectWorkspace.SSHBinding.ConnectionID || source.RouteStamp != projectWorkspace.SSHBinding.RouteStamp {
+				return nil, fmt.Errorf("invalid remote project write root")
+			}
+			// This path is a remote ACP writable-root grant; never resolve it
+			// against the controller filesystem. SSH admission verifies the
+			// identity on the destination before starting the Agent.
+			return []string{source.Identity.Path}, nil
+		}
 		return nil, nil
 	}
 	if projectWorkspace == nil {

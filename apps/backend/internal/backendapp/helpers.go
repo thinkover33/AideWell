@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/kandev/kandev/internal/projectsource"
 	"github.com/kandev/kandev/internal/sshconnections"
 	"io/fs"
 	"net/http"
@@ -2003,10 +2004,22 @@ func registerTaskRoutes(
 	p.taskSvc.SetAgentProjectContextPathResolver(projectService.ContextPath)
 	p.taskSvc.SetAgentProjectPrimaryRepositoryIDResolver(projectService.PrimaryRepositoryID)
 	p.taskSvc.SetAgentProjectLocalSourceResolver(projectService.LocalSourceMode)
+	p.taskSvc.SetAgentProjectRemoteFolderResolver(projectService.RemoteFolderForProject)
+	if p.services != nil && p.services.SSHConnections != nil {
+		projectService.SetRemoteFolderProbe(func(ctx context.Context, executorID, connectionID, stamp, folder, root string) (projectsource.RemoteFolderIdentity, string, error) {
+			client, _, cleanup, err := p.services.SSHConnections.OpenPinnedProjectExecutor(ctx, executorID, connectionID, stamp)
+			defer cleanup()
+			if err != nil {
+				return projectsource.RemoteFolderIdentity{}, "", err
+			}
+			return projectsource.ProbeRemoteFolder(ctx, client, folder, root)
+		})
+	}
 	if p.orchestratorSvc != nil {
 		p.orchestratorSvc.SetAgentProjectsEnabled(p.features.AgentProjects)
 		p.orchestratorSvc.SetAgentProjectLaunchResolver(projectService.ResolveTaskLaunch)
 		p.orchestratorSvc.SetAgentProjectLocalSourceResolver(projectService.LocalSourceMode)
+		p.orchestratorSvc.SetAgentProjectRemoteFolderResolver(projectService.RemoteFolderForProject)
 		p.orchestratorSvc.SetAgentProjectContextPathResolver(func(_ context.Context, projectID string) (string, error) {
 			return projectService.ContextPath(projectID)
 		})

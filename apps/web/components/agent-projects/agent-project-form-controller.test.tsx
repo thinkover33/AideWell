@@ -157,6 +157,20 @@ describe("Agent Project project persistence", () => {
       }),
     );
   });
+  it("requires a tested SSH profile and remote absolute path for an existing remote folder", async () => {
+    mocks.create.mockResolvedValue({ id: "remote-folder", source_mode: "remote_folder" });
+    const { result } = renderHook(() => useController({ formData: {
+      ...formData, repositoriesLoaded: false, repositories: [], workerExecutorChoices: [{id:"ssh",type:"ssh",label:"Linux / SSH"}],
+    } }));
+    act(() => result.current.updateDraft({name:"Remote research",sourceMode:"remote_folder",coordinatorProfileId:"coordinator",remoteFolderPath:"C:\\research"}));
+    expect(result.current.ready).toBe(false);
+    act(() => result.current.updateDraft({remoteFolderPath:"/research/项目"}));
+    expect(result.current.ready).toBe(false);
+    act(() => result.current.updateDraft({remoteFolderExecutorProfileId:"ssh"}));
+    expect(result.current.ready).toBe(true);
+    await act(async () => result.current.submit({preventDefault:vi.fn()} as never));
+    expect(mocks.create).toHaveBeenCalledWith("ws-1",expect.objectContaining({sourceMode:"remote_folder",remoteFolderPath:"/research/项目",remoteFolderExecutorProfileId:"ssh",workerExecutorProfileIds:["ssh"],repositoryIds:[]}));
+  });
   it("creates scratch projects without waiting for repository inventory", async () => {
     mocks.create.mockResolvedValue({ id: "scratch-1", source_mode: "scratch" });
     const { result } = renderHook(() =>

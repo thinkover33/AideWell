@@ -216,5 +216,10 @@
   "workerExecutorAllowlist": "Àĺĺōŵēď ŵōŕķēŕ ēxēćũţōŕś",
   "workerExecutorAllowlistHelp": "Ōƥţĩōńàĺ àďďĩţĩōńàĺ ēxēćũţōŕ ƥŕōƒĩĺēś ţĥē ćōōŕďĩńàţōŕ ćàń śēĺēćţ. ŚŚĤ ĩś ćũŕŕēńţĺŷ śũƥƥōŕţēď ƒōŕ ĩńďēƥēńďēńţ Ĺĩńũx śćŕàţćĥ ŵōŕķēŕś ōńĺŷ; ĺōćàĺ ƒōĺďēŕś śţàŷ ōń ţĥēĩŕ ōŵńĩńĝ ḿàćĥĩńē.",
   "workerExecutor": "Ŵōŕķēŕ ēxēćũţōŕ",
-  "workerExecutorDefault": "Ƥŕōĵēćţ ďēƒàũĺţ"
+  "workerExecutorDefault": "Ƥŕōĵēćţ ďēƒàũĺţ",
+  "sourceRemoteFolder": "[Ëxïstïñg rëmøtë føldër (SSH)]",
+  "sourceRemoteExecutor": "[SSH ëxëcütør før søürcë]",
+  "sourceRemoteExecutorSelect": "[Chøøsë ä tëstëd SSH prøfïlë]",
+  "sourceRemoteFolderPath": "[Äbsølütë päth øñ thë rëmøtë Lïñüx høst]",
+  "sourceRemoteFolderHelp": "[Thë løcäl Cøørdïñätør dëlëgätës søürcë wørk tø Wørkërs øñ thïs SSH høst. Thë føldër ïs äccëssëd lïvë, ñøt cøpïëd ør dëlëtëd.]"
 }

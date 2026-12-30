@@ -144,8 +144,8 @@ function WorkerExecutorSelector({ project, value, onChange }: {
     <label className="block space-y-1 text-sm font-medium">
       {t("projects:workerExecutor")}
       <select className="h-9 w-full rounded-md border bg-background px-2 font-normal"
-        value={value} onChange={(event) => onChange(event.currentTarget.value)} data-testid="worker-executor-select">
-        <option value="">{t("projects:workerExecutorDefault")}</option>
+        value={project.remote_folder?.executor_profile_id ?? value} disabled={Boolean(project.remote_folder)} onChange={(event) => onChange(event.currentTarget.value)} data-testid="worker-executor-select">
+        {!project.remote_folder && <option value="">{t("projects:workerExecutorDefault")}</option>}
         {project.worker_executor_profile_ids?.filter((id) => id !== project.executor_profile_id).map((id) => (
           <option key={id} value={id}>{names.get(id) ?? id}</option>
         ))}
@@ -212,11 +212,11 @@ function WorkerCreateFormFields({
       <WorkerCreationOptions
         tier={draft.tier}
         autoArchive={draft.autoArchive}
-        scratch={project.source_mode === "scratch" || project.source_mode === "folder"}
+        scratch={project.source_mode === "scratch" || project.source_mode === "folder" || project.source_mode === "remote_folder"}
         setTier={(tier) => setDraft((current) => ({ ...current, tier }))}
         setAutoArchive={(autoArchive) => setDraft((current) => ({ ...current, autoArchive }))}
       />
-      {project.source_mode !== "scratch" && project.source_mode !== "folder" && (
+      {project.source_mode !== "scratch" && project.source_mode !== "folder" && project.source_mode !== "remote_folder" && (
         <WorkerRepositorySelection
           choices={choices}
           selected={draft.repositoryIds}
@@ -248,12 +248,12 @@ export function WorkerCreateForm({
       ...(draft.executorProfileId ? { executorProfileId: draft.executorProfileId } : {}),
       repositories:
         project.source_mode !== "scratch" &&
-        project.source_mode !== "folder" &&
+        project.source_mode !== "folder" && project.source_mode !== "remote_folder" &&
         draft.repositoryIds.length
           ? draft.repositoryIds.map((repositoryId) => ({ repositoryId }))
           : undefined,
       autoArchive:
-        project.source_mode !== "scratch" && project.source_mode !== "folder" && draft.autoArchive,
+        project.source_mode !== "scratch" && project.source_mode !== "folder" && project.source_mode !== "remote_folder" && draft.autoArchive,
     });
   };
   return (

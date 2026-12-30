@@ -586,6 +586,7 @@ func lifecycleProjectWorkspace(projectWorkspace *executor.ProjectWorkspaceAccess
 	}
 	return &lifecycle.ProjectWorkspaceAccess{
 		SSHBinding:              projectWorkspace.SSHBinding,
+		RemoteFolder:            projectWorkspace.RemoteFolder,
 		ContextPath:             projectWorkspace.ContextPath,
 		Scratch:                 projectWorkspace.Scratch,
 		FolderPath:              projectWorkspace.FolderPath,

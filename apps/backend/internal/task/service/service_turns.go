@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/kandev/kandev/internal/projectsource"
 	"maps"
 	"path/filepath"
 	"sort"
@@ -1334,6 +1335,13 @@ func (s *Service) resolveAgentProjectWorkspace(
 			return nil, err
 		}
 	}
+	var remoteFolder *projectsource.RemoteFolderBinding
+	if s.agentProjectRemoteFolderResolver != nil {
+		remoteFolder, err = s.agentProjectRemoteFolderResolver(ctx, task.WorkspaceID, task.AgentProjectID)
+		if err != nil {
+			return nil, err
+		}
+	}
 	binding, pinned := models.ProjectSSHBindingFromMetadata(task.Metadata)
 	if !pinned && binding != (models.ProjectSSHBinding{}) {
 		return nil, fmt.Errorf("incomplete SSH project placement")
@@ -1342,10 +1350,17 @@ func (s *Service) resolveAgentProjectWorkspace(
 		if !scratch || folderPath != "" || primaryRepositoryID != "" || task.AgentProjectTier == models.AgentProjectTierCoordinator {
 			return nil, fmt.Errorf("invalid SSH project scratch placement")
 		}
-		return &lifecycle.ProjectWorkspaceAccess{SSHBinding: &binding, Tier: task.AgentProjectTier, Scratch: true}, nil
+		pinnedProfile, _ := task.Metadata[models.MetaKeyAgentProjectExecutorProfile].(string)
+		if remoteFolder != nil && (!remoteFolder.Valid() || remoteFolder.ConnectionID != binding.ConnectionID || remoteFolder.RouteStamp != binding.RouteStamp || pinnedProfile != remoteFolder.ExecutorProfileID) {
+			return nil, fmt.Errorf("remote folder route mismatch")
+		}
+		return &lifecycle.ProjectWorkspaceAccess{SSHBinding: &binding, RemoteFolder: remoteFolder, Tier: task.AgentProjectTier, Scratch: true}, nil
+	}
+	if remoteFolder != nil && task.AgentProjectTier != models.AgentProjectTierCoordinator {
+		return nil, fmt.Errorf("remote source worker requires SSH placement")
 	}
 	return &lifecycle.ProjectWorkspaceAccess{
-		ContextPath: contextPath, PrimaryRepositoryID: primaryRepositoryID, Tier: task.AgentProjectTier, Scratch: scratch, FolderPath: folderPath,
+		RemoteFolder: remoteFolder, ContextPath: contextPath, PrimaryRepositoryID: primaryRepositoryID, Tier: task.AgentProjectTier, Scratch: scratch, FolderPath: folderPath,
 	}, nil
 }
 

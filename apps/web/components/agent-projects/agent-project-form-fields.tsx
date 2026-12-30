@@ -32,7 +32,9 @@ import { useTranslation } from "react-i18next";
 const EMPTY_PROJECT_REPOSITORIES: Repository[] = [];
 
 export type ProjectDraft = {
-  sourceMode?: "repository" | "scratch" | "folder";
+  sourceMode?: "repository" | "scratch" | "folder" | "remote_folder";
+  remoteFolderPath?: string;
+  remoteFolderExecutorProfileId?: string;
   folderPath?: string;
   name: string;
   initialPrompt: string;
@@ -52,6 +54,8 @@ export function draftFor(project?: AgentProject): ProjectDraft {
     name: project?.name ?? "",
     sourceMode: project?.source_mode ?? "repository",
     folderPath: project?.folder_path ?? "",
+    remoteFolderPath: project?.remote_folder?.identity.path ?? "",
+    remoteFolderExecutorProfileId: project?.remote_folder?.executor_profile_id ?? "",
     initialPrompt: "",
     repositoryIds: project?.repository_ids ?? [],
     remoteRepositories: [],
@@ -233,7 +237,9 @@ function ProjectRepositoryAndProfileFields({
   } = formProps;
   const { t } = useTranslation();
   const folder = draft.sourceMode === "folder";
-  const local = draft.sourceMode === "scratch" || folder;
+  const remoteFolder = draft.sourceMode === "remote_folder";
+  const local = draft.sourceMode === "scratch" || folder || remoteFolder;
+  const remoteChoices = formData.workerExecutorChoices.filter((choice) => choice.type === "ssh");
   return (
     <>
       <label className="flex flex-col gap-1 text-sm font-medium">
@@ -244,10 +250,12 @@ function ProjectRepositoryAndProfileFields({
           disabled={Boolean(project) || fieldsDisabled}
           data-testid="agent-project-source-mode"
           onChange={(event) => {
-            const sourceMode = event.currentTarget.value as "repository" | "scratch" | "folder";
+            const sourceMode = event.currentTarget.value as ProjectDraft["sourceMode"];
             onDraftChange({
               sourceMode,
               folderPath: "",
+              remoteFolderPath: "",
+              remoteFolderExecutorProfileId: "",
               repositoryIds: [],
               remoteRepositories: [],
               primaryRepositoryId: "",
@@ -258,6 +266,7 @@ function ProjectRepositoryAndProfileFields({
           <option value="repository">{t("projects:sourceRepository")}</option>
           <option value="scratch">{t("projects:sourceScratch")}</option>
           <option value="folder">{t("projects:sourceFolder")}</option>
+          <option value="remote_folder">{t("projects:sourceRemoteFolder")}</option>
         </select>
       </label>
       {folder ? (
@@ -281,6 +290,30 @@ function ProjectRepositoryAndProfileFields({
             />
           )}
           <p className="text-xs text-muted-foreground">{t("projects:sourceFolderHelp")}</p>
+        </div>
+      ) : remoteFolder ? (
+        <div className="space-y-2">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            {t("projects:sourceRemoteExecutor")}
+            <select className="h-10 rounded-md border bg-background px-2 font-normal"
+              data-testid="agent-project-remote-folder-executor" value={draft.remoteFolderExecutorProfileId ?? ""}
+              disabled={Boolean(project) || fieldsDisabled} onChange={(event) => {
+                const id = event.currentTarget.value;
+                onDraftChange({ remoteFolderExecutorProfileId: id, workerExecutorProfileIds: id ? [id] : [] });
+              }}>
+              <option value="">{t("projects:sourceRemoteExecutorSelect")}</option>
+              {remoteChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
+              {draft.remoteFolderExecutorProfileId && !remoteChoices.some((choice) => choice.id === draft.remoteFolderExecutorProfileId) &&
+                <option value={draft.remoteFolderExecutorProfileId}>{draft.remoteFolderExecutorProfileId}</option>}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            {t("projects:sourceRemoteFolderPath")}
+            <input className="h-10 rounded-md border bg-background px-2 font-normal" data-testid="agent-project-remote-folder-path"
+              value={draft.remoteFolderPath ?? ""} placeholder="/home/user/research"
+              disabled={Boolean(project) || fieldsDisabled} onChange={(event) => onDraftChange({remoteFolderPath: event.currentTarget.value})} />
+          </label>
+          <p className="text-xs text-muted-foreground">{t("projects:sourceRemoteFolderHelp")}</p>
         </div>
       ) : local ? (
         <p className="text-xs text-muted-foreground">{t("projects:sourceScratchHelp")}</p>
@@ -346,6 +379,7 @@ function ProjectWorkerPlacementField({
   onChange: (patch: Partial<ProjectDraft>) => void;
 }) {
   const { t } = useTranslation();
+  if (draft.sourceMode === "remote_folder") return null;
   const selected = draft.workerExecutorProfileIds ?? [];
   const allowed = choices.filter((choice) => choice.type !== "ssh" || draft.sourceMode === "scratch");
   const unavailable = selected.filter((id) => !allowed.some((choice) => choice.id === id));

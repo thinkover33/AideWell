@@ -67,6 +67,7 @@ type Service struct {
 	messenger                        projectWorkerMessenger
 	delegationPolicy                 projectDelegationPolicy
 	modeSwitcher                     projectCoordinatorModeSwitcher
+	remoteFolderProbe                RemoteFolderProbe
 }
 
 func NewService(store *Store, tasks taskAccess, profiles profileReader, enabled bool) *Service {
@@ -153,6 +154,9 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*ProjectView, 
 	if err := validateProjectSourceShape(req.SourceMode, req.RepositoryIDs, req.PrimaryRepositoryID); err != nil {
 		return nil, err
 	}
+	if err := normalizeRemoteFolderRequest(&req); err != nil {
+		return nil, err
+	}
 	if err := s.normalizeProjectFolder(&req); err != nil {
 		return nil, err
 	}
@@ -215,9 +219,13 @@ func (s *Service) buildProject(ctx context.Context, req CreateRequest) (*Project
 	if err != nil {
 		return nil, err
 	}
+	remoteFolder, err := s.observeRemoteFolder(ctx, req)
+	if err != nil {
+		return nil, err
+	}
 	project := &Project{
 		ID: uuid.NewString(), WorkspaceID: req.WorkspaceID, Name: req.Name,
-		RepositoryIDs: repositories, PrimaryRepositoryID: req.PrimaryRepositoryID, SourceMode: req.SourceMode, FolderPath: req.FolderPath,
+		RepositoryIDs: repositories, PrimaryRepositoryID: req.PrimaryRepositoryID, SourceMode: req.SourceMode, FolderPath: req.FolderPath, RemoteFolder: remoteFolder,
 		CoordinatorProfileID: req.CoordinatorProfileID, EconomyProfileID: req.EconomyProfileID,
 		FrontierProfileID: req.FrontierProfileID, ExecutorProfileID: executorID, WorkerExecutorProfileIDs: workerExecutors, Revision: 1,
 	}
@@ -269,7 +277,7 @@ func (s *Service) recoverCoordinatorAssignment(ctx context.Context, project *Pro
 func sameCreateRequest(project *Project, req CreateRequest, executorID string) bool {
 	requestedMode, _ := normalizeDelegationMode(req.DelegationMode)
 	return project.Name == req.Name && project.PrimaryRepositoryID == req.PrimaryRepositoryID &&
-		project.SourceMode == normalizedProjectSourceMode(req.SourceMode) && project.FolderPath == req.FolderPath &&
+		project.SourceMode == normalizedProjectSourceMode(req.SourceMode) && project.FolderPath == req.FolderPath && sameRemoteFolderRequest(project.RemoteFolder, req) &&
 		project.CoordinatorProfileID == req.CoordinatorProfileID && project.EconomyProfileID == req.EconomyProfileID &&
 		project.FrontierProfileID == req.FrontierProfileID && project.ExecutorProfileID == executorID &&
 		normalizedDelegationMode(project.DelegationMode) == requestedMode &&
@@ -466,6 +474,9 @@ func (s *Service) applyProjectUpdate(
 		project.FrontierProfileID = strings.TrimSpace(*req.FrontierProfileID)
 	}
 	if req.WorkerExecutorProfileIDs != nil {
+		if project.RemoteFolder != nil && !slices.Equal(normalizePlacementIDs(*req.WorkerExecutorProfileIDs), []string{project.RemoteFolder.ExecutorProfileID}) {
+			return fmt.Errorf("%w: remote folder executor is fixed for this project", ErrInvalidProject)
+		}
 		ids, err := s.validateWorkerPlacementPolicy(ctx, project.SourceMode, *req.WorkerExecutorProfileIDs)
 		if err != nil {
 			return err
@@ -613,12 +624,12 @@ func (s *Service) ResolveTaskLaunch(
 	if err != nil {
 		return "", "", "", err
 	}
-	allowSSH := task.AgentProjectTier != models.AgentProjectTierCoordinator && project.SourceMode == ProjectSourceScratch && workerPlacement(task) != ""
+	allowSSH := task.AgentProjectTier != models.AgentProjectTierCoordinator && (project.SourceMode == ProjectSourceScratch || project.SourceMode == ProjectSourceRemoteFolder) && workerPlacement(task) != ""
 	profile, executor, binding, err := s.resolvePlacementProfile(ctx, placement, allowSSH)
 	if err != nil {
 		return "", "", "", err
 	}
-	if binding != taskSSHBinding(task) {
+	if binding != taskSSHBinding(task) || (project.RemoteFolder != nil && task.AgentProjectTier != models.AgentProjectTierCoordinator && !remoteFolderPlacementMatches(project.RemoteFolder, profile.ID, binding)) {
 		return "", "", "", taskservice.ErrAgentProjectTaskForbidden
 	}
 	executorID, executorProfileID := executor.ID, profile.ID

@@ -185,5 +185,10 @@
   "workerExecutorAllowlist": "Exécuteurs de workers autorisés",
   "workerExecutorAllowlistHelp": "Profils supplémentaires sélectionnables par le coordinateur. SSH est pour le moment réservé aux workers Scratch indépendants sous Linux ; les dossiers locaux restent sur leur machine d’origine.",
   "workerExecutor": "Exécuteur du worker",
-  "workerExecutorDefault": "Valeur par défaut du projet"
+  "workerExecutorDefault": "Valeur par défaut du projet",
+  "sourceRemoteFolder": "Dossier distant existant (SSH)",
+  "sourceRemoteExecutor": "Exécuteur SSH de la source",
+  "sourceRemoteExecutorSelect": "Choisir un profil SSH testé",
+  "sourceRemoteFolderPath": "Chemin absolu sur l’hôte Linux distant",
+  "sourceRemoteFolderHelp": "Le coordinateur local délègue le travail sur les sources aux Workers de cet hôte SSH. Le dossier existant est utilisé directement, sans copie ni suppression ; les identités de l’hôte et du dossier sont vérifiées."
 }

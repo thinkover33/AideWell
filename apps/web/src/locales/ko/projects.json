@@ -185,5 +185,10 @@
   "workerExecutorAllowlist": "허용된 워커 실행기",
   "workerExecutorAllowlistHelp": "코디네이터가 선택할 추가 프로필입니다. SSH는 현재 독립 Linux Scratch 워커만 지원하며 로컬 폴더는 원래 시스템에서 사용됩니다.",
   "workerExecutor": "워커 실행기",
-  "workerExecutorDefault": "프로젝트 기본값"
+  "workerExecutorDefault": "프로젝트 기본값",
+  "sourceRemoteFolder": "기존 원격 폴더 (SSH)",
+  "sourceRemoteExecutor": "소스 SSH 실행기",
+  "sourceRemoteExecutorSelect": "검증된 SSH 프로필 선택",
+  "sourceRemoteFolderPath": "원격 Linux 호스트의 절대 경로",
+  "sourceRemoteFolderHelp": "로컬 코디네이터는 이 SSH 호스트의 Worker에 소스 작업을 위임합니다. 기존 폴더를 직접 사용하며 복사하거나 삭제하지 않고 호스트와 폴더 ID를 확인합니다."
 }

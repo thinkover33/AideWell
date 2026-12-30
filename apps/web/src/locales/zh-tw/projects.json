@@ -185,5 +185,10 @@
   "workerExecutorAllowlist": "允許的 Worker 執行器",
   "workerExecutorAllowlistHelp": "可選額外執行器供管家派工。目前 SSH 僅支援獨立 Linux Scratch Worker；本機資料夾仍在原機器使用。",
   "workerExecutor": "Worker 執行器",
-  "workerExecutorDefault": "專案預設"
+  "workerExecutorDefault": "專案預設",
+  "sourceRemoteFolder": "既有遠端資料夾（SSH）",
+  "sourceRemoteExecutor": "來源資料夾的 SSH 執行器",
+  "sourceRemoteExecutorSelect": "選擇已驗證的 SSH 設定",
+  "sourceRemoteFolderPath": "遠端 Linux 主機上的絕對路徑",
+  "sourceRemoteFolderHelp": "本機管家將來源檔案相關工作委派給此 SSH 主機上的 Worker。直接存取既有資料夾，不複製或刪除原資料夾，並驗證主機與資料夾身分。"
 }

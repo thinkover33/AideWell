@@ -11,7 +11,9 @@ import type {
 } from "@/lib/types/http-agent-projects";
 
 export type CreateAgentProjectPayload = {
-  sourceMode?: "scratch" | "repository" | "folder";
+  sourceMode?: "scratch" | "repository" | "folder" | "remote_folder";
+  remoteFolderPath?: string;
+  remoteFolderExecutorProfileId?: string;
   folderPath?: string;
   name: string;
   repositoryIds: string[];
@@ -101,6 +103,8 @@ export async function createAgentProject(
         name: payload.name,
         source_mode: payload.sourceMode,
         folder_path: payload.folderPath,
+        remote_folder_path: payload.remoteFolderPath,
+        remote_folder_executor_profile_id: payload.remoteFolderExecutorProfileId,
         repository_ids: payload.repositoryIds,
         primary_repository_id: payload.primaryRepositoryId,
         coordinator_profile_id: payload.coordinatorProfileId,

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/kandev/kandev/internal/projectsource"
 	"io"
 	"strings"
 	"sync"
@@ -798,6 +799,7 @@ type WorkspaceFolderSpec struct {
 // repository worktrees to the managed agent runtime.
 type ProjectWorkspaceAccess struct {
 	SSHBinding              *models.ProjectSSHBinding
+	RemoteFolder            *projectsource.RemoteFolderBinding
 	FolderPath              string
 	Scratch                 bool
 	ContextPath             string
@@ -1286,6 +1288,7 @@ type Executor struct {
 	workspaceCollaborationEnabled        bool
 	agentProjectContextPathResolver      AgentProjectContextPathResolver
 	agentProjectLocalSourceResolver      func(context.Context, string, string) (bool, string, error)
+	agentProjectRemoteFolderResolver     func(context.Context, string, string) (*projectsource.RemoteFolderBinding, error)
 	agentProjectDelegationPolicyResolver AgentProjectDelegationPolicyResolver
 
 	// coordinators resolves a coordinator conversation task to its
@@ -1638,6 +1641,10 @@ func (e *Executor) SetAgentProjectLocalSourceResolver(resolver func(context.Cont
 	e.agentProjectLocalSourceResolver = resolver
 }
 
+func (e *Executor) SetAgentProjectRemoteFolderResolver(resolver func(context.Context, string, string) (*projectsource.RemoteFolderBinding, error)) {
+	e.agentProjectRemoteFolderResolver = resolver
+}
+
 func (e *Executor) resolveAgentProjectWorkspaceAccess(ctx context.Context, task *v1.Task, executorType string) (*ProjectWorkspaceAccess, error) {
 	path, err := e.resolveAgentProjectContextPath(ctx, task.AgentProjectID)
 	if err != nil {
@@ -1651,6 +1658,13 @@ func (e *Executor) resolveAgentProjectWorkspaceAccess(ctx context.Context, task 
 			return nil, err
 		}
 	}
+	var remoteFolder *projectsource.RemoteFolderBinding
+	if e.agentProjectRemoteFolderResolver != nil {
+		remoteFolder, err = e.agentProjectRemoteFolderResolver(ctx, task.WorkspaceID, task.AgentProjectID)
+		if err != nil {
+			return nil, err
+		}
+	}
 	binding, pinned := models.ProjectSSHBindingFromMetadata(task.Metadata)
 	if !pinned && binding != (models.ProjectSSHBinding{}) {
 		return nil, fmt.Errorf("incomplete SSH project placement")
@@ -1659,12 +1673,16 @@ func (e *Executor) resolveAgentProjectWorkspaceAccess(ctx context.Context, task 
 		if !pinned || !scratch || folderPath != "" || task.AgentProjectTier == models.AgentProjectTierCoordinator {
 			return nil, fmt.Errorf("SSH project workers require a pinned scratch placement without controller-local sources")
 		}
-		return &ProjectWorkspaceAccess{SSHBinding: &binding, Tier: task.AgentProjectTier, Scratch: true}, nil
+		pinnedProfile, _ := task.Metadata[models.MetaKeyAgentProjectExecutorProfile].(string)
+		if remoteFolder != nil && (!remoteFolder.Valid() || remoteFolder.ConnectionID != binding.ConnectionID || remoteFolder.RouteStamp != binding.RouteStamp || pinnedProfile != remoteFolder.ExecutorProfileID) {
+			return nil, fmt.Errorf("remote folder route mismatch")
+		}
+		return &ProjectWorkspaceAccess{SSHBinding: &binding, RemoteFolder: remoteFolder, Tier: task.AgentProjectTier, Scratch: true}, nil
 	}
-	if pinned {
+	if pinned || (remoteFolder != nil && task.AgentProjectTier != models.AgentProjectTierCoordinator) {
 		return nil, fmt.Errorf("SSH project worker cannot execute in a different runtime")
 	}
-	return &ProjectWorkspaceAccess{ContextPath: path, Tier: task.AgentProjectTier, Scratch: scratch, FolderPath: folderPath}, nil
+	return &ProjectWorkspaceAccess{ContextPath: path, Tier: task.AgentProjectTier, Scratch: scratch, FolderPath: folderPath, RemoteFolder: remoteFolder}, nil
 }
 
 func (e *Executor) SetAgentProjectContextPathResolver(resolver AgentProjectContextPathResolver) {

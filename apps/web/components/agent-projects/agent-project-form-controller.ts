@@ -59,10 +59,10 @@ function isProjectFormReady(
   );
   return (
     draft.name.trim().length > 0 &&
-    (draft.sourceMode === "scratch" || draft.sourceMode === "folder"
+    (draft.sourceMode === "scratch" || draft.sourceMode === "folder" || draft.sourceMode === "remote_folder"
       ? draft.repositoryIds.length === 0 &&
         !draft.primaryRepositoryId &&
-        (draft.sourceMode === "scratch" || Boolean(draft.folderPath))
+        (draft.sourceMode === "scratch" || (draft.sourceMode === "folder" ? Boolean(draft.folderPath) : Boolean(draft.remoteFolderPath?.startsWith("/") && draft.remoteFolderExecutorProfileId && (Boolean(project) || formData.workerExecutorChoices.some((choice) => choice.type === "ssh" && choice.id === draft.remoteFolderExecutorProfileId)))))
       : draft.repositoryIds.length > 0 &&
         draft.repositoryIds.includes(draft.primaryRepositoryId) &&
         formData.repositoriesLoaded &&
@@ -95,7 +95,7 @@ async function persistProjectDraft({
     coordinatorProfileId: draft.coordinatorProfileId,
     economyProfileId: effectiveEconomyProfileId(draft),
     frontierProfileId: effectiveFrontierProfileId(draft),
-    ...(draft.workerExecutorProfileIds?.length || project?.worker_executor_profile_ids?.length ? { workerExecutorProfileIds: draft.workerExecutorProfileIds ?? [] } : {}),
+    ...(draft.sourceMode === "remote_folder" && draft.remoteFolderExecutorProfileId ? { workerExecutorProfileIds: [draft.remoteFolderExecutorProfileId] } : draft.workerExecutorProfileIds?.length || project?.worker_executor_profile_ids?.length ? { workerExecutorProfileIds: draft.workerExecutorProfileIds ?? [] } : {}),
   };
   if (project) {
     await mutations.update(workspaceId, project.id, {
@@ -107,7 +107,9 @@ async function persistProjectDraft({
   }
   return mutations.create(workspaceId, {
     ...payload,
-    ...(draft.sourceMode === "folder"
+    ...(draft.sourceMode === "remote_folder"
+      ? { sourceMode: "remote_folder" as const, remoteFolderPath: draft.remoteFolderPath, remoteFolderExecutorProfileId: draft.remoteFolderExecutorProfileId }
+      : draft.sourceMode === "folder"
       ? { sourceMode: "folder" as const, folderPath: draft.folderPath }
       : draft.sourceMode === "scratch"
         ? { sourceMode: "scratch" as const }

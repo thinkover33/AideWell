@@ -1540,6 +1540,7 @@ func (m *Manager) prepareExecutionCreateRequestForPurpose(
 			WorkspaceSourceRoots:             workspaceSourceRoots(info.WorkspaceFolders, info.WorkspaceRepositories, info.ProjectWorkspace),
 			ProjectWritableRoots:             projectRoots,
 			ProjectSSHBinding:                projectSSHBinding(info.ProjectWorkspace),
+			ProjectSSHRemoteFolder:           projectSSHRemoteFolder(info.ProjectWorkspace),
 			WorkspaceExcludedRoots:           append([]string(nil), info.DetachedWorkspaceRoots...),
 			TaskWorkspaceRoot:                taskWorkspaceRoot,
 			Protocol:                         protocolForAgent(agentConfig),

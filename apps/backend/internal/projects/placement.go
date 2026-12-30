@@ -66,7 +66,7 @@ func (s *Service) validateWorkerPlacementPolicy(ctx context.Context, sourceMode 
 	}
 	normalized := normalizePlacementIDs(ids)
 	for _, id := range normalized {
-		if _, _, _, err := s.resolvePlacementProfile(ctx, id, sourceMode == ProjectSourceScratch); err != nil {
+		if _, _, _, err := s.resolvePlacementProfile(ctx, id, (sourceMode == ProjectSourceScratch || sourceMode == ProjectSourceRemoteFolder)); err != nil {
 			return nil, err
 		}
 	}
@@ -77,13 +77,19 @@ func (s *Service) resolveNewWorkerPlacement(ctx context.Context, project *Projec
 	id := strings.TrimSpace(requested)
 	if id == "" {
 		id = project.ExecutorProfileID
+		if project.RemoteFolder != nil {
+			id = project.RemoteFolder.ExecutorProfileID
+		}
 	}
 	if id != project.ExecutorProfileID && !slices.Contains(project.WorkerExecutorProfileIDs, id) {
 		return "", models.ProjectSSHBinding{}, fmt.Errorf("%w: %w: executor profile is not approved for this project", ErrInvalidWorkerRequest, taskservice.ErrAgentProjectTaskForbidden)
 	}
-	profile, _, binding, err := s.resolvePlacementProfile(ctx, id, project.SourceMode == ProjectSourceScratch)
+	profile, _, binding, err := s.resolvePlacementProfile(ctx, id, (project.SourceMode == ProjectSourceScratch || project.SourceMode == ProjectSourceRemoteFolder))
 	if err != nil {
 		return "", models.ProjectSSHBinding{}, err
+	}
+	if project.RemoteFolder != nil && !remoteFolderPlacementMatches(project.RemoteFolder, profile.ID, binding) {
+		return "", models.ProjectSSHBinding{}, taskservice.ErrAgentProjectTaskForbidden
 	}
 	return profile.ID, binding, nil
 }

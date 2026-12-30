@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/kandev/kandev/internal/projectsource"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -73,4 +74,50 @@ func prepareProjectSSHScratch(ctx context.Context, client *ssh.Client, workdir s
 		return "", fmt.Errorf("SSH project scratch ownership verification failed: %s", strings.TrimSpace(stderr))
 	}
 	return taskDir, nil
+}
+
+// verifyProjectSSHFolder runs before preparing helper binaries or task roots,
+// and again on retained-controller recovery. A remote path must never be used
+// as a controller-local path or silently follow a replaced directory.
+func verifyProjectSSHFolder(ctx context.Context, client *ssh.Client, workdir string, req *ExecutorCreateRequest) error {
+	source := req.ProjectSSHRemoteFolder
+	if source == nil {
+		return nil
+	}
+	binding := req.ProjectSSHBinding
+	if binding == nil || !source.Valid() || source.ConnectionID != binding.ConnectionID || source.RouteStamp != binding.RouteStamp || len(req.RepositoryIDs) != 0 {
+		return fmt.Errorf("invalid remote project folder binding")
+	}
+	observed, root, err := projectsource.ProbeRemoteFolder(ctx, client, source.Identity.Path, workdir)
+	if err != nil {
+		return err
+	}
+	if root != source.ManagedRoot {
+		return fmt.Errorf("remote project managed root changed")
+	}
+	return projectsource.VerifyRemoteFolderIdentity(source.Identity, observed)
+}
+
+// prepareProjectSSHSourceLink exposes only the explicitly bound live source
+// within an already verified task-owned directory. Never overwrite an existing
+// directory or foreign link. A retained missing link is a failure, not repair.
+func prepareProjectSSHSourceLink(ctx context.Context, client *ssh.Client, workdir, taskDir string, req *ExecutorCreateRequest, reuseOnly bool) error {
+	if req.ProjectSSHRemoteFolder == nil {
+		return nil
+	}
+	if err := verifyProjectSSHFolder(ctx, client, workdir, req); err != nil {
+		return err
+	}
+	source := req.ProjectSSHRemoteFolder.Identity.Path
+	link := path.Join(taskDir, projectsource.FolderAlias)
+	script := "set -eu\nlink=" + shellQuote(link) + "\nsource=" + shellQuote(source) + "\n"
+	if !reuseOnly {
+		script += "if [ ! -e \"$link\" ] && [ ! -L \"$link\" ]; then ln -s -- \"$source\" \"$link\"; fi\n"
+	}
+	script += "[ -L \"$link\" ] && [ -d \"$link\" ]\n[ \"$(readlink -- \"$link\")\" = \"$source\" ]\n"
+	_, _, overflow, err := runSSHCommandStdinBounded(ctx, client, script, nil, 512)
+	if err != nil || overflow {
+		return fmt.Errorf("remote project source link verification failed")
+	}
+	return verifyProjectSSHFolder(ctx, client, workdir, req)
 }

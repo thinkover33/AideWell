@@ -261,6 +261,9 @@ func (r *SSHExecutor) CreateInstance(ctx context.Context, req *ExecutorCreateReq
 		}
 	}()
 	r.report(req.OnProgress, "Connecting to SSH host", PrepareStepCompleted, "")
+	if err := verifyProjectSSHFolder(baseCtx, client, r.workdirRoot(req.Metadata), req); err != nil {
+		return nil, err
+	}
 	if err := r.preflightGitHubCredentialBroker(baseCtx, client, req, SSHRemotePlatform{}); err != nil {
 		return nil, err
 	}
@@ -279,6 +282,9 @@ func (r *SSHExecutor) CreateInstance(ctx context.Context, req *ExecutorCreateReq
 	if req.ProjectSSHBinding != nil {
 		taskDir, err = prepareProjectSSHScratch(baseCtx, client, workdir, req, platform, req.WorkspaceReuseRequired)
 		if err != nil {
+			return nil, err
+		}
+		if err := prepareProjectSSHSourceLink(baseCtx, client, workdir, taskDir, req, req.WorkspaceReuseRequired); err != nil {
 			return nil, err
 		}
 		r.report(req.OnProgress, "Preparing project scratch directory", PrepareStepCompleted, taskDir)
@@ -1283,7 +1289,15 @@ func (r *SSHExecutor) ResumeRemoteInstance(ctx context.Context, req *ExecutorCre
 	}
 	platform := sshPlatformFromMetadata(req.Metadata, taskDir, sessionDir)
 	if req.ProjectSSHBinding != nil {
+		if err := verifyProjectSSHFolder(ctx, client, r.workdirRoot(req.Metadata), req); err != nil {
+			_ = client.Close()
+			return err
+		}
 		if _, err := prepareProjectSSHScratch(ctx, client, r.workdirRoot(req.Metadata), req, platform, true); err != nil {
+			_ = client.Close()
+			return err
+		}
+		if err := prepareProjectSSHSourceLink(ctx, client, r.workdirRoot(req.Metadata), taskDir, req, true); err != nil {
 			_ = client.Close()
 			return err
 		}

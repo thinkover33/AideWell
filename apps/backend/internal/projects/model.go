@@ -2,37 +2,41 @@ package projects
 
 import (
 	"time"
+
+	"github.com/kandev/kandev/internal/projectsource"
 )
 
 const MaxWorkerChangeRequests = 10
 
 const (
-	ProjectSourceRepository = "repository"
-	ProjectSourceScratch    = "scratch"
-	ProjectSourceFolder     = "folder"
+	ProjectSourceRepository   = "repository"
+	ProjectSourceScratch      = "scratch"
+	ProjectSourceFolder       = "folder"
+	ProjectSourceRemoteFolder = "remote_folder"
 )
 
 // Project is the durable workspace-level Agent Project configuration.
 type Project struct {
-	ID                       string     `json:"id"`
-	WorkspaceID              string     `json:"workspace_id"`
-	Name                     string     `json:"name"`
-	SourceMode               string     `json:"source_mode"`
-	FolderPath               string     `json:"folder_path,omitempty"`
-	RepositoryIDs            []string   `json:"repository_ids"`
-	PrimaryRepositoryID      string     `json:"primary_repository_id"`
-	CoordinatorProfileID     string     `json:"coordinator_profile_id"`
-	EconomyProfileID         string     `json:"economy_profile_id"`
-	FrontierProfileID        string     `json:"frontier_profile_id"`
-	ExecutorProfileID        string     `json:"executor_profile_id"`
-	WorkerExecutorProfileIDs []string   `json:"worker_executor_profile_ids"`
-	MainTaskID               string     `json:"main_task_id"`
-	DelegationMode           string     `json:"delegation_mode"`
-	NextEventSeq             int64      `json:"-"`
-	Revision                 int64      `json:"revision"`
-	ArchivedAt               *time.Time `json:"archived_at,omitempty"`
-	CreatedAt                time.Time  `json:"created_at"`
-	UpdatedAt                time.Time  `json:"updated_at"`
+	ID                       string                             `json:"id"`
+	WorkspaceID              string                             `json:"workspace_id"`
+	Name                     string                             `json:"name"`
+	SourceMode               string                             `json:"source_mode"`
+	FolderPath               string                             `json:"folder_path,omitempty"`
+	RemoteFolder             *projectsource.RemoteFolderBinding `json:"remote_folder,omitempty"`
+	RepositoryIDs            []string                           `json:"repository_ids"`
+	PrimaryRepositoryID      string                             `json:"primary_repository_id"`
+	CoordinatorProfileID     string                             `json:"coordinator_profile_id"`
+	EconomyProfileID         string                             `json:"economy_profile_id"`
+	FrontierProfileID        string                             `json:"frontier_profile_id"`
+	ExecutorProfileID        string                             `json:"executor_profile_id"`
+	WorkerExecutorProfileIDs []string                           `json:"worker_executor_profile_ids"`
+	MainTaskID               string                             `json:"main_task_id"`
+	DelegationMode           string                             `json:"delegation_mode"`
+	NextEventSeq             int64                              `json:"-"`
+	Revision                 int64                              `json:"revision"`
+	ArchivedAt               *time.Time                         `json:"archived_at,omitempty"`
+	CreatedAt                time.Time                          `json:"created_at"`
+	UpdatedAt                time.Time                          `json:"updated_at"`
 }
 
 // TaskSummary is the bounded task projection used in project lists.
@@ -121,18 +125,20 @@ type CreateWorkerRequest struct {
 
 // CreateRequest creates one project and its workflow-free coordinator.
 type CreateRequest struct {
-	DelegationMode           string   `json:"delegation_mode,omitempty"`
-	WorkspaceID              string   `json:"workspace_id"`
-	Name                     string   `json:"name"`
-	SourceMode               string   `json:"source_mode,omitempty"`
-	FolderPath               string   `json:"folder_path,omitempty"`
-	RepositoryIDs            []string `json:"repository_ids"`
-	PrimaryRepositoryID      string   `json:"primary_repository_id"`
-	CoordinatorProfileID     string   `json:"coordinator_profile_id"`
-	EconomyProfileID         string   `json:"economy_profile_id"`
-	FrontierProfileID        string   `json:"frontier_profile_id"`
-	RequestKey               string   `json:"request_key"`
-	WorkerExecutorProfileIDs []string `json:"worker_executor_profile_ids,omitempty"`
+	DelegationMode                string   `json:"delegation_mode,omitempty"`
+	WorkspaceID                   string   `json:"workspace_id"`
+	Name                          string   `json:"name"`
+	SourceMode                    string   `json:"source_mode,omitempty"`
+	FolderPath                    string   `json:"folder_path,omitempty"`
+	RemoteFolderPath              string   `json:"remote_folder_path,omitempty"`
+	RemoteFolderExecutorProfileID string   `json:"remote_folder_executor_profile_id,omitempty"`
+	RepositoryIDs                 []string `json:"repository_ids"`
+	PrimaryRepositoryID           string   `json:"primary_repository_id"`
+	CoordinatorProfileID          string   `json:"coordinator_profile_id"`
+	EconomyProfileID              string   `json:"economy_profile_id"`
+	FrontierProfileID             string   `json:"frontier_profile_id"`
+	RequestKey                    string   `json:"request_key"`
+	WorkerExecutorProfileIDs      []string `json:"worker_executor_profile_ids,omitempty"`
 }
 
 // UpdateRequest applies a revision-checked edit. Executor changes require an

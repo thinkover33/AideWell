@@ -34,26 +34,31 @@ func (s *Store) CreateOrGet(ctx context.Context, project *Project, requestKey st
 	if err != nil {
 		return nil, false, err
 	}
+	encodedRemote, err := json.Marshal(project.RemoteFolder)
+	if err != nil {
+		return nil, false, err
+	}
+
 	query := s.db.Rebind(`
 		INSERT INTO agent_projects (
-			id, workspace_id, name, repository_ids, primary_repository_id, source_mode, folder_path,
+			id, workspace_id, name, repository_ids, primary_repository_id, source_mode, folder_path, remote_folder_json,
 			coordinator_profile_id, economy_profile_id, frontier_profile_id,
 			executor_profile_id, worker_executor_profile_ids, request_key, delegation_mode, revision, created_at, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
 		ON CONFLICT (workspace_id, request_key) WHERE request_key != '' DO NOTHING
 	`)
 	if requestKey == "" {
 		query = s.db.Rebind(`
 			INSERT INTO agent_projects (
-				id, workspace_id, name, repository_ids, primary_repository_id, source_mode, folder_path,
+				id, workspace_id, name, repository_ids, primary_repository_id, source_mode, folder_path, remote_folder_json,
 				coordinator_profile_id, economy_profile_id, frontier_profile_id,
 				executor_profile_id, worker_executor_profile_ids, request_key, delegation_mode, revision, created_at, updated_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
 		`)
 	}
 	now := time.Now().UTC()
 	if _, err := s.db.ExecContext(ctx, query,
-		project.ID, project.WorkspaceID, project.Name, string(encodedRepos), project.PrimaryRepositoryID, normalizedProjectSourceMode(project.SourceMode), project.FolderPath,
+		project.ID, project.WorkspaceID, project.Name, string(encodedRepos), project.PrimaryRepositoryID, normalizedProjectSourceMode(project.SourceMode), project.FolderPath, string(encodedRemote),
 		project.CoordinatorProfileID, project.EconomyProfileID, project.FrontierProfileID,
 		project.ExecutorProfileID, string(encodedWorkers), requestKey, normalizedDelegationMode(project.DelegationMode), now, now,
 	); err != nil {
@@ -324,7 +329,7 @@ func (s *Store) Delete(ctx context.Context, workspaceID, projectID string) error
 }
 
 const projectSelect = `
-	SELECT id, workspace_id, name, repository_ids, primary_repository_id, source_mode, folder_path,
+	SELECT id, workspace_id, name, repository_ids, primary_repository_id, source_mode, folder_path, remote_folder_json,
 		coordinator_profile_id, economy_profile_id, frontier_profile_id,
 		executor_profile_id, worker_executor_profile_ids, main_task_id, delegation_mode, next_event_seq,
 		revision, archived_at, created_at, updated_at
@@ -337,9 +342,9 @@ type rowScanner interface {
 
 func scanProject(row rowScanner) (*Project, error) {
 	var project Project
-	var repositories, workerProfiles string
+	var repositories, workerProfiles, remoteFolder string
 	if err := row.Scan(
-		&project.ID, &project.WorkspaceID, &project.Name, &repositories, &project.PrimaryRepositoryID, &project.SourceMode, &project.FolderPath,
+		&project.ID, &project.WorkspaceID, &project.Name, &repositories, &project.PrimaryRepositoryID, &project.SourceMode, &project.FolderPath, &remoteFolder,
 		&project.CoordinatorProfileID, &project.EconomyProfileID, &project.FrontierProfileID,
 		&project.ExecutorProfileID, &workerProfiles, &project.MainTaskID, &project.DelegationMode, &project.NextEventSeq,
 		&project.Revision, &project.ArchivedAt,
@@ -352,6 +357,12 @@ func scanProject(row rowScanner) (*Project, error) {
 	}
 	if err := json.Unmarshal([]byte(workerProfiles), &project.WorkerExecutorProfileIDs); err != nil {
 		return nil, fmt.Errorf("decode project worker executor profiles: %w", err)
+	}
+	if err := json.Unmarshal([]byte(remoteFolder), &project.RemoteFolder); err != nil {
+		return nil, fmt.Errorf("decode project remote folder: %w", err)
+	}
+	if (project.SourceMode == ProjectSourceRemoteFolder) != (project.RemoteFolder != nil) || (project.RemoteFolder != nil && !project.RemoteFolder.Valid()) {
+		return nil, fmt.Errorf("invalid stored project remote folder")
 	}
 	project.WorkerExecutorProfileIDs = normalizePlacementIDs(project.WorkerExecutorProfileIDs)
 	if project.RepositoryIDs == nil {

@@ -5,6 +5,7 @@ package lifecycle
 import (
 	"context"
 	"fmt"
+	"github.com/kandev/kandev/internal/projectsource"
 	"net"
 	"os"
 	"os/exec"
@@ -13,6 +14,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -29,14 +31,18 @@ import (
 // upload, remote shell, handshake, instance API, forwarding and recovery use
 // the actual SSH protocol and actual agentctl binary.
 func TestAideWellSSHLoopbackController(t *testing.T) {
-	runAideWellSSHLoopbackController(t, false)
+	runAideWellSSHLoopbackController(t, false, false)
 }
 
 func TestAideWellSSHLoopbackProjectScratch(t *testing.T) {
-	runAideWellSSHLoopbackController(t, true)
+	runAideWellSSHLoopbackController(t, true, false)
 }
 
-func runAideWellSSHLoopbackController(t *testing.T, projectScratch bool) {
+func TestAideWellSSHLoopbackProjectFolder(t *testing.T) {
+	runAideWellSSHLoopbackController(t, true, true)
+}
+
+func runAideWellSSHLoopbackController(t *testing.T, projectScratch, projectFolder bool) {
 	t.Helper()
 	helper := os.Getenv("AIDEWELL_TEST_SSH_HELPER")
 	if helper == "" {
@@ -141,6 +147,16 @@ SetEnv HOME=%s
 		req.TaskID, req.WorkspaceID = uuid.NewString(), uuid.NewString()
 		req.ProjectSSHBinding = &models.ProjectSSHBinding{ConnectionID: "fixture-connection", RouteStamp: "fixture-route"}
 	}
+	var liveFolder string
+	if projectFolder {
+		liveFolder = filepath.Join(home, "科研 project")
+		require.NoError(t, os.Mkdir(liveFolder, 0700))
+		info, err := os.Stat(liveFolder)
+		require.NoError(t, err)
+		stat := info.Sys().(*syscall.Stat_t)
+		req.ProjectSSHRemoteFolder = &projectsource.RemoteFolderBinding{ExecutorProfileID: "fixture-profile", ConnectionID: "fixture-connection", RouteStamp: "fixture-route", ManagedRoot: filepath.Join(home, ".kandev"), Identity: projectsource.RemoteFolderIdentity{Path: liveFolder, Device: uint64(stat.Dev), Inode: stat.Ino}}
+		metadata[MetadataKeySetupScript] = "cd {{workspace.path}}; printf aidewell-ssh-fixture > sentinel.txt; printf linked > source/result.txt"
+	}
 	executor := newExecutor()
 	instance, err := executor.CreateInstance(ctx, req)
 	require.NoError(t, err)
@@ -157,7 +173,16 @@ SetEnv HOME=%s
 		require.NoError(t, err)
 		require.Contains(t, string(content), req.TaskID)
 		require.NoFileExists(t, filepath.Join(instance.WorkspacePath, "context"))
-		require.NoFileExists(t, filepath.Join(instance.WorkspacePath, "source"))
+		if projectFolder {
+			linked, err := os.Readlink(filepath.Join(instance.WorkspacePath, "source"))
+			require.NoError(t, err)
+			require.Equal(t, liveFolder, linked)
+			output, err := os.ReadFile(filepath.Join(liveFolder, "result.txt"))
+			require.NoError(t, err)
+			require.Equal(t, "linked", string(output))
+		} else {
+			require.NoFileExists(t, filepath.Join(instance.WorkspacePath, "source"))
+		}
 		// Existing unmarked and linked directories must never become owned task
 		// roots. Use only fixture paths, not real user files.
 		executor.mu.Lock()
@@ -214,6 +239,13 @@ SetEnv HOME=%s
 	// Discard ONLY the transport, preserving the independent remote controller.
 	require.NoError(t, executor.Close())
 	executor = newExecutor()
+	if projectFolder {
+		require.NoError(t, os.Rename(liveFolder, liveFolder+"-original"))
+		require.NoError(t, os.Mkdir(liveFolder, 0700))
+		require.Error(t, executor.ResumeRemoteInstance(ctx, req))
+		require.NoError(t, os.Remove(liveFolder))
+		require.NoError(t, os.Rename(liveFolder+"-original", liveFolder))
+	}
 	require.NoError(t, executor.ResumeRemoteInstance(ctx, req))
 	recovered, err := executor.CreateInstance(ctx, req)
 	require.NoError(t, err)
@@ -232,6 +264,9 @@ SetEnv HOME=%s
 		recovered.Client.CloseUpdatesStream()
 	}
 	require.NoError(t, executor.StopInstance(ctx, recovered, true))
+	if projectFolder {
+		require.FileExists(t, filepath.Join(liveFolder, "result.txt"))
+	}
 }
 
 func assertSSHMockMessage(t *testing.T, ctx context.Context, client *agentctl.Client, events <-chan agentctl.AgentEvent, marker string, generation uint64) {

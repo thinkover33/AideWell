@@ -185,5 +185,10 @@
   "workerExecutorAllowlist": "許可するワーカー実行環境",
   "workerExecutorAllowlistHelp": "コーディネーターが選択できる追加のプロファイルです。SSH は現在、独立した Linux Scratch ワーカー専用です。ローカルフォルダーは元のマシンに残ります。",
   "workerExecutor": "ワーカー実行環境",
-  "workerExecutorDefault": "プロジェクト既定値"
+  "workerExecutorDefault": "プロジェクト既定値",
+  "sourceRemoteFolder": "既存のリモートフォルダー (SSH)",
+  "sourceRemoteExecutor": "ソースの SSH 実行環境",
+  "sourceRemoteExecutorSelect": "検証済み SSH プロファイルを選択",
+  "sourceRemoteFolderPath": "リモート Linux ホストの絶対パス",
+  "sourceRemoteFolderHelp": "ローカルのコーディネーターは、この SSH ホストの Worker にソース作業を委任します。既存フォルダーは直接使用され、コピーや削除は行わず、ホストとフォルダーの識別情報を検証します。"
 }

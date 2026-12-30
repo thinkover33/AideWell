@@ -7,6 +7,7 @@ import (
 	"fmt"
 	agentctltypes "github.com/kandev/kandev/internal/agentctl/types"
 	"github.com/kandev/kandev/internal/common/offlinebudget"
+	"github.com/kandev/kandev/internal/projectsource"
 	"strings"
 	"time"
 
@@ -826,6 +827,7 @@ type ExecutorCreateRequest struct {
 	WorkspaceSourceRoots       []string
 	ProjectWritableRoots       []string
 	ProjectSSHBinding          *models.ProjectSSHBinding // trusted project placement, not caller metadata
+	ProjectSSHRemoteFolder     *projectsource.RemoteFolderBinding
 	WorkspaceExcludedRoots     []string
 	TaskWorkspaceRoot          string
 	Protocol                   string

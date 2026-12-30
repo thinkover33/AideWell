@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/kandev/kandev/internal/projectsource"
 	"strings"
 	"sync"
 	"time"
@@ -589,6 +590,7 @@ type Service struct {
 	agentProjectContextPathResolver         func(string) (string, error)
 	agentProjectPrimaryRepositoryIDResolver func(context.Context, string, string) (string, error)
 	agentProjectLocalSourceResolver         func(context.Context, string, string) (bool, string, error)
+	agentProjectRemoteFolderResolver        func(context.Context, string, string) (*projectsource.RemoteFolderBinding, error)
 	providerProber                          ProviderDefaultBranchProber
 	gitArchiveCapture                       GitArchiveCapture
 	workflowStepCreator                     WorkflowStepCreator
@@ -839,6 +841,10 @@ func (s *Service) ClearProjectCoordinatorNativeSession(ctx context.Context, sess
 
 func (s *Service) SetAgentProjectContextPathResolver(resolver func(string) (string, error)) {
 	s.agentProjectContextPathResolver = resolver
+}
+
+func (s *Service) SetAgentProjectRemoteFolderResolver(resolver func(context.Context, string, string) (*projectsource.RemoteFolderBinding, error)) {
+	s.agentProjectRemoteFolderResolver = resolver
 }
 
 func (s *Service) SetAgentProjectLocalSourceResolver(resolver func(context.Context, string, string) (bool, string, error)) {

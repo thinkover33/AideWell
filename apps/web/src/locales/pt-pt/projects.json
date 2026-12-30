@@ -185,5 +185,10 @@
   "workerExecutorAllowlist": "Executores de agentes autorizados",
   "workerExecutorAllowlistHelp": "Perfis adicionais selecionáveis pelo coordenador. SSH suporta atualmente apenas agentes Scratch independentes em Linux; as pastas locais permanecem na máquina original.",
   "workerExecutor": "Executor do agente",
-  "workerExecutorDefault": "Predefinição do projeto"
+  "workerExecutorDefault": "Predefinição do projeto",
+  "sourceRemoteFolder": "Pasta remota existente (SSH)",
+  "sourceRemoteExecutor": "Executor SSH da origem",
+  "sourceRemoteExecutorSelect": "Escolher um perfil SSH testado",
+  "sourceRemoteFolderPath": "Caminho absoluto no anfitrião Linux remoto",
+  "sourceRemoteFolderHelp": "O coordenador local delega o trabalho na origem a Workers deste anfitrião SSH. A pasta existente é utilizada diretamente, sem cópia nem eliminação; a identidade do anfitrião e da pasta é verificada."
 }

@@ -4,6 +4,7 @@ package lifecycle
 
 import (
 	"context"
+	"github.com/kandev/kandev/internal/projectsource"
 	"io"
 	"strings"
 	"sync"
@@ -2023,7 +2024,8 @@ type WorkspaceFolderSpec struct {
 // task's isolated repository worktrees into runtime workspace admission.
 type ProjectWorkspaceAccess struct {
 	// SSHBinding marks a remote scratch Worker; no controller paths are writable there.
-	SSHBinding *models.ProjectSSHBinding
+	SSHBinding   *models.ProjectSSHBinding
+	RemoteFolder *projectsource.RemoteFolderBinding
 	// Scratch is an explicit server-owned mode, never inferred from missing Git data.
 	Scratch bool
 	// ScratchPath is established only after task-root ownership validation.
@@ -2592,4 +2594,11 @@ func projectSSHBinding(access *ProjectWorkspaceAccess) *models.ProjectSSHBinding
 		return nil
 	}
 	return access.SSHBinding
+}
+
+func projectSSHRemoteFolder(access *ProjectWorkspaceAccess) *projectsource.RemoteFolderBinding {
+	if access == nil || access.SSHBinding == nil {
+		return nil
+	}
+	return access.RemoteFolder
 }

@@ -23,7 +23,7 @@ func validateProjectSourceShape(mode string, ids []string, primaryID string) err
 	switch mode {
 	case ProjectSourceRepository:
 		return validateRepositorySelectionShape(ids, primaryID)
-	case ProjectSourceScratch, ProjectSourceFolder:
+	case ProjectSourceScratch, ProjectSourceFolder, ProjectSourceRemoteFolder:
 		if len(ids) != 0 || primaryID != "" {
 			return fmt.Errorf("%w: local project cannot select repositories", ErrInvalidProject)
 		}
@@ -44,7 +44,7 @@ func (s *Service) validateProjectSources(ctx context.Context, workspaceID, mode 
 }
 
 func isLocalProjectSource(mode string) bool {
-	return mode == ProjectSourceScratch || mode == ProjectSourceFolder
+	return mode == ProjectSourceScratch || mode == ProjectSourceFolder || mode == ProjectSourceRemoteFolder
 }
 
 func validateProjectFolderShape(mode, path string) error {
