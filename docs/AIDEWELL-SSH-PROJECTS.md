@@ -88,7 +88,8 @@ distinguishes verified Linux SSH Scratch Worker support from future remote sourc
 Project configuration can carry `worker_executor_profile_ids` (additional
 operator-approved profiles, distinct from the project default). The direct
 Worker and dependent-launch APIs accept an optional `executor_profile_id`;
-when omitted, use the project default. The server resolves the actual
+when omitted, use the project default, or the bound SSH source executor for
+remote-folder projects. The server resolves the actual
 profile through the authenticated executor catalogue before creating or
 queueing a worker. A newly created worker stores the chosen profile in
 protected task metadata atomically with its task row. Subsequent session
@@ -96,8 +97,9 @@ launches use the pinned profile, not a changed project default or a
 caller-supplied executor hint. Removing a profile from the allowlist blocks
 new admissions and queued dispatches without migrating existing workers.
 
-The initial SSH project slice is deliberately limited to independent
-repository-free Scratch Workers on Linux, with a local coordinator. An SSH
+The first verified SSH project slice supports independent repository-free
+Scratch Workers on Linux, with a local coordinator. A separate `remote_folder`
+mode binds an existing Linux folder and its selected Worker executor. An SSH
 profile is admitted only when explicitly included in the project allowlist
 and configured with a managed connection ID and tested route stamp. Both
 are pinned in the admitted worker task; the runtime checks the matching
@@ -118,3 +120,29 @@ remote execution. The real controller + remote Worker integration passed on
 Linux with controlled mock ACP, covering scoped memory retrieval, reporting,
 remote directory identity and controller restart. Native Windows and real
 model-provider validation remain separate gates.
+
+### Existing remote folder workflow
+
+Create an Agent Project with **Existing remote folder (SSH)**, select a
+previously tested Linux SSH profile and enter the existing absolute remote
+path. A read-only probe pins that exact managed route and directory device/inode
+without creating files. The local Coordinator delegates all source work to
+Workers on the bound SSH profile, which defaults automatically. Each Worker
+gets an owned remote task root with `./source` linking the verified live
+folder. The original files are changed directly by assigned work, not by
+implicit source copying. The path is also granted to the remote ACP session as
+an additional directory. Controller-local context stays local; Worker knowledge
+is available through role-scoped MCP. A missing/replaced/redirected source or
+changed route is rejected rather than silently repaired or moved. Archive and
+delete must preserve the user-owned original. Remote artifact byte preservation,
+explicit relinking, remote Coordinator, and Git worktree support remain next
+steps.
+
+Verified using real OpenSSH and the actual backend: all three loopback lifecycle
+tests passed, including original source replacement rejection and recovery;
+Chromium Scratch and remote-folder delegation tests passed 2/2, original local
+Agent Project lifecycle regression passed 4/4. The remote-folder browser case
+creates the project in the UI, writes a synthetic file to the live source, reads
+Chinese project memory via MCP, receives a report, restarts the backend and
+deletes the project while preserving original and generated source files.
+
