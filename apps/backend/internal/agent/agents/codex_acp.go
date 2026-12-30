@@ -22,8 +22,9 @@ var codexACPLogoLight []byte
 var codexACPLogoDark []byte
 
 const (
-	codexACPID      = "codex-acp"
-	codexACPPackage = "@agentclientprotocol/codex-acp"
+	codexACPID           = "codex-acp"
+	codexACPNativeBinary = "codex-acp"
+	codexACPPackage      = "@agentclientprotocol/codex-acp"
 	// Durable-state qualification was recorded at this minimum bridge version
 	// and the Codex CLI bundled by that release. Later versions qualify without
 	// a new pin until a qualification regresses.
@@ -38,6 +39,8 @@ var (
 	_ ManagedNPMRuntimeAgent        = (*CodexACP)(nil)
 	_ OpenAICompatibleProviderAgent = (*CodexACP)(nil)
 	_ StateSpecAgent                = (*CodexACP)(nil)
+	_ NativeBinaryAgent             = (*CodexACP)(nil)
+	_ HostUtilityInferenceAgent     = (*CodexACP)(nil)
 )
 
 // codex-acp >= 1.7 advertises an ACP "gateway" auth method when the client
@@ -119,12 +122,22 @@ func (a *CodexACP) IsInstalled(ctx context.Context) (*DiscoveryResult, error) {
 	return result, nil
 }
 
+// NativeBinaryName is the ACP bridge, not the Codex CLI. They speak different
+// protocols. A locally installed bridge can be used without npx.
+func (a *CodexACP) NativeBinaryName() string { return codexACPNativeBinary }
+
 func (a *CodexACP) BuildCommand(opts CommandOptions) Command {
-	return a.ManagedNPMRuntime().ACPCommand(opts.ManagedRuntimeVersion)
+	spec := a.ManagedNPMRuntime()
+	if opts.PreferNativeBinary {
+		return spec.NativeCommand()
+	}
+	return spec.ACPCommand(opts.ManagedRuntimeVersion)
 }
 
 func (a *CodexACP) ManagedNPMRuntime() ManagedNPMRuntimeSpec {
-	return newManagedNPMRuntimeSpec(codexACPPackage)
+	spec := newManagedNPMRuntimeSpec(codexACPPackage)
+	spec.NativeBinary = codexACPNativeBinary
+	return spec
 }
 
 func (a *CodexACP) RuntimeProviderObservation() RuntimeComponentDescriptor {
@@ -326,6 +339,17 @@ func (a *CodexACP) InferenceConfig() *InferenceConfig {
 		Supported: true,
 		Command:   a.ManagedNPMRuntime().CachedACPCommand(),
 	}
+}
+
+// HostUtilityInferenceConfig uses the same installed bridge as local task
+// launches; the executor-safe InferenceConfig stays on managed npm.
+func (a *CodexACP) HostUtilityInferenceConfig() *InferenceConfig {
+	cfg := a.InferenceConfig()
+	spec := a.ManagedNPMRuntime()
+	if spec.NativeBinaryOnPath() {
+		cfg.Command = spec.NativeCommand()
+	}
+	return cfg
 }
 
 // HostCLI describes the Codex CLI on the Kandev host. `codex app-server`

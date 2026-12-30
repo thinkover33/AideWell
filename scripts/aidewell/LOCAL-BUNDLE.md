@@ -18,3 +18,5 @@ artifacts from a trusted source and verify the provided checksum before running.
 
 The source and license are available at https://github.com/thinkover33/AideWell.
 See `TRIAL-GUIDE.md` for an introductory workflow in Chinese, `BUILD-INFO.txt` for build identity, `SHA256SUMS.txt` for file integrity, and `LICENSE` and `UPSTREAM.md` for provenance. The archive checksum must be obtained separately from the trusted distribution source.
+
+Optional Windows local-Codex route: set `AIDEWELL_CODEX_ACP_TGZ` to the original official `@agentclientprotocol/codex-acp@2.16.1` npm tarball (SHA256 pinned in the build script). The build verifies it and includes the published bridge, license, manifest and provenance, without running npm install. Launch via `Start-AideWell-Local-Codex.cmd` with Node.js and a compatible Codex CLI installed. The regular launcher and remote managed runtime remain unchanged.

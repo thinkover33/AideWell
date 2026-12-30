@@ -1,6 +1,9 @@
 package agents
 
 import (
+	"os"
+	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -63,5 +66,35 @@ func TestCodexACPSessionDirTemplate(t *testing.T) {
 	}
 	if cfg.SessionDirTarget != "/root/.codex" {
 		t.Fatalf("SessionDirTarget = %q, want %q", cfg.SessionDirTarget, "/root/.codex")
+	}
+}
+
+func TestCodexACPLocalBridgeSelection(t *testing.T) {
+	a := NewCodexACP()
+	t.Setenv("PATH", t.TempDir())
+	if got := a.HostUtilityInferenceConfig().Command.Args(); !slices.Equal(got, a.ManagedNPMRuntime().ACPCommand("").Args()) {
+		t.Fatalf("host without bridge = %v", got)
+	}
+	dir := t.TempDir()
+	name := "codex-acp"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), []byte("fixture"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	want := []string{"codex-acp"}
+	if got := a.HostUtilityInferenceConfig().Command.Args(); !slices.Equal(got, want) {
+		t.Fatalf("host probe = %v, want %v", got, want)
+	}
+	if got := a.BuildCommand(CommandOptions{PreferNativeBinary: true}).Args(); !slices.Equal(got, want) {
+		t.Fatalf("local session = %v, want %v", got, want)
+	}
+	if got := a.InferenceConfig().Command.Args(); !slices.Equal(got, a.Runtime().Cmd.Args()) {
+		t.Fatalf("executor inference changed to local bridge: %v", got)
+	}
+	if got := a.BuildCommand(CommandOptions{ManagedRuntimeVersion: "2.16.1"}).Args(); !slices.Equal(got, a.ManagedNPMRuntime().ACPCommand("2.16.1").Args()) {
+		t.Fatalf("managed session = %v", got)
 	}
 }

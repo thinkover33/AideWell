@@ -1657,6 +1657,7 @@ var allowedProbeCommands = map[string]string{
 	"agy_acp_server.exe": "agy_acp_server.exe",
 	"auggie":             "auggie",
 	"cursor-agent":       "cursor-agent",
+	"codex-acp":          "codex-acp",
 	"devin":              "devin",
 	"freehand":           "freehand",
 	"goose":              "goose",

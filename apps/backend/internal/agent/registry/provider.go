@@ -217,6 +217,9 @@ func (r *Registry) resolveProviderCommand(
 		Runtime:               agentruntime.RuntimeStandalone,
 		ManagedRuntimeVersion: managedRuntimeVersion,
 	}
+	if codex, isCodex := ag.(*agents.CodexACP); isCodex {
+		opts.PreferNativeBinary = codex.ManagedNPMRuntime().NativeBinaryOnPath()
+	}
 	if openCode, isOpenCode := ag.(*agents.OpenCodeACP); isOpenCode {
 		selection, err := openCode.ResolveSelectedRuntime(ctx)
 		if err != nil {

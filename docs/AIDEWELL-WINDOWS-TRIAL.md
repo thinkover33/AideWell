@@ -31,6 +31,28 @@ Kandev, so some UI and executable names still say Kandev.
    Agent/model；测试通后再分成不同模型与任务档位。同一项目现阶段有一个
    主 Coordinator 和多个 Worker。
 
+## Codex 本地 CLI 专用启动方式
+
+若 Settings > Agents 中 Codex 显示 profile discovery failed，且日志含
+`npm error ETARGET` / `@openai/codex@^0.178.0`，通常是 npm 镜像版本
+不同步，不是未检测到 Codex。官方 npm 源已确认发布该版本。
+可以关闭应用，在 PowerShell 临时指定官方源（不更改全局 npm 配置）：
+
+```powershell
+$env:NPM_CONFIG_REGISTRY = 'https://registry.npmjs.org/'
+.\Start-AideWell.cmd
+```
+
+如果试用包包含 `Start-AideWell-Local-Codex.cmd`，可以改为双击该文件：
+它使用随包固定版本的官方 ACP 桥接程序和本机已有的 Codex CLI，不通过
+npx 安装另一份 Codex。要求 Node.js 24 和 Codex CLI 已在 PATH；
+若有多个版本，可先在同一 PowerShell 设置 `$env:CODEX_PATH` 为想用
+的 Codex 可执行文件绝对路径，然后运行启动脚本。使用较新且与 ACP
+2.16.1 兼容的 Codex（其依赖声明为 ^0.178.0）；不替换本地登录、
+配置、CLI 或 npm 源。未知版本不保证协议兼容。如遇兼容问题，关闭
+应用并使用原启动脚本，报告 `where.exe codex` 与 `codex --version`。
+不要手动删除用户数据目录。未验证原生 Windows 实际模型会话。
+
 ## 2. 第一轮测试建议
 
 先使用一个**新建的非敏感测试目录**，不要直接连接唯一一份科研数据。

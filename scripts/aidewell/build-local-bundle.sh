@@ -52,12 +52,32 @@ cp "$root/scripts/aidewell/LOCAL-BUNDLE.md" "$stage/README.md"
 cp "$root/docs/AIDEWELL-WINDOWS-TRIAL.md" "$stage/TRIAL-GUIDE.md"
 if [[ "$goos" == windows ]]; then
   sed -e 's/\r$//' -e 's/$/\r/' "$root/scripts/aidewell/Start-AideWell.cmd" > "$stage/Start-AideWell.cmd"
+  # Optional, reviewed official ACP distribution. Use only the published
+  # self-contained bridge and its license; never install its Codex dependency.
+  # The alternate launcher requires a host Node.js and Codex on PATH.
+  if [[ -n "${AIDEWELL_CODEX_ACP_TGZ:-}" ]]; then
+    bridge_sha=47decb2b1871bac53a3605c386e38a056850c010656f56a19e7668ee87f0eb81
+    [[ "$(sha256sum "$AIDEWELL_CODEX_ACP_TGZ" | cut -d' ' -f1)" == "$bridge_sha" ]] || {
+      echo 'Codex ACP tarball must be the reviewed official 2.16.1 package.' >&2; exit 1;
+    }
+    mkdir "$stage/local-codex-acp"
+    tar -xOf "$AIDEWELL_CODEX_ACP_TGZ" package/dist/index.js > "$stage/local-codex-acp/bridge.mjs"
+    tar -xOf "$AIDEWELL_CODEX_ACP_TGZ" package/LICENSE > "$stage/local-codex-acp/LICENSE"
+    tar -xOf "$AIDEWELL_CODEX_ACP_TGZ" package/README.md > "$stage/local-codex-acp/README.md"
+    tar -xOf "$AIDEWELL_CODEX_ACP_TGZ" package/package.json > "$stage/local-codex-acp/package.json"
+    printf 'Source: https://registry.npmjs.org/@agentclientprotocol/codex-acp/-/codex-acp-2.16.1.tgz\nSHA256: %s\n' "$bridge_sha" > "$stage/local-codex-acp/SOURCE.txt"
+    sed -e 's/\r$//' -e 's/$/\r/' "$root/scripts/aidewell/codex-acp.cmd" > "$stage/local-codex-acp/codex-acp.cmd"
+    sed -e 's/\r$//' -e 's/$/\r/' "$root/scripts/aidewell/Start-AideWell-Local-Codex.cmd" > "$stage/Start-AideWell-Local-Codex.cmd"
+    [[ "$(node "$stage/local-codex-acp/bridge.mjs" --version)" == "@agentclientprotocol/codex-acp 2.16.1" ]] || {
+      echo 'Unexpected bridge version' >&2; exit 1;
+    }
+  fi
 else
   cp "$root/scripts/aidewell/Start-AideWell.sh" "$stage/"
   chmod +x "$stage/Start-AideWell.sh"
 fi
 printf 'target=%s\nversion=%s\ncommit=%s\nsource_date=%s\n' "$target" "$version" "$commit" "$built_at" > "$stage/BUILD-INFO.txt"
-(cd "$stage" && sha256sum bin/* README.md TRIAL-GUIDE.md LICENSE UPSTREAM.md BUILD-INFO.txt Start-AideWell.* > SHA256SUMS.txt)
+(cd "$stage" && shopt -s nullglob && sha256sum bin/* README.md TRIAL-GUIDE.md LICENSE UPSTREAM.md BUILD-INFO.txt Start-AideWell*.cmd Start-AideWell*.sh local-codex-acp/* > SHA256SUMS.txt)
 # Keep output immutable and distinct from any prior package. Do not include
 # user data, developer credentials, caches, or unrelated upstream release files.
 mv "$stage" "$output"
