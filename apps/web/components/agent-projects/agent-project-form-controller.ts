@@ -59,8 +59,10 @@ function isProjectFormReady(
   );
   return (
     draft.name.trim().length > 0 &&
-    (draft.sourceMode === "scratch"
-      ? draft.repositoryIds.length === 0 && !draft.primaryRepositoryId
+    (draft.sourceMode === "scratch" || draft.sourceMode === "folder"
+      ? draft.repositoryIds.length === 0 &&
+        !draft.primaryRepositoryId &&
+        (draft.sourceMode === "scratch" || Boolean(draft.folderPath))
       : draft.repositoryIds.length > 0 &&
         draft.repositoryIds.includes(draft.primaryRepositoryId) &&
         formData.repositoriesLoaded &&
@@ -104,7 +106,11 @@ async function persistProjectDraft({
   }
   return mutations.create(workspaceId, {
     ...payload,
-    ...(draft.sourceMode === "scratch" ? { sourceMode: "scratch" as const } : {}),
+    ...(draft.sourceMode === "folder"
+      ? { sourceMode: "folder" as const, folderPath: draft.folderPath }
+      : draft.sourceMode === "scratch"
+        ? { sourceMode: "scratch" as const }
+        : {}),
     requestKey,
   });
 }

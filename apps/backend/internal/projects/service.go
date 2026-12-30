@@ -120,15 +120,20 @@ func (s *Service) PrimaryRepositoryID(ctx context.Context, workspaceID, projectI
 	return project.PrimaryRepositoryID, nil
 }
 
-func (s *Service) ScratchSourceMode(ctx context.Context, workspaceID, projectID string) (bool, error) {
+// LocalSourceMode returns the immutable project-owned source configuration
+// for both fresh launches and recovered sessions.
+func (s *Service) LocalSourceMode(ctx context.Context, workspaceID, projectID string) (bool, string, error) {
 	project, err := s.store.Get(ctx, workspaceID, projectID)
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
 	if err := validateProjectSourceShape(project.SourceMode, project.RepositoryIDs, project.PrimaryRepositoryID); err != nil {
-		return false, err
+		return false, "", err
 	}
-	return project.SourceMode == ProjectSourceScratch, nil
+	if err := validateProjectFolderShape(project.SourceMode, project.FolderPath); err != nil {
+		return false, "", err
+	}
+	return isLocalProjectSource(project.SourceMode), project.FolderPath, nil
 }
 
 func (s *Service) Create(ctx context.Context, req CreateRequest) (*ProjectView, error) {
@@ -146,6 +151,9 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*ProjectView, 
 	}
 	req.SourceMode = normalizedProjectSourceMode(req.SourceMode)
 	if err := validateProjectSourceShape(req.SourceMode, req.RepositoryIDs, req.PrimaryRepositoryID); err != nil {
+		return nil, err
+	}
+	if err := s.normalizeProjectFolder(&req); err != nil {
 		return nil, err
 	}
 	existing, err := s.existingProjectForRequest(ctx, req)
@@ -205,7 +213,7 @@ func (s *Service) buildProject(ctx context.Context, req CreateRequest) (*Project
 
 	project := &Project{
 		ID: uuid.NewString(), WorkspaceID: req.WorkspaceID, Name: req.Name,
-		RepositoryIDs: repositories, PrimaryRepositoryID: req.PrimaryRepositoryID, SourceMode: req.SourceMode,
+		RepositoryIDs: repositories, PrimaryRepositoryID: req.PrimaryRepositoryID, SourceMode: req.SourceMode, FolderPath: req.FolderPath,
 		CoordinatorProfileID: req.CoordinatorProfileID, EconomyProfileID: req.EconomyProfileID,
 		FrontierProfileID: req.FrontierProfileID, ExecutorProfileID: executorID, Revision: 1,
 	}
@@ -257,7 +265,7 @@ func (s *Service) recoverCoordinatorAssignment(ctx context.Context, project *Pro
 func sameCreateRequest(project *Project, req CreateRequest, executorID string) bool {
 	requestedMode, _ := normalizeDelegationMode(req.DelegationMode)
 	return project.Name == req.Name && project.PrimaryRepositoryID == req.PrimaryRepositoryID &&
-		project.SourceMode == normalizedProjectSourceMode(req.SourceMode) &&
+		project.SourceMode == normalizedProjectSourceMode(req.SourceMode) && project.FolderPath == req.FolderPath &&
 		project.CoordinatorProfileID == req.CoordinatorProfileID && project.EconomyProfileID == req.EconomyProfileID &&
 		project.FrontierProfileID == req.FrontierProfileID && project.ExecutorProfileID == executorID &&
 		normalizedDelegationMode(project.DelegationMode) == requestedMode &&
@@ -280,6 +288,9 @@ func (s *Service) ensureCoordinator(ctx context.Context, project *Project) error
 		return nil
 	}
 
+	if err := s.verifyProjectFolder(project); err != nil {
+		return err
+	}
 	taskRepositories, err := s.coordinatorRepositories(ctx, project)
 	if err != nil {
 		return err
@@ -489,7 +500,7 @@ func (s *Service) AuthorizeTaskCreation(ctx context.Context, req *taskservice.Cr
 	if err != nil || project.ArchivedAt != nil {
 		return taskservice.ErrAgentProjectTaskForbidden
 	}
-	if project.SourceMode == ProjectSourceScratch && !validScratchProjectTaskSources(req) {
+	if isLocalProjectSource(project.SourceMode) && !validLocalProjectTaskSources(project, req) {
 		return taskservice.ErrAgentProjectTaskForbidden
 	}
 	if req.ParentID == "" {

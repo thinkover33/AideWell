@@ -14,3 +14,5 @@
 - Verified the primary coordinator's held worker-question delivery, correlated MCP reply, worker continuation and report acceptance in the desktop mock ACP browser regression.
 
 - Added repository-free local project workspace foundations with independent task roots and explicit ownership checks. Runtime, focused project/form tests and the real-backend mock ACP browser lifecycle pass, including report acceptance and retained task files after restart. Existing folder links and scratch artifact preservation are not yet implemented.
+
+- Added project-owned linked existing local folders. Coordinator and workers share the explicitly selected live, writable source at `./source` while retaining independent task directories. Prevent generic per-task source overrides; refuse a missing or redirected source, and preserve original folder files on project deletion in the controlled browser regression.

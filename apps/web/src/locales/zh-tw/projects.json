@@ -152,6 +152,10 @@
   "sourceMode": "專案工作空間",
   "sourceRepository": "Git 儲存庫",
   "sourceScratch": "本機工作空間（無需 Git）",
-  "sourceScratchHelp": "每個代理程式使用獨立的任務目錄，並共用專案脈絡。暫不支援連結現有資料夾。",
-  "scratchArchiveHelp": "在實現任務成果的持久保存前，暫不支援自動封存。"
+  "sourceScratchHelp": "每個代理程式使用獨立的任務目錄，並共用專案脈絡。",
+  "scratchArchiveHelp": "在實現任務成果的持久保存前，暫不支援自動封存。",
+  "sourceFolder": "連結現有本機資料夾",
+  "sourceFolderPath": "資料夾絕對路徑",
+  "sourceFolderBrowse": "瀏覽資料夾",
+  "sourceFolderHelp": "所選資料夾透過 ./source 開放給專案代理程式，可直接修改原始檔案。每個代理程式仍有獨立任務目錄。建立後暫不支援變更連結路徑。"
 }

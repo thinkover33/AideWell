@@ -710,7 +710,10 @@ func projectWritableRoots(projectWorkspace *ProjectWorkspaceAccess) ([]string, e
 			return nil, fmt.Errorf("agent project scratch write root is unavailable or conflicts with repository mode")
 		}
 		paths = []string{projectWorkspace.ScratchPath}
-	} else if len(paths) == 0 {
+		if projectWorkspace.FolderPath != "" {
+			paths = append(paths, projectWorkspace.FolderPath)
+		}
+	} else if len(paths) == 0 || projectWorkspace.FolderPath != "" {
 		return nil, fmt.Errorf("agent project repository write roots are unavailable")
 	}
 	roots := make([]string, 0, len(paths)+1)
@@ -722,6 +725,9 @@ func projectWritableRoots(projectWorkspace *ProjectWorkspaceAccess) ([]string, e
 		resolved, err := filepath.EvalSymlinks(filepath.Clean(path))
 		if err != nil {
 			return nil, fmt.Errorf("resolve agent project write root %q: %w", path, err)
+		}
+		if path == projectWorkspace.FolderPath && resolved != path {
+			return nil, fmt.Errorf("project folder no longer resolves to its configured path")
 		}
 		info, err := os.Stat(resolved)
 		if err != nil {

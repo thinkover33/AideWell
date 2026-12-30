@@ -152,6 +152,10 @@
   "sourceMode": "项目工作空间",
   "sourceRepository": "Git 仓库",
   "sourceScratch": "本地工作空间（无需 Git）",
-  "sourceScratchHelp": "每个智能体使用独立的任务目录，并共享项目上下文。暂不支持关联已有文件夹。",
-  "scratchArchiveHelp": "在实现任务成果的持久保存前，暂不支持自动归档。"
+  "sourceScratchHelp": "每个智能体使用独立的任务目录，并共享项目上下文。",
+  "scratchArchiveHelp": "在实现任务成果的持久保存前，暂不支持自动归档。",
+  "sourceFolder": "关联已有本地文件夹",
+  "sourceFolderPath": "文件夹绝对路径",
+  "sourceFolderBrowse": "浏览文件夹",
+  "sourceFolderHelp": "所选文件夹通过 ./source 向项目智能体开放，智能体可直接修改其中的原始文件。每个智能体仍拥有独立任务目录。创建后暂不支持更换关联路径。"
 }

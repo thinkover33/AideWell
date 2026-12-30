@@ -2025,7 +2025,9 @@ type ProjectWorkspaceAccess struct {
 	// Scratch is an explicit server-owned mode, never inferred from missing Git data.
 	Scratch bool
 	// ScratchPath is established only after task-root ownership validation.
-	ScratchPath             string
+	ScratchPath string
+	// FolderPath is the project-owned canonical live source; empty for scratch-only.
+	FolderPath              string
 	ContextPath             string
 	Tier                    string
 	PrimaryRepositoryID     string

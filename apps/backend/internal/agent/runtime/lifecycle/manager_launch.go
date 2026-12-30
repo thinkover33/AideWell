@@ -2869,8 +2869,8 @@ func (m *Manager) launchInternal(ctx context.Context, req *LaunchRequest) (*Agen
 	if err := validateLaunchWorkspaceAdmissionWithAdoption(ctx, req, workspacePath, m.worktreeMgr); err != nil {
 		return nil, err
 	}
-	managedSources := workspaceSourcesNeedManagedRoot(req)
-	if !managedSources {
+	managedSources := !projectScratch && workspaceSourcesNeedManagedRoot(req)
+	if !managedSources && !projectScratch {
 		if err := m.reconcileWorkspaceSourcesForLaunch(ctx, req, workspacePath); err != nil {
 			return nil, err
 		}
@@ -3186,7 +3186,9 @@ func applyAgentProjectInstructions(req *LaunchRequest, primaryWorktreePath strin
 		return fmt.Errorf("agent project tier is unavailable for launch instructions")
 	}
 	var instructions string
-	if req.ProjectWorkspace.Scratch {
+	if req.ProjectWorkspace.FolderPath != "" {
+		instructions = sysprompt.AgentProjectFolderInstructions(tier, req.ProjectWorkspace.ContextPath, primaryWorktreePath)
+	} else if req.ProjectWorkspace.Scratch {
 		instructions = sysprompt.AgentProjectScratchInstructions(tier, req.ProjectWorkspace.ContextPath, primaryWorktreePath)
 	} else {
 		instructions = sysprompt.AgentProjectInstructions(tier, req.ProjectWorkspace.ContextPath, primaryWorktreePath,

@@ -588,7 +588,7 @@ type Service struct {
 	managementClaimLocks                    parentMutex
 	agentProjectContextPathResolver         func(string) (string, error)
 	agentProjectPrimaryRepositoryIDResolver func(context.Context, string, string) (string, error)
-	agentProjectScratchSourceResolver       func(context.Context, string, string) (bool, error)
+	agentProjectLocalSourceResolver         func(context.Context, string, string) (bool, string, error)
 	providerProber                          ProviderDefaultBranchProber
 	gitArchiveCapture                       GitArchiveCapture
 	workflowStepCreator                     WorkflowStepCreator
@@ -841,8 +841,8 @@ func (s *Service) SetAgentProjectContextPathResolver(resolver func(string) (stri
 	s.agentProjectContextPathResolver = resolver
 }
 
-func (s *Service) SetAgentProjectScratchSourceResolver(resolver func(context.Context, string, string) (bool, error)) {
-	s.agentProjectScratchSourceResolver = resolver
+func (s *Service) SetAgentProjectLocalSourceResolver(resolver func(context.Context, string, string) (bool, string, error)) {
+	s.agentProjectLocalSourceResolver = resolver
 }
 
 func (s *Service) SetAgentProjectPrimaryRepositoryIDResolver(

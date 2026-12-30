@@ -2353,9 +2353,9 @@ func (s *Service) SetAgentProjectLaunchResolver(resolver func(context.Context, *
 	s.agentProjectLaunchResolver = resolver
 }
 
-func (s *Service) SetAgentProjectScratchSourceResolver(resolver func(context.Context, string, string) (bool, error)) {
+func (s *Service) SetAgentProjectLocalSourceResolver(resolver func(context.Context, string, string) (bool, string, error)) {
 	if s.executor != nil {
-		s.executor.SetAgentProjectScratchSourceResolver(resolver)
+		s.executor.SetAgentProjectLocalSourceResolver(resolver)
 	}
 }
 

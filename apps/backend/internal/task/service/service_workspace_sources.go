@@ -133,6 +133,18 @@ func (s *Service) AttachWorkspaceSources(ctx context.Context, req AttachWorkspac
 	if task == nil {
 		return nil, fmt.Errorf("%w: %s", taskrepository.ErrTaskNotFound, req.TaskID)
 	}
+	// Project source configuration is immutable for this initial local project
+	// mode. Do not allow the generic task attach endpoint to add or materialize
+	// a different path directly into a coordinator or worker's owned root.
+	if task.AgentProjectID != "" && s.agentProjectLocalSourceResolver != nil {
+		local, _, err := s.agentProjectLocalSourceResolver(ctx, task.WorkspaceID, task.AgentProjectID)
+		if err != nil {
+			return nil, err
+		}
+		if local {
+			return nil, fmt.Errorf("%w: local project sources are owned by the project", ErrWorkspaceSourceConflict)
+		}
+	}
 	if req.ExpectedParentID != "" && (task.ParentID != req.ExpectedParentID || task.WorkspaceID != req.ExpectedParentWorkspaceID) {
 		return nil, fmt.Errorf("%w: %s", taskrepository.ErrTaskParentMismatch, task.ID)
 	}

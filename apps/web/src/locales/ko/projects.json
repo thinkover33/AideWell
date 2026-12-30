@@ -152,6 +152,10 @@
   "sourceMode": "프로젝트 작업 공간",
   "sourceRepository": "Git 저장소",
   "sourceScratch": "로컬 작업 공간 (Git 불필요)",
-  "sourceScratchHelp": "각 에이전트는 독립된 작업 디렉터리를 사용하며 프로젝트 컨텍스트를 공유합니다. 기존 폴더 연결은 아직 지원하지 않습니다.",
-  "scratchArchiveHelp": "작업 결과물을 안전하게 보존할 수 있을 때까지 자동 보관이 비활성화됩니다."
+  "sourceScratchHelp": "각 에이전트는 독립된 작업 디렉터리를 사용하며 프로젝트 컨텍스트를 공유합니다.",
+  "scratchArchiveHelp": "작업 결과물을 안전하게 보존할 수 있을 때까지 자동 보관이 비활성화됩니다.",
+  "sourceFolder": "기존 로컬 폴더 연결",
+  "sourceFolderPath": "폴더 절대 경로",
+  "sourceFolderBrowse": "폴더 찾아보기",
+  "sourceFolderHelp": "선택한 폴더는 ./source를 통해 쓰기 가능하며 변경 사항은 원본 파일에 반영됩니다. 각 에이전트에는 별도 작업 디렉터리가 있습니다. 생성 후 연결 경로를 변경할 수 없습니다."
 }

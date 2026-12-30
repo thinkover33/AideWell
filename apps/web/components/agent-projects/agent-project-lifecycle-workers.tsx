@@ -181,11 +181,11 @@ function WorkerCreateFormFields({
       <WorkerCreationOptions
         tier={draft.tier}
         autoArchive={draft.autoArchive}
-        scratch={project.source_mode === "scratch"}
+        scratch={project.source_mode === "scratch" || project.source_mode === "folder"}
         setTier={(tier) => setDraft((current) => ({ ...current, tier }))}
         setAutoArchive={(autoArchive) => setDraft((current) => ({ ...current, autoArchive }))}
       />
-      {project.source_mode !== "scratch" && (
+      {project.source_mode !== "scratch" && project.source_mode !== "folder" && (
         <WorkerRepositorySelection
           choices={choices}
           selected={draft.repositoryIds}
@@ -215,10 +215,13 @@ export function WorkerCreateForm({
       prompt: draft.prompt.trim(),
       tier: draft.tier,
       repositories:
-        project.source_mode !== "scratch" && draft.repositoryIds.length
+        project.source_mode !== "scratch" &&
+        project.source_mode !== "folder" &&
+        draft.repositoryIds.length
           ? draft.repositoryIds.map((repositoryId) => ({ repositoryId }))
           : undefined,
-      autoArchive: project.source_mode !== "scratch" && draft.autoArchive,
+      autoArchive:
+        project.source_mode !== "scratch" && project.source_mode !== "folder" && draft.autoArchive,
     });
   };
   return (

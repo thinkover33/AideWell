@@ -132,6 +132,31 @@ describe("Agent Project repository selection", () => {
 });
 
 describe("Agent Project project persistence", () => {
+  it("requires an explicit folder path before creating a linked project", async () => {
+    mocks.create.mockResolvedValue({ id: "folder-1", source_mode: "folder" });
+    const { result } = renderHook(() =>
+      useController({ formData: { ...formData, repositoriesLoaded: false, repositories: [] } }),
+    );
+    act(() =>
+      result.current.updateDraft({
+        name: "Linked research",
+        sourceMode: "folder",
+        coordinatorProfileId: "coordinator",
+      }),
+    );
+    expect(result.current.ready).toBe(false);
+    act(() => result.current.updateDraft({ folderPath: "C:\\Research notes" }));
+    expect(result.current.ready).toBe(true);
+    await act(async () => result.current.submit({ preventDefault: vi.fn() } as never));
+    expect(mocks.create).toHaveBeenCalledWith(
+      "ws-1",
+      expect.objectContaining({
+        sourceMode: "folder",
+        folderPath: "C:\\Research notes",
+        repositoryIds: [],
+      }),
+    );
+  });
   it("creates scratch projects without waiting for repository inventory", async () => {
     mocks.create.mockResolvedValue({ id: "scratch-1", source_mode: "scratch" });
     const { result } = renderHook(() =>

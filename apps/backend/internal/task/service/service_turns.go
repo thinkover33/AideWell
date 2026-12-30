@@ -1327,14 +1327,15 @@ func (s *Service) resolveAgentProjectWorkspace(
 		return nil, err
 	}
 	scratch := false
-	if s.agentProjectScratchSourceResolver != nil {
-		scratch, err = s.agentProjectScratchSourceResolver(ctx, task.WorkspaceID, task.AgentProjectID)
+	folderPath := ""
+	if s.agentProjectLocalSourceResolver != nil {
+		scratch, folderPath, err = s.agentProjectLocalSourceResolver(ctx, task.WorkspaceID, task.AgentProjectID)
 		if err != nil {
 			return nil, err
 		}
 	}
 	return &lifecycle.ProjectWorkspaceAccess{
-		ContextPath: contextPath, PrimaryRepositoryID: primaryRepositoryID, Tier: task.AgentProjectTier, Scratch: scratch,
+		ContextPath: contextPath, PrimaryRepositoryID: primaryRepositoryID, Tier: task.AgentProjectTier, Scratch: scratch, FolderPath: folderPath,
 	}, nil
 }
 

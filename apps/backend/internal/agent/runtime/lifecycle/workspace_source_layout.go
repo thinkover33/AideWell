@@ -99,7 +99,19 @@ func validateWorkspaceFolderTargets(root string, folders []WorkspaceFolderSpec) 
 // the lifecycle manager owns the filesystem root and can apply the same
 // recovery rules to HTTP, WS, terminal, and restart entry points.
 func (m *Manager) resolveWorkspaceInfoPath(ctx context.Context, info *WorkspaceInfo) {
-	if info == nil || info.WorkspacePath != "" || len(info.WorkspaceFolders) == 0 {
+	if info == nil {
+		return
+	}
+	if info.ProjectWorkspace != nil && info.ProjectWorkspace.Scratch {
+		// Local project tasks must never fall through to the single-folder
+		// direct-CWD rule. Resolve only an already-owned task directory here;
+		// the fresh launch path alone is allowed to create one.
+		if err := m.recoverProjectScratchWorkspace(info.TaskID, info); err != nil {
+			info.WorkspacePath = ""
+		}
+		return
+	}
+	if info.WorkspacePath != "" || len(info.WorkspaceFolders) == 0 {
 		return
 	}
 	if !workspaceFoldersSupported(info.ExecutorType) {

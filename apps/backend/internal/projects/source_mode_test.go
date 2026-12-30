@@ -2,6 +2,8 @@ package projects
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/kandev/kandev/internal/task/models"
@@ -26,7 +28,7 @@ func TestProjectScratchSourceModePersistsAndRoutesExplicitEmptySources(t *testin
 	retried, err := f.service.Create(ctx, req)
 	require.NoError(t, err)
 	require.Equal(t, project.MainTaskID, retried.MainTaskID)
-	scratch, err := f.newService().ScratchSourceMode(ctx, project.WorkspaceID, project.ID)
+	scratch, _, err := f.newService().LocalSourceMode(ctx, project.WorkspaceID, project.ID)
 	require.NoError(t, err)
 	require.True(t, scratch)
 
@@ -70,7 +72,81 @@ func TestProjectScratchSourceModeRejectsMixedOrUnknownSelection(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidProject)
 	project := f.createProject(t, "advisory")
 	require.Equal(t, ProjectSourceRepository, project.SourceMode)
-	scratch, err := f.service.ScratchSourceMode(ctx, project.WorkspaceID, project.ID)
+	scratch, _, err := f.service.LocalSourceMode(ctx, project.WorkspaceID, project.ID)
 	require.NoError(t, err)
 	require.False(t, scratch)
+}
+
+func TestProjectFolderSourcePersistsAndRejectsTaskSourceOverrides(t *testing.T) {
+	f := newWorkerLifecycleFixture(t)
+	ctx := context.Background()
+	source := filepath.Join(t.TempDir(), "科研 notes")
+	require.NoError(t, os.MkdirAll(source, 0o700))
+	source, err := filepath.EvalSymlinks(source)
+	require.NoError(t, err)
+	req := f.createRequest("advisory")
+	req.SourceMode, req.FolderPath = ProjectSourceFolder, source
+	req.RepositoryIDs, req.PrimaryRepositoryID = nil, ""
+	project, err := f.service.Create(ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, ProjectSourceFolder, project.SourceMode)
+	require.Equal(t, source, project.FolderPath)
+	require.Empty(t, project.RepositoryIDs)
+	local, folder, err := f.newService().LocalSourceMode(ctx, project.WorkspaceID, project.ID)
+	require.NoError(t, err)
+	require.True(t, local)
+	require.Equal(t, source, folder)
+	coordinatorReq := f.tasks.createRequests[project.MainTaskID]
+	require.True(t, validLocalProjectTaskSources(&project.Project, &coordinatorReq))
+	require.Len(t, *coordinatorReq.WorkspaceSources, 1)
+	require.Equal(t, taskservice.WorkspaceSourceFolder, (*coordinatorReq.WorkspaceSources)[0].Kind)
+	require.Equal(t, source, (*coordinatorReq.WorkspaceSources)[0].LocalPath)
+
+	retry, err := f.service.Create(ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, project.MainTaskID, retry.MainTaskID)
+	changed := req
+	changed.FolderPath = t.TempDir()
+	_, err = f.service.Create(ctx, changed)
+	require.ErrorIs(t, err, ErrRevisionConflict)
+
+	workerReq := CreateWorkerRequest{Tier: models.AgentProjectTierEconomy, Title: "Read notes", Prompt: "Summarize"}
+	worker, err := f.service.CreateWorker(ctx, project.MainTaskID, workerReq)
+	require.NoError(t, err)
+	workerTask := f.tasks.createRequests[worker.WorkerTaskID]
+	require.True(t, validLocalProjectTaskSources(&project.Project, &workerTask))
+	forgedSources := []taskservice.WorkspaceSourceInput{{Kind: taskservice.WorkspaceSourceFolder, DisplayName: "source", LocalPath: t.TempDir()}}
+	workerTask.WorkspaceSources = &forgedSources
+	require.ErrorIs(t, f.service.AuthorizeTaskCreation(ctx, &workerTask), taskservice.ErrAgentProjectTaskForbidden)
+	workerReq.AutoArchive = true
+	_, err = f.service.CreateWorker(ctx, project.MainTaskID, workerReq)
+	require.ErrorIs(t, err, ErrInvalidWorkerRequest)
+	workerReq.AutoArchive = false
+	require.NoError(t, os.Rename(source, source+"-moved"))
+	_, err = f.service.CreateWorker(ctx, project.MainTaskID, workerReq)
+	require.ErrorIs(t, err, ErrInvalidProject)
+	// The path is retained for recovery rather than replaced by an empty folder.
+	recovered, err := f.service.Get(ctx, project.WorkspaceID, project.ID)
+	require.NoError(t, err)
+	require.Equal(t, source, recovered.FolderPath)
+}
+
+func TestProjectFolderSourceRequiresExplicitExternalDirectory(t *testing.T) {
+	f := newWorkerLifecycleFixture(t)
+	ctx := context.Background()
+	req := f.createRequest("advisory")
+	req.RepositoryIDs, req.PrimaryRepositoryID = nil, ""
+	req.SourceMode = ProjectSourceFolder
+	for _, invalid := range []string{"", "relative", f.contextRoot, filepath.Dir(f.contextRoot)} {
+		req.FolderPath = invalid
+		_, err := f.service.Create(ctx, req)
+		require.ErrorIs(t, err, ErrInvalidProject)
+	}
+	req.SourceMode, req.FolderPath = ProjectSourceScratch, t.TempDir()
+	_, err := f.service.Create(ctx, req)
+	require.ErrorIs(t, err, ErrInvalidProject)
+}
+
+func validScratchProjectTaskSources(req *taskservice.CreateTaskRequest) bool {
+	return validLocalProjectTaskSources(&Project{SourceMode: ProjectSourceScratch}, req)
 }

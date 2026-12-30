@@ -152,6 +152,10 @@
   "sourceMode": "Espace de travail du projet",
   "sourceRepository": "Dépôt Git",
   "sourceScratch": "Espace de travail local (sans Git)",
-  "sourceScratchHelp": "Chaque agent dispose de son propre dossier de tâche et partage le contexte du projet. Le lien vers des dossiers existants n’est pas encore pris en charge.",
-  "scratchArchiveHelp": "L’archivage automatique est désactivé tant que les résultats des tâches ne peuvent pas être conservés en toute sécurité."
+  "sourceScratchHelp": "Chaque agent dispose de son propre dossier de tâche et partage le contexte du projet.",
+  "scratchArchiveHelp": "L’archivage automatique est désactivé tant que les résultats des tâches ne peuvent pas être conservés en toute sécurité.",
+  "sourceFolder": "Associer un dossier local existant",
+  "sourceFolderPath": "Chemin absolu du dossier",
+  "sourceFolderBrowse": "Parcourir les dossiers",
+  "sourceFolderHelp": "Le dossier est partagé en écriture via ./source. Les modifications affectent les fichiers d’origine. Chaque agent garde son propre dossier de tâche. Le chemin ne peut pas être modifié après la création."
 }

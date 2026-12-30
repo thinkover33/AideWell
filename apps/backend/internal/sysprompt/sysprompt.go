@@ -86,6 +86,12 @@ func AgentProjectScratchInstructions(tier, contextPath, scratchPath string) stri
 	return agentProjectInstructions(tier, contextPath, scratchPath, nil, true)
 }
 
+// AgentProjectFolderInstructions makes the live, writable shared source explicit.
+func AgentProjectFolderInstructions(tier, contextPath, scratchPath string) string {
+	return AgentProjectScratchInstructions(tier, contextPath, scratchPath) +
+		"\nThe configured live project folder is available at ./source. Changes there affect the original files and are visible to all project agents. Keep independent task output in your task directory; modify shared source files only for the assigned work and coordinate overlapping edits."
+}
+
 func agentProjectInstructions(tier, contextPath, primaryRepositoryPath string, repositoryPaths []string, scratch bool) string {
 	role := "Worker"
 	roleGuidance := "Work only on the assigned task. Use get_agent_project_task_kandev to inspect your task. Use ask_parent_question_kandev only for a blocking decision. Submit results with report_agent_project_worker_kandev, including a summary, durable artifact references and a unique submission_id. Reuse that ID only to retry the same report."
@@ -112,7 +118,7 @@ func agentProjectInstructions(tier, contextPath, primaryRepositoryPath string, r
 	if scratch {
 		lines = append(lines,
 			"Your starting directory is the isolated task workspace "+strconv.Quote(StripTags(primaryRepositoryPath))+".",
-			"No project Git repository is configured. Keep task output in this directory; use the shared context for project knowledge and durable handoffs.",
+			"No project Git repository is configured. Keep task output in this directory; use the shared context for project knowledge and durable handoffs. Automatic worker archive is unavailable for local projects until durable artifact preservation is supported.",
 			roleGuidance,
 		)
 		return strings.Join(lines, "\n")

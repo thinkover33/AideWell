@@ -237,3 +237,43 @@ cleanup item for repo-less sessions. The test's marker files are synthetic
 fixture outputs rather than artifacts produced by a real model. Artifact
 preservation before archive, native provider behavior, linked folders and
 Windows runtime remain separate gates.
+
+### Linked existing local folder projects
+
+A third explicit project source mode, `folder`, stores a canonical absolute
+folder path. The user selects an existing directory outside the managed
+application home using the path field or the established folder picker. The
+project config derives a single folder source named `source` for each task;
+the generic task attachment endpoint rejects source changes for local
+projects. The local project's primary working directory remains its owned
+task root, never the folder itself. Each coordinator/worker sees the same
+live directory through `./source` and the same project context through
+`./context`; unrelated task output stays separate.
+
+The selected folder is **writable shared source**, not a read-only copy or
+a filesystem sandbox. Agents must coordinate overlapping edits. The folder
+path is immutable during this first implementation. If it is moved or
+missing, restore it at the configured path before resuming; the application
+will not automatically substitute a different folder. The runtime verifies
+the task's persisted source matches its project configuration, refuses an
+existing link to another directory, and can recreate an absent link to the
+same existing source. The app's home and its ancestors/descendants cannot
+be selected as the source. Autoreview cleanup remains unavailable for local
+projects until durable artifacts are preserved.
+
+The final focused runtime, system prompt and project-source tests passed
+(1.017s, 0.098s, 0.209s), and project service/legacy schema restore/create
+and update tests passed (1.318s). Three frontend test files passed 25/25.
+Production frontend build and Linux backend/agentctl builds passed.
+The audited real-backend Chromium spec passed **4/4** in 2.5m:
+repository report revision/restart (37.4s), correlated question (32.7s),
+scratch project workflow (33.1s), and linked folder workflow (33.5s).
+The folder regression creates the project in the normal UI, dispatches a
+mock worker using the real MCP tool, checks independent task roots and both
+context/source links, writes synthetic shared files through the worker's
+link, receives the report, rejects a generic attach override with HTTP 409,
+accepts in the UI, restarts and verifies persisted configuration and files,
+then deletes the test project and verifies both original source files remain.
+These are controlled mock and synthetic-file tests, not actual model
+performance or Windows-native filesystem/runtime validation. The linked
+folder is not yet portable or automatically relinkable on a different host.

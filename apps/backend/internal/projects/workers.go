@@ -138,8 +138,11 @@ func (s *Service) CreateWorker(ctx context.Context, coordinatorTaskID string, re
 	req.Tier = strings.TrimSpace(req.Tier)
 	req.Title = strings.TrimSpace(req.Title)
 	req.Prompt = strings.TrimSpace(req.Prompt)
-	if project.SourceMode == ProjectSourceScratch && req.AutoArchive {
-		return nil, fmt.Errorf("%w: scratch worker auto-archive requires durable artifact preservation", ErrInvalidWorkerRequest)
+	if isLocalProjectSource(project.SourceMode) && req.AutoArchive {
+		return nil, fmt.Errorf("%w: local worker auto-archive requires durable artifact preservation", ErrInvalidWorkerRequest)
+	}
+	if err := s.verifyProjectFolder(project); err != nil {
+		return nil, err
 	}
 	profileID, err := s.validateWorkerAdmission(ctx, coordinator, project, req)
 	if err != nil {
@@ -259,9 +262,9 @@ func (s *Service) getWorkerByParent(
 func (s *Service) resolveWorkerRepositories(
 	ctx context.Context, project *Project, requested []WorkerRepositoryInput,
 ) ([]taskservice.TaskRepositoryInput, error) {
-	if project.SourceMode == ProjectSourceScratch {
+	if isLocalProjectSource(project.SourceMode) {
 		if len(requested) != 0 {
-			return nil, fmt.Errorf("%w: scratch project cannot select repositories", ErrInvalidWorkerRequest)
+			return nil, fmt.Errorf("%w: local project cannot select repositories", ErrInvalidWorkerRequest)
 		}
 		return nil, nil
 	}

@@ -27,7 +27,7 @@ const lifecycleSchema = `
 CREATE TABLE agent_projects (
 	id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, name TEXT NOT NULL,
 	repository_ids TEXT NOT NULL, primary_repository_id TEXT NOT NULL,
-		source_mode TEXT NOT NULL DEFAULT 'repository',
+		source_mode TEXT NOT NULL DEFAULT 'repository', folder_path TEXT NOT NULL DEFAULT '',
 	coordinator_profile_id TEXT NOT NULL, economy_profile_id TEXT NOT NULL,
 	frontier_profile_id TEXT NOT NULL, executor_profile_id TEXT NOT NULL,
 	main_task_id TEXT NOT NULL DEFAULT '', request_key TEXT NOT NULL DEFAULT '',

@@ -9,6 +9,7 @@ const MaxWorkerChangeRequests = 10
 const (
 	ProjectSourceRepository = "repository"
 	ProjectSourceScratch    = "scratch"
+	ProjectSourceFolder     = "folder"
 )
 
 // Project is the durable workspace-level Agent Project configuration.
@@ -17,6 +18,7 @@ type Project struct {
 	WorkspaceID          string     `json:"workspace_id"`
 	Name                 string     `json:"name"`
 	SourceMode           string     `json:"source_mode"`
+	FolderPath           string     `json:"folder_path,omitempty"`
 	RepositoryIDs        []string   `json:"repository_ids"`
 	PrimaryRepositoryID  string     `json:"primary_repository_id"`
 	CoordinatorProfileID string     `json:"coordinator_profile_id"`
@@ -117,6 +119,7 @@ type CreateRequest struct {
 	WorkspaceID          string   `json:"workspace_id"`
 	Name                 string   `json:"name"`
 	SourceMode           string   `json:"source_mode,omitempty"`
+	FolderPath           string   `json:"folder_path,omitempty"`
 	RepositoryIDs        []string `json:"repository_ids"`
 	PrimaryRepositoryID  string   `json:"primary_repository_id"`
 	CoordinatorProfileID string   `json:"coordinator_profile_id"`

@@ -152,6 +152,10 @@
   "sourceMode": "Espaço de trabalho do projeto",
   "sourceRepository": "Repositório Git",
   "sourceScratch": "Espaço de trabalho local (sem Git)",
-  "sourceScratchHelp": "Cada agente tem a sua própria pasta de tarefas e partilha o contexto do projeto. Ainda não é possível associar pastas existentes.",
-  "scratchArchiveHelp": "O arquivo automático está desativado até que os resultados das tarefas possam ser preservados em segurança."
+  "sourceScratchHelp": "Cada agente tem a sua própria pasta de tarefas e partilha o contexto do projeto.",
+  "scratchArchiveHelp": "O arquivo automático está desativado até que os resultados das tarefas possam ser preservados em segurança.",
+  "sourceFolder": "Associar uma pasta local existente",
+  "sourceFolderPath": "Caminho absoluto da pasta",
+  "sourceFolderBrowse": "Procurar pastas",
+  "sourceFolderHelp": "A pasta é partilhada com escrita através de ./source. As alterações afetam os ficheiros originais. Cada agente conserva a sua própria pasta de tarefas. O caminho não pode ser alterado após a criação."
 }

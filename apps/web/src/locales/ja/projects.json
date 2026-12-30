@@ -152,6 +152,10 @@
   "sourceMode": "プロジェクトの作業領域",
   "sourceRepository": "Git リポジトリ",
   "sourceScratch": "ローカル作業領域（Git 不要）",
-  "sourceScratchHelp": "各エージェントは独立したタスクディレクトリを使用し、プロジェクトのコンテキストを共有します。既存フォルダのリンクにはまだ対応していません。",
-  "scratchArchiveHelp": "タスクの成果を安全に保存できるようになるまで、自動アーカイブは無効です。"
+  "sourceScratchHelp": "各エージェントは独立したタスクディレクトリを使用し、プロジェクトのコンテキストを共有します。",
+  "scratchArchiveHelp": "タスクの成果を安全に保存できるようになるまで、自動アーカイブは無効です。",
+  "sourceFolder": "既存のローカルフォルダをリンク",
+  "sourceFolderPath": "フォルダの絶対パス",
+  "sourceFolderBrowse": "フォルダを参照",
+  "sourceFolderHelp": "選択したフォルダは ./source から書き込み可能で、変更は元のファイルに反映されます。各エージェントは独立したタスクディレクトリを持ちます。作成後はリンク先を変更できません。"
 }

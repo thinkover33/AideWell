@@ -797,6 +797,7 @@ type WorkspaceFolderSpec struct {
 // ProjectWorkspaceAccess grants the project context and isolated task
 // repository worktrees to the managed agent runtime.
 type ProjectWorkspaceAccess struct {
+	FolderPath              string
 	Scratch                 bool
 	ContextPath             string
 	Tier                    string
@@ -1283,7 +1284,7 @@ type Executor struct {
 	canvasesEnabled                      bool
 	workspaceCollaborationEnabled        bool
 	agentProjectContextPathResolver      AgentProjectContextPathResolver
-	agentProjectScratchSourceResolver    func(context.Context, string, string) (bool, error)
+	agentProjectLocalSourceResolver      func(context.Context, string, string) (bool, string, error)
 	agentProjectDelegationPolicyResolver AgentProjectDelegationPolicyResolver
 
 	// coordinators resolves a coordinator conversation task to its
@@ -1632,8 +1633,8 @@ func (e *Executor) SetWorkspaceCollaborationEnabled(enabled bool) {
 	e.workspaceCollaborationEnabled = enabled
 }
 
-func (e *Executor) SetAgentProjectScratchSourceResolver(resolver func(context.Context, string, string) (bool, error)) {
-	e.agentProjectScratchSourceResolver = resolver
+func (e *Executor) SetAgentProjectLocalSourceResolver(resolver func(context.Context, string, string) (bool, string, error)) {
+	e.agentProjectLocalSourceResolver = resolver
 }
 
 func (e *Executor) resolveAgentProjectWorkspaceAccess(ctx context.Context, task *v1.Task) (*ProjectWorkspaceAccess, error) {
@@ -1642,13 +1643,14 @@ func (e *Executor) resolveAgentProjectWorkspaceAccess(ctx context.Context, task 
 		return nil, err
 	}
 	scratch := false
-	if e.agentProjectScratchSourceResolver != nil {
-		scratch, err = e.agentProjectScratchSourceResolver(ctx, task.WorkspaceID, task.AgentProjectID)
+	folderPath := ""
+	if e.agentProjectLocalSourceResolver != nil {
+		scratch, folderPath, err = e.agentProjectLocalSourceResolver(ctx, task.WorkspaceID, task.AgentProjectID)
 		if err != nil {
 			return nil, err
 		}
 	}
-	return &ProjectWorkspaceAccess{ContextPath: path, Tier: task.AgentProjectTier, Scratch: scratch}, nil
+	return &ProjectWorkspaceAccess{ContextPath: path, Tier: task.AgentProjectTier, Scratch: scratch, FolderPath: folderPath}, nil
 }
 
 func (e *Executor) SetAgentProjectContextPathResolver(resolver AgentProjectContextPathResolver) {

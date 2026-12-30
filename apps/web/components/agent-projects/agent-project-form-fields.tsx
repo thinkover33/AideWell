@@ -11,6 +11,7 @@ import { registerRemoteRepositorySelectionAction } from "@/app/actions/workspace
 import { PENDING_PROJECT_REPOSITORY_PREFIX } from "@/lib/agent-projects/repository-resolution";
 
 import { Button } from "@kandev/ui/button";
+import { FolderPicker } from "@/components/folder-picker";
 import {
   ProjectCoordinatorField,
   ProjectExecutionField,
@@ -31,7 +32,8 @@ import { useTranslation } from "react-i18next";
 const EMPTY_PROJECT_REPOSITORIES: Repository[] = [];
 
 export type ProjectDraft = {
-  sourceMode?: "repository" | "scratch";
+  sourceMode?: "repository" | "scratch" | "folder";
+  folderPath?: string;
   name: string;
   initialPrompt: string;
   repositoryIds: string[];
@@ -48,6 +50,7 @@ export function draftFor(project?: AgentProject): ProjectDraft {
   return {
     name: project?.name ?? "",
     sourceMode: project?.source_mode ?? "repository",
+    folderPath: project?.folder_path ?? "",
     initialPrompt: "",
     repositoryIds: project?.repository_ids ?? [],
     remoteRepositories: [],
@@ -219,7 +222,8 @@ function ProjectRepositoryAndProfileFields({
     onDraftChange,
   } = formProps;
   const { t } = useTranslation();
-  const scratch = draft.sourceMode === "scratch";
+  const folder = draft.sourceMode === "folder";
+  const local = draft.sourceMode === "scratch" || folder;
   return (
     <>
       <label className="flex flex-col gap-1 text-sm font-medium">
@@ -230,9 +234,10 @@ function ProjectRepositoryAndProfileFields({
           disabled={Boolean(project) || fieldsDisabled}
           data-testid="agent-project-source-mode"
           onChange={(event) => {
-            const sourceMode = event.currentTarget.value as "repository" | "scratch";
+            const sourceMode = event.currentTarget.value as "repository" | "scratch" | "folder";
             onDraftChange({
               sourceMode,
+              folderPath: "",
               repositoryIds: [],
               remoteRepositories: [],
               primaryRepositoryId: "",
@@ -241,9 +246,32 @@ function ProjectRepositoryAndProfileFields({
         >
           <option value="repository">{t("projects:sourceRepository")}</option>
           <option value="scratch">{t("projects:sourceScratch")}</option>
+          <option value="folder">{t("projects:sourceFolder")}</option>
         </select>
       </label>
-      {scratch ? (
+      {folder ? (
+        <div className="space-y-2">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            {t("projects:sourceFolderPath")}
+            <input
+              className="h-10 rounded-md border bg-background px-2 font-normal"
+              data-testid="agent-project-folder-path"
+              value={draft.folderPath ?? ""}
+              disabled={Boolean(project) || fieldsDisabled}
+              onChange={(event) => onDraftChange({ folderPath: event.currentTarget.value })}
+            />
+          </label>
+          {!project && !fieldsDisabled && (
+            <FolderPicker
+              value={draft.folderPath ?? ""}
+              onChange={(folderPath) => onDraftChange({ folderPath })}
+              placeholder={t("projects:sourceFolderBrowse")}
+              allowScratch={false}
+            />
+          )}
+          <p className="text-xs text-muted-foreground">{t("projects:sourceFolderHelp")}</p>
+        </div>
+      ) : local ? (
         <p className="text-xs text-muted-foreground">{t("projects:sourceScratchHelp")}</p>
       ) : (
         <ProjectRepositoriesField
@@ -274,7 +302,7 @@ function ProjectRepositoryAndProfileFields({
         />
       )}
       <div className="grid gap-3 md:grid-cols-2">
-        {!scratch && (
+        {!local && (
           <ProjectPrimaryRepositoryField
             project={project}
             repositories={formData.repositories}
