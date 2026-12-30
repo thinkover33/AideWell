@@ -29,7 +29,8 @@ This is an initial direction, not a release commitment. Validate the baseline be
 
 - Reuse the existing task, session, executor, report, and review primitives.
 - Distinguish evidence submitted, accepted current revision, and executor outcome. Add explicit task dependencies and review gates without making review tasks wait on their own approval.
-- Persist launch intent and reconcile unknown outcomes on restart; avoid automatic duplicate execution of expensive jobs.
+- [x] Foundation: persist logical launch intent and atomically claim it against all current accepted prerequisite reports and required preserved artifacts. See [launch intent contracts](docs/AIDEWELL-PROJECT-LAUNCH-INTENTS.md).
+- Wire coordinator admission, queued-intent discovery and dispatch, stable task/launch receipts, operator views and reconciliation of unknown executor outcomes; avoid automatic duplicate execution of expensive jobs.
 - [x] Initial explicit preservation of bounded worker-generated files at acceptance, versioned bytes and integrity-checked download. Extend to larger immutable artifacts and guard automatic cleanup of all owned outputs.
 
 ## Milestone 3 — everyday and research workflows

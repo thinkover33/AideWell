@@ -86,6 +86,18 @@ CREATE TABLE IF NOT EXISTS project_preserved_artifacts (
 			FOREIGN KEY (project_id) REFERENCES agent_projects(id) ON DELETE CASCADE,
 			FOREIGN KEY (report_id) REFERENCES project_worker_handoffs(report_id) ON DELETE CASCADE
 		);
+CREATE TABLE IF NOT EXISTS project_launch_intents (
+            project_id TEXT NOT NULL,
+            request_id TEXT NOT NULL,
+            request_json TEXT NOT NULL,
+            dependencies_json TEXT NOT NULL,
+            manifest_json TEXT NOT NULL DEFAULT '[]',
+            state TEXT NOT NULL DEFAULT 'queued',
+            created_at BIGINT NOT NULL,
+            claimed_at BIGINT NOT NULL DEFAULT 0,
+            PRIMARY KEY (project_id, request_id),
+            FOREIGN KEY (project_id) REFERENCES agent_projects(id) ON DELETE CASCADE
+        );
 CREATE TABLE IF NOT EXISTS project_memory_revisions (
 			project_id TEXT NOT NULL, memory_key TEXT NOT NULL, revision BIGINT NOT NULL,
 			kind TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL,
