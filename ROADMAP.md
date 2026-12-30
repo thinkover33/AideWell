@@ -47,7 +47,8 @@ See [remote project contracts and acceptance gates](docs/AIDEWELL-SSH-PROJECTS.m
 - Support remote Git sources and explicit revision-checked relinking of a changed remote folder. Never interpret a local absolute path as a remote path or reclaim a user-owned directory.
 - [x] Deliver project notes and accepted memory to remote Scratch Workers via scoped MCP.
 - Verify cross-host accepted evidence/artifact dependencies and remote artifact preservation. Preserve journal/native session state where supported.
-- Support a control plane on an always-on Linux server with a private client connection; clearly distinguish remote process survival from continued project scheduling while Windows is offline.
+- [x] Document Linux headless controller and private SSH local forward; real OpenSSH fixture verifies client disconnect/reconnect to the same controller and retrieval of updated project memory. Automatic scheduling while Windows is offline remains separate.
+- [x] Append server-owned Coordinator/Worker role instructions on ACP sessions advertising systemPrompt; preserve provider defaults and kickoff fallback. Protocol new/load/resume/reset regression and actual remote ACP mock role tracing passed.
 - Verify native Windows-to-Linux operation with a real compatible agent separately from cross-build and mock coverage.
 
 ## Milestone 4 — everyday and research workflows

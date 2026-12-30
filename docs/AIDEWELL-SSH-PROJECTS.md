@@ -166,3 +166,24 @@ case verifies the separate Coordinator root, live Worker source write, report,
 restart and source retention on deletion. The original four local browser
 lifecycle cases also pass. This is controlled mock ACP validation, not a
 claim of native Windows or real-model provider execution.
+
+### Native role prompt and private controller connection
+
+The agentctl derives stable AideWell Coordinator or Worker role instructions
+from its backend-owned typed MCP profile, never from task text, retrieved
+memory, or arbitrary paths. ACP providers advertising the systemPrompt
+capability receive the instructions in append mode at new/load/resume/reset,
+preserving their own defaults. Other providers continue to receive existing
+project kickoff guidance. This is distinct from actual authorization, which
+is enforced by the server. Controlled protocol tests verify append mode,
+legacy fallback and restore-to-load fallback. The real four-combination SSH
+browser fixture additionally checks the role and append mode observed by the
+actual remote mock ACP peers in their assigned task roots.
+
+The optional Linux controller workflow uses the existing loopback-only
+headless launcher in a persistent terminal and a private host-key-verified
+SSH local forward from the client. A loopback OpenSSH integration test connects
+to the project API through the forward, closes it, updates project memory on
+the controller and reconnects to read the same project's new memory. This
+verifies private client reconnect without a backend restart, not automatic job
+scheduling or native Windows execution. See the trial guide for commands.
